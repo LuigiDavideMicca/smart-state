@@ -321,6 +321,10 @@ bun run build                      # tsup → dist (ESM + CJS + d.ts)
 
 Pull requests welcome — every PR runs typecheck, tests and build in CI.
 
+## Background
+
+Why persistence rarely needs a store, and the plumbing a hand-rolled version has to get right: [Persistent state in Vue 3 without Pinia](https://luigimicca.com/en/blog/persistent-state-in-vue-3-without-pinia).
+
 ## License
 
 [MIT](./LICENSE) © [Luigi Davide Micca](https://luigimicca.com)
