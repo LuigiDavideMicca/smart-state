@@ -269,7 +269,7 @@ bun run typecheck && bun run build && bun run size
 
 ## Background
 
-What goes wrong with `localStorage` plus `useState` once server rendering, tabs and stale data show up, and the reasoning behind this API: [Persistent state in React and Next.js](https://luigimicca.com/en/blog/persistent-state-in-react-and-nextjs).
+What goes wrong with `localStorage` plus `useState` once server rendering, multiple tabs and stale data show up, and the reasoning behind this API: [Persistent state in React and Next.js](https://luigimicca.com/en/blog/persistent-state-in-react-and-nextjs).
 
 ## License
 
