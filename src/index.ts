@@ -393,9 +393,29 @@ function createStore<T>(
     }
   }
 
-  const assign = (next: T): void => {
+  /** Debounced write: when it is due, and when its timer fires. */
+  let due = 0
+  let fireAt = 0
+
+  const schedule = (at: number): void => {
+    due = at
+    // A pending timer firing earlier stays and re-arms itself for the rest:
+    // a keystroke doesn't cost a clearTimeout + setTimeout.
+    if (timer !== undefined && fireAt <= at) return
     clearTimeout(timer)
-    timer = undefined
+    fireAt = at
+    timer = setTimeout(() => {
+      timer = undefined
+      if (Date.now() < due) schedule(due)
+      else writeNow()
+    }, at - Date.now())
+  }
+
+  const assign = (next: T, debounced?: boolean): void => {
+    if (!debounced) {
+      clearTimeout(timer)
+      timer = undefined
+    }
     value = next
     const ttl = store.options.ttl
     track(ttl === undefined ? undefined : Date.now() + ttl)
@@ -425,14 +445,10 @@ function createStore<T>(
       if (store.forward) return store.forward.set(next)
       const resolved = resolveNext(next, store.get())
       if (Object.is(resolved, value)) return
-      assign(resolved)
       const debounce = store.options.writeDebounce
+      assign(resolved, debounce !== undefined)
       if (debounce === undefined) writeNow()
-      else
-        timer = setTimeout(() => {
-          timer = undefined
-          writeNow()
-        }, debounce)
+      else schedule(Date.now() + debounce)
       notify()
     },
     controls: {
