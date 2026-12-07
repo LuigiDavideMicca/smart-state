@@ -57,4 +57,13 @@ describe('disposal', () => {
     scope.stop()
     expect(set).not.toHaveBeenCalled()
   })
+
+  it('a stopped instance no longer follows storage events', () => {
+    const scope = effectScope()
+    const [state] = scope.run(() => useState(0, { persist: true, storageKey: 'dp5', syncTabs: true }))!
+    scope.stop()
+    window.dispatchEvent(new StorageEvent('storage', { key: 'dp5', newValue: '3', storageArea: localStorage }))
+    window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null, storageArea: localStorage }))
+    expect(state.value).toBe(0)
+  })
 })

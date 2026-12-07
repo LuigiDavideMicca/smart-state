@@ -169,8 +169,28 @@ interface Peer {
   receive: (message: PeerMessage) => void
   /** write a pending debounced value now */
   flush: () => void
+  /** apply a value another tab wrote, for instances syncing over storage events */
+  sync?: (raw: string | null) => void
 }
 const peers = new WeakMap<StorageLike, Map<string, Set<Peer>>>()
+
+/**
+ * One `storage` listener for the whole tab, finding the instances of the
+ * changed key in the registry: one listener per instance ran every instance's
+ * handler for every event, so each event cost as much as there were keys.
+ */
+let listening = false
+const listenToStorage = () => {
+  if (listening) return
+  listening = true
+  window.addEventListener('storage', (event) => {
+    const byKey = event.storageArea && peers.get(event.storageArea)
+    if (!byKey) return
+    // key null: the other tab called storage.clear()
+    if (event.key === null) byKey.forEach((set) => set.forEach((peer) => peer.sync?.(null)))
+    else byKey.get(event.key)?.forEach((peer) => peer.sync?.(event.newValue))
+  })
+}
 
 const peersOf = (storage: StorageLike, key: string): Set<Peer> => {
   let byKey = peers.get(storage)
@@ -672,16 +692,9 @@ export function useState<T>(
       }
       joinKey()
     } else {
-      const onStorage = (event: StorageEvent) => {
-        if (event.storageArea !== storage) return
-        // key null: the other tab called storage.clear()
-        if (event.key === null) applyExternal(null)
-        else if (event.key === storageKey) applyExternal(event.newValue)
-      }
-      window.addEventListener('storage', onStorage)
-      if (getCurrentScope()) {
-        onScopeDispose(() => window.removeEventListener('storage', onStorage))
-      }
+      // found through the same-tab registry, which follows a changed key
+      self.sync = applyExternal
+      listenToStorage()
     }
   }
 
