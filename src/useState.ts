@@ -267,7 +267,12 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   }
 
   const jsonPayload = options.serializer === undefined
+  // the expiry of the last decoded envelope, and whether it had passed
+  let decodedExpires: number | undefined
+  let decodedExpired = false
   const decode = (raw: string): T | undefined => {
+    decodedExpires = undefined
+    decodedExpired = false
     let payload = raw
     let fromVersion = 0
     let value: unknown
@@ -275,7 +280,11 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     try {
       const parsed: unknown = JSON.parse(raw)
       if (isEnvelope(parsed)) {
-        if (parsed.expires !== undefined && Date.now() > parsed.expires) return undefined
+        decodedExpires = parsed.expires
+        if (parsed.expires !== undefined && Date.now() > parsed.expires) {
+          decodedExpired = true
+          return undefined
+        }
         payload = parsed.value
         fromVersion = parsed.v ?? 0
       } else if (jsonPayload) {
@@ -311,10 +320,12 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   }
 
   /** The stored string for a serializer payload: itself, or an envelope with a ttl/version. */
+  let encodedExpires: number | undefined
   const encode = (written: string): string => {
+    encodedExpires = undefined
     if (ttl === undefined && version === undefined) return written
     const envelope: Envelope = { __vss: 1, value: written }
-    if (ttl !== undefined) envelope.expires = Date.now() + ttl
+    if (ttl !== undefined) envelope.expires = encodedExpires = Date.now() + ttl
     if (version !== undefined) envelope.v = version
     return JSON.stringify(envelope)
   }
@@ -322,12 +333,36 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   // a peer's debounced edit not yet written is newer than storage: reading
   // around it showed the old value, and an edit made from that lost the peer's
   const samePeers = isClient && storage ? peersOf(storage, storageKey) : undefined
+  // A value past its ttl goes back to the initial value in memory too, on
+  // time, like a reload would show it: an expired token stayed on screen and
+  // in use for as long as the tab was open.
+  let expiresAt: number | undefined
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined
+  const track = (expires: number | undefined) => {
+    expiresAt = expires
+    if (expiryTimer !== undefined) clearTimeout(expiryTimer)
+    expiryTimer = undefined
+    if (expires === undefined || !isClient) return
+    // setTimeout fires at once past ~24.8 days: wait in steps
+    expiryTimer = setTimeout(
+      () => {
+        expiryTimer = undefined
+        onExpiry()
+      },
+      Math.min(Math.max(expires - Date.now(), 0) + 1, 2 ** 31 - 1)
+    )
+  }
+
   const readStored = (): T | undefined => {
     if (!storage) return undefined
     samePeers?.forEach((peer) => peer.flush())
     try {
       const stored = storage.getItem(storageKey)
-      return stored === null ? undefined : decode(stored)
+      const decoded = stored === null ? undefined : decode(stored)
+      track(decoded === undefined ? undefined : decodedExpires)
+      // an expired entry is deleted, not left behind for anyone to read
+      if (stored !== null && decodedExpired) storage.removeItem(storageKey)
+      return decoded
     } catch (error) {
       onError(error, 'read')
       return undefined
@@ -394,6 +429,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
         // which failed to parse on the next load
         if (known?.removed && known.payload === undefined) return
         storage.removeItem(storageKey)
+        track(undefined)
         known = { payload: undefined, removed: true }
         notify({ raw: null, unset: true })
         return
@@ -403,6 +439,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       if (ttl === undefined && known && known.payload === payload) return
       const raw = encode(payload)
       storage.setItem(storageKey, raw)
+      track(encodedExpires)
       known = { payload }
       notify({ raw })
     } catch (error) {
@@ -426,6 +463,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   const applyExternal = (raw: string | null) => {
     cancelPendingWrite()
     if (raw === null) {
+      track(undefined)
       const fresh = freshDefaults()
       const payload = tryPayload(fresh)
       known = { payload: payload?.payload, removed: true }
@@ -434,6 +472,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     }
     try {
       const decoded = decode(raw)
+      track(decoded === undefined ? undefined : decodedExpires)
       const next = decoded === undefined ? freshDefaults() : decoded
       known = tryPayload(next)
       assignQuietly(next, known)
@@ -453,6 +492,17 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     applyExternal(message.raw)
   }
   const self: Peer = { receive: onPeer, flush: () => flush() }
+
+  function onExpiry() {
+    if (expiresAt === undefined) return
+    if (Date.now() <= expiresAt) return track(expiresAt)
+    // storage may hold a renewal this instance has not heard of yet
+    const stored = readStored()
+    const next = stored === undefined ? freshDefaults() : stored
+    const payload = tryPayload(next)
+    known = stored === undefined ? { payload: payload?.payload, removed: true } : payload
+    assignQuietly(next, payload)
+  }
 
   // with hydrate: 'mounted', nothing is persisted before the stored value has
   // been read - a write from setup would have replaced it - except a write
@@ -533,6 +583,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
         // a set) was never persisted
         if (toRaw(state.value) !== handled) persistChange(state.value)
         flush()
+        track(undefined)
         samePeers?.delete(self)
         // forget keys nobody uses any more
         if (samePeers?.size === 0) peers.get(storage!)?.delete(storageKey)
@@ -622,6 +673,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       const fresh = freshDefaults()
       try {
         storage?.removeItem(storageKey)
+        track(undefined)
         if (storage) {
           known = { payload: payloadOf(fresh), removed: true }
           notify({ raw: null })

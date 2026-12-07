@@ -195,3 +195,47 @@ describe('disposal', () => {
     expect(localStorage.getItem('dispose-2')).toBeNull()
   })
 })
+
+describe('ttl expiry', () => {
+  it('an expired entry is deleted when read', () => {
+    localStorage.setItem('ttl-1', JSON.stringify({ __vss: 1, value: '"old"', expires: Date.now() - 1 }))
+    const [v] = useState('init', { persist: true, storageKey: 'ttl-1', ttl: 1000 })
+    expect(v.value).toBe('init')
+    expect(localStorage.getItem('ttl-1')).toBeNull()
+  })
+
+  it('a value past its ttl falls back to the initial value in an open tab', async () => {
+    const [v, set] = useState('init', { persist: true, storageKey: 'ttl-2', ttl: 40 })
+    set('secret')
+    await nextTick()
+    expect(localStorage.getItem('ttl-2')).not.toBeNull()
+    await tick(80)
+    expect(v.value).toBe('init')
+    expect(localStorage.getItem('ttl-2')).toBeNull()
+  })
+
+  it('a renewal written by another tab keeps the value', async () => {
+    const [v, set] = useState('init', { persist: true, storageKey: 'ttl-3', ttl: 60 })
+    set('kept')
+    await nextTick()
+    await tick(30)
+    localStorage.setItem('ttl-3', JSON.stringify({ __vss: 1, value: '"renewed"', expires: Date.now() + 60 }))
+    await tick(50)
+    expect(v.value).toBe('renewed')
+    expect(localStorage.getItem('ttl-3')).not.toBeNull()
+  })
+
+  it('stops the expiry timer with the scope', async () => {
+    const scope = effectScope()
+    let v!: { value: string }
+    scope.run(() => {
+      const [state, set] = useState('init', { persist: true, storageKey: 'ttl-4', ttl: 30 })
+      v = state
+      set('x')
+    })
+    await nextTick()
+    scope.stop()
+    await tick(60)
+    expect(v.value).toBe('x')
+  })
+})

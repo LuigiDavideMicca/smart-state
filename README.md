@@ -60,6 +60,8 @@ const [token, setToken] = useState('', {
 })
 ```
 
+The TTL counts from the last write: every change renews it. Once it elapses the state goes back to the initial value in open tabs too, on time, and the expired entry is deleted from storage — an expired token is neither kept on screen nor left in storage. A renewal written meanwhile by another tab or instance is picked up instead.
+
 ### With a custom serializer
 
 ```ts
