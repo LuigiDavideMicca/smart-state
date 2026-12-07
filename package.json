@@ -1,7 +1,7 @@
 {
   "name": "smart-state",
   "version": "0.3.0",
-  "description": "React's useState, grown up: persistent, shared across components and tabs, TTL expiry, schema validation, cookie storage, debounced writes, SSR/Next.js-safe. No provider, zero dependencies, ~3 kB.",
+  "description": "React's useState, grown up: persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation, cookie storage readable on the server, debounced writes, SSR/Next.js-safe. No provider, zero dependencies, ~3.5 kB.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -43,6 +43,8 @@
     "persisted-state",
     "localStorage",
     "sessionStorage",
+    "local-storage",
+    "session-storage",
     "cross-tab",
     "standard-schema",
     "zod",
@@ -50,6 +52,8 @@
     "cookie",
     "broadcast-channel",
     "ttl",
+    "migration",
+    "react-hook",
     "debounce",
     "ssr",
     "typescript"

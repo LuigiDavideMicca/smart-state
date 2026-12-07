@@ -1,6 +1,6 @@
 # smart-state
 
-React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe** — with no provider, zero dependencies and **~3 kB** min+gzip.
+React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe** — with no provider, zero dependencies and **~3.5 kB** min+gzip.
 
 [![npm](https://img.shields.io/npm/v/smart-state)](https://www.npmjs.com/package/smart-state)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -246,7 +246,7 @@ Sizes are the tree-shaken import, min+gzip, measured with esbuild.
 
 | | `smart-state` | `zustand` + `persist` | `use-local-storage-state` | hand-rolled hook |
 | --- | :-: | :-: | :-: | :-: |
-| Bundle size | ~3 kB, zero deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
+| Bundle size | ~3.5 kB, zero deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
 | TTL / expiry | ✅ | ❌ | ❌ | you write it |
 | Versioned migrations | ✅ | ✅ | ❌ | you write it |
 | Validation (Standard Schema / `parse`) | ✅ | ❌ (bring your own) | ❌ | you write it |
@@ -270,14 +270,14 @@ Built on `useSyncExternalStore`: concurrent-mode correct, tearing-safe, and re-r
 | `storage`       | `StorageLike`                            | —              | Custom sync storage backend; wins over `storageType`.              |
 | `syncTabs`      | `boolean \| 'storage' \| 'broadcast'`    | `false`        | Sync across tabs via the `storage` event or a BroadcastChannel.    |
 | `ttl`           | `number`                                 | —              | Milliseconds a persisted value stays fresh after its last write.   |
-| `writeDebounce` | `number`                                 | —              | Debounce storage writes; flushed when the page is hidden.          |
+| `writeDebounce` | `number`                                 | —              | Debounce storage writes; flushed on page hide, unmount, `flush()`. |
 | `serializer`    | `{ read(raw): T; write(value): string }` | JSON           | Custom (de)serialization (needed for Set, Map, Date, NaN…).        |
 | `onError`       | `(error, context) => void`               | `console.warn` | Called on read/write/sync failures.                                |
 | `parse`         | `(value: unknown) => T`                  | —              | Validate untrusted data from storage/sync (throw to reject).       |
 | `schema`        | `StandardSchemaV1<unknown, T>`           | —              | Standard Schema validator (sync only); wins over `parse`.          |
 | `mergeDefaults` | `boolean \| (stored, defaults) => T`     | `false`        | Merge stored plain objects over the defaults (`true` = shallow).   |
 | `version`       | `number`                                 | —              | Schema version of the persisted value.                             |
-| `migrate`       | `(value, fromVersion) => T | undefined` | —              | Upgrade older persisted values; undefined discards them.           |
+| `migrate`       | `(value, fromVersion) => T \| undefined` | —              | Upgrade older persisted values; undefined discards them.           |
 
 Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)), plus `useSmartSelector`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState`.
 
