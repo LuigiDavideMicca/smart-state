@@ -136,3 +136,34 @@ describe('cookieStorage', () => {
     for (const w of writes) expect(w).toContain('; domain=.example.com')
   })
 })
+
+describe('serialization work', () => {
+  const counting = () => {
+    const calls = { read: 0, write: 0 }
+    return {
+      calls,
+      serializer: {
+        read: (raw: string) => (calls.read++, JSON.parse(raw)),
+        write: (value: unknown) => (calls.write++, JSON.stringify(value))
+      }
+    }
+  }
+
+  it('an edit is serialized once, with a peer receiving it once more', async () => {
+    const { calls, serializer } = counting()
+    const [, set] = useState({ n: 0 }, { persist: true, storageKey: 'ser-1', serializer, ttl: 1000 })
+    useState({ n: 0 }, { persist: true, storageKey: 'ser-1', serializer, ttl: 1000 })
+    calls.write = 0
+    calls.read = 0
+    set({ n: 1 })
+    await nextTick()
+    expect(calls).toEqual({ read: 1, write: 2 })
+  })
+
+  it('a plain JSON value is parsed once when read', () => {
+    localStorage.setItem('ser-2', '{"n":1}')
+    const parse = vi.spyOn(JSON, 'parse')
+    useState({ n: 0 }, { persist: true, storageKey: 'ser-2' })
+    expect(parse).toHaveBeenCalledTimes(1)
+  })
+})

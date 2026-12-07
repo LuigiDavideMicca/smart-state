@@ -266,20 +266,28 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     return mergeDefaults(stored, freshDefaults())
   }
 
+  const jsonPayload = options.serializer === undefined
   const decode = (raw: string): T | undefined => {
     let payload = raw
     let fromVersion = 0
+    let value: unknown
+    let parsedValue = false
     try {
       const parsed: unknown = JSON.parse(raw)
       if (isEnvelope(parsed)) {
         if (parsed.expires !== undefined && Date.now() > parsed.expires) return undefined
         payload = parsed.value
         fromVersion = parsed.v ?? 0
+      } else if (jsonPayload) {
+        // a plain JSON value is already parsed: parsing it again doubled the
+        // cost of every read and every value arriving from a peer
+        value = parsed
+        parsedValue = true
       }
     } catch {
       // not an envelope (or not JSON at all): fall through with version 0
     }
-    let value: unknown = serializer.read(payload)
+    if (!parsedValue) value = serializer.read(payload)
     if (version !== undefined && fromVersion !== version) {
       if (!migrate) return undefined
       value = migrate(value, fromVersion)
@@ -302,8 +310,8 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     return withDefaults(parse ? parse(value) : (value as T))
   }
 
-  const encode = (value: T): string => {
-    const written = serializer.write(value)
+  /** The stored string for a serializer payload: itself, or an envelope with a ttl/version. */
+  const encode = (written: string): string => {
     if (ttl === undefined && version === undefined) return written
     const envelope: Envelope = { __vss: 1, value: written }
     if (ttl !== undefined) envelope.expires = Date.now() + ttl
@@ -359,10 +367,15 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   // that re-created removed keys, undid clear(), and with a ttl bounced
   // between tabs forever. The watcher skips exactly that payload, once; a real
   // edit made in the same tick, deep or not, differs and is written.
+  // Without deepWatch only a new value fires the watcher, so the quiet value is
+  // recognised by identity, with no serializing; a deep watcher also fires for
+  // nested edits of that same object, so it compares payloads.
   let quietPayload: { payload: string | undefined } | undefined
+  let quietValue: { value: unknown } | undefined
   let quiet = false
-  const assignQuietly = (next: unknown) => {
-    quietPayload = tryPayload(next)
+  const assignQuietly = (next: unknown, payload?: { payload: string | undefined }) => {
+    if (deepWatch) quietPayload = payload ?? tryPayload(next)
+    else quietValue = { value: next }
     quiet = true
     state.value = next as UnwrapRef<T>
     quiet = false
@@ -373,7 +386,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     samePeers?.forEach((peer) => peer !== self && peer.receive(message))
   }
 
-  const write = (val: unknown) => {
+  const write = (val: unknown, serialized?: string) => {
     if (!storage) return
     try {
       if (val === undefined) {
@@ -385,10 +398,10 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
         notify({ raw: null, unset: true })
         return
       }
-      const payload = payloadOf(val)
+      const payload = serialized ?? (payloadOf(val) as string)
       // with a ttl an equal value is written anyway: it renews the expiry
       if (ttl === undefined && known && known.payload === payload) return
-      const raw = encode(toRaw(val) as T)
+      const raw = encode(payload)
       storage.setItem(storageKey, raw)
       known = { payload }
       notify({ raw })
@@ -414,15 +427,16 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     cancelPendingWrite()
     if (raw === null) {
       const fresh = freshDefaults()
-      known = { payload: tryPayload(fresh)?.payload, removed: true }
-      assignQuietly(fresh)
+      const payload = tryPayload(fresh)
+      known = { payload: payload?.payload, removed: true }
+      assignQuietly(fresh, payload)
       return
     }
     try {
       const decoded = decode(raw)
       const next = decoded === undefined ? freshDefaults() : decoded
       known = tryPayload(next)
-      assignQuietly(next)
+      assignQuietly(next, known)
     } catch (error) {
       onError(error, 'sync')
     }
@@ -450,6 +464,11 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     watch(
       state,
       (val) => {
+        if (quietValue) {
+          const wasQuiet = toRaw(val) === quietValue.value
+          quietValue = undefined
+          if (wasQuiet) return
+        }
         const current = tryPayload(val)
         if (!current) return
         if (quietPayload && quietPayload.payload === current.payload) {
@@ -464,7 +483,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
           if (writeTimer !== undefined) {
             cancelPendingWrite()
             try {
-              notify(val === undefined ? { raw: null, unset: true } : { raw: encode(toRaw(val) as T) })
+              notify(val === undefined ? { raw: null, unset: true } : { raw: encode(current.payload as string) })
             } catch (error) {
               onError(error, 'sync')
             }
@@ -472,7 +491,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
           return
         }
         if (writeDebounce === undefined) {
-          write(val)
+          write(val, current.payload)
           return
         }
         cancelPendingWrite()
@@ -482,7 +501,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
         }, writeDebounce)
         // broadcast and same-tab peers do not wait for the debounced write
         try {
-          notify(val === undefined ? { raw: null, unset: true } : { raw: encode(toRaw(val) as T) })
+          notify(val === undefined ? { raw: null, unset: true } : { raw: encode(current.payload as string) })
         } catch (error) {
           onError(error, 'sync')
         }
@@ -543,7 +562,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
           )
         }
         known = tryPayload(stored)
-        assignQuietly(stored)
+        assignQuietly(stored, known)
       })
     }
   }
