@@ -26,6 +26,8 @@ export interface Decoded<T> {
   /** the envelope's expiry, if any */
   expires?: number
   expired?: true
+  /** the value was migrated from an older version: storage still holds the old one */
+  migrated?: true
   /** why the stored value was rejected (schema issues, a newer version): to report, not throw */
   rejected?: Error
 }
@@ -58,6 +60,7 @@ export const decodeStored = <T>(raw: string, options: DecodeOptions<T>, key: str
     // not an envelope (or not JSON at all): fall through with version 0
   }
   if (!parsedValue) value = serializer ? serializer.read(payload) : JSON.parse(payload)
+  let migrated = false
   if (version !== undefined && fromVersion !== version) {
     // written by a newer release (the app was rolled back): migrate only
     // knows older shapes, and the data stays for the release that wrote it
@@ -73,6 +76,7 @@ export const decodeStored = <T>(raw: string, options: DecodeOptions<T>, key: str
     if (!migrate) return { value: undefined, expires }
     value = migrate(value, fromVersion)
     if (value === undefined) return { value: undefined, expires }
+    migrated = true
   }
   if (schema) {
     const result = schema['~standard'].validate(value)
@@ -92,7 +96,8 @@ export const decodeStored = <T>(raw: string, options: DecodeOptions<T>, key: str
         rejected: new Error(`schema validation failed for key "${key}": ${messages}`)
       }
     }
-    return { value: result.value, expires }
+    return migrated ? { value: result.value, expires, migrated } : { value: result.value, expires }
   }
-  return { value: parse ? parse(value) : (value as T), expires }
+  const out = parse ? parse(value) : (value as T)
+  return migrated ? { value: out, expires, migrated } : { value: out, expires }
 }

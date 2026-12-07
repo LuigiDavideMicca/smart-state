@@ -256,6 +256,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   // the expiry of the last decoded envelope, and whether it had passed
   let decodedExpires: number | undefined
   let decodedExpired = false
+  let decodedMigrated = false
   const decodeOptions: DecodeOptions<T> = {
     serializer: options.serializer,
     parse,
@@ -268,18 +269,22 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     const decoded = decodeStored(raw, decodeOptions, storageKey)
     decodedExpires = decoded.expires
     decodedExpired = decoded.expired === true
+    decodedMigrated = decoded.migrated === true
     // rejected like a throwing parse would be, falling back all the same
     if (decoded.rejected) onError(decoded.rejected, context)
     return decoded.value === undefined ? undefined : withDefaults(decoded.value)
   }
 
+  const payloadOf = (val: unknown): string | undefined =>
+    val === undefined ? undefined : serializer.write(toRaw(val) as T)
+
   /** The stored string for a serializer payload: itself, or an envelope with a ttl/version. */
   let encodedExpires: number | undefined
-  const encode = (written: string): string => {
+  const encode = (written: string, expires?: number): string => {
     encodedExpires = undefined
     if (ttl === undefined && version === undefined) return written
     const envelope: Envelope = { __vss: 1, value: written }
-    if (ttl !== undefined) envelope.expires = encodedExpires = Date.now() + ttl
+    if (ttl !== undefined) envelope.expires = encodedExpires = expires ?? Date.now() + ttl
     if (version !== undefined) envelope.v = version
     return JSON.stringify(envelope)
   }
@@ -316,6 +321,15 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       track(decoded === undefined ? undefined : decodedExpires)
       // an expired entry is deleted, not left behind for anyone to read
       if (stored !== null && decodedExpired) storage.removeItem(storageKey)
+      // migrated once, stored with the current version: it was migrated
+      // again on every load. Its expiry is kept, not renewed.
+      if (decoded !== undefined && decodedMigrated && isClient) {
+        try {
+          storage.setItem(storageKey, encode(payloadOf(decoded) as string, decodedExpires))
+        } catch (error) {
+          onError(error, 'write')
+        }
+      }
       return decoded
     } catch (error) {
       onError(error, 'read')
@@ -337,8 +351,6 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   // serializer's payload - not the stored envelope, whose ttl expiry differs on
   // every encode. Without a ttl a state matching it has nothing to write.
   let known: { payload: string | undefined; removed?: boolean } | undefined
-  const payloadOf = (val: unknown): string | undefined =>
-    val === undefined ? undefined : serializer.write(toRaw(val) as T)
   const tryPayload = (val: unknown): { payload: string | undefined } | undefined => {
     try {
       return { payload: payloadOf(val) }
