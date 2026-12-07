@@ -5,6 +5,8 @@ export interface CookieStorageOptions {
   days?: number
   /** Cookie path. Defaults to `/`. */
   path?: string
+  /** Cookie domain, e.g. `.example.com` to share it with subdomains. Defaults to the current host. */
+  domain?: string
   /** SameSite attribute. Defaults to `lax`. */
   sameSite?: 'lax' | 'strict' | 'none'
   /** Add the Secure attribute (always added with `sameSite: 'none'`). */
@@ -27,8 +29,8 @@ const COOKIE_LIMIT = 4096
 const storages = new Map<string, StorageLike>()
 
 export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
-  const { days = 365, path = '/', sameSite = 'lax', secure = false } = options
-  const id = JSON.stringify([days, path, sameSite, secure])
+  const { days = 365, path = '/', domain, sameSite = 'lax', secure = false } = options
+  const id = JSON.stringify([days, path, domain, sameSite, secure])
   const existing = storages.get(id)
   if (existing) return existing
 
@@ -40,7 +42,9 @@ export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
       throw new Error(`cookie "${key}" is ${pair.length} bytes, over the ${COOKIE_LIMIT}-byte limit`)
     }
     const expires = new Date(Date.now() + maxAgeDays * 86_400_000).toUTCString()
-    let cookie = `${pair}; expires=${expires}; path=${path}; samesite=${sameSite}`
+    let cookie = `${pair}; expires=${expires}; path=${path}`
+    if (domain) cookie += `; domain=${domain}`
+    cookie += `; samesite=${sameSite}`
     if (secure || sameSite === 'none') cookie += '; secure'
     document.cookie = cookie
   }

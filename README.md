@@ -153,7 +153,17 @@ import { useState, cookieStorage } from 'vue-smart-state'
 const [theme, setTheme] = useState('light', {
   persist: true,
   storageKey: 'theme',
-  storage: cookieStorage({ days: 365, sameSite: 'lax' }) // path, secure too
+  storage: cookieStorage({ days: 365, sameSite: 'lax' }) // path, domain, secure too
+})
+```
+
+Options: `days` (365), `path` (`/`), `domain` (the current host), `sameSite` (`'lax'`) and `secure` (always on with `sameSite: 'none'`). Share a value with your subdomains by setting `domain`:
+
+```ts
+const [consent, setConsent] = useState(false, {
+  persist: true,
+  storageKey: 'cookie-consent',
+  storage: cookieStorage({ domain: '.example.com' }) // app.example.com and www.example.com alike
 })
 ```
 

@@ -123,4 +123,16 @@ describe('cookieStorage', () => {
     await nextTick()
     expect(onError).toHaveBeenCalledWith(expect.any(Error), 'write')
   })
+
+  it('writes the domain attribute when given', () => {
+    const writes: string[] = []
+    vi.spyOn(document, 'cookie', 'set').mockImplementation((v: string) => {
+      writes.push(v)
+    })
+    const storage = cookieStorage({ domain: '.example.com' })
+    storage.setItem('k', 'v')
+    storage.removeItem('k')
+    expect(writes).toHaveLength(2)
+    for (const w of writes) expect(w).toContain('; domain=.example.com')
+  })
 })
