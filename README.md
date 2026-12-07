@@ -326,7 +326,7 @@ A pending write is flushed when the component unmounts and when the page is hidd
 
 | Capability                          | `vue-smart-state` | `@vueuse/core` `useStorage` | `pinia-plugin-persistedstate` |
 | ----------------------------------- | :---------------: | :-------------------------: | :---------------------------: |
-| Bundle size (min+gzip)              | ~3.3 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
+| Bundle size (min+gzip)              | ~3.8 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
 | React-style tuple + functional updater | ✅             | ❌ (single ref)             | ❌ (store plugin)             |
 | TTL / expiry of persisted values    | ✅                | ❌                          | ❌                            |
 | Versioned migrations                | ✅                | ❌                          | ❌                            |
