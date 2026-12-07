@@ -1,6 +1,6 @@
 # smart-state
 
-React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe** — with no provider, zero dependencies and **~2.9 kB** min+gzip.
+React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe** — with no provider, zero dependencies and **~3.5 kB** min+gzip.
 
 [![npm](https://img.shields.io/npm/v/smart-state)](https://www.npmjs.com/package/smart-state)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -29,7 +29,7 @@ function Counter() {
 }
 ```
 
-Drop-in `useState` semantics — lazy initializer included — plus a third element with `reset()` and `clear()`.
+Drop-in `useState` semantics — lazy initializer included — plus a third element with `reset()`, `clear()` and `flush()`.
 
 ## Persistence (and everything around it)
 
@@ -43,7 +43,7 @@ const [theme, setTheme] = useSmartState<'light' | 'dark'>('light', {
 
 One call gives you: restore on load, write on change, cross-tab sync, and — because keyed state lives in a shared store — **every component using `storageKey: 'theme'` sees the same value instantly, with no Context provider**.
 
-Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores (all custom backends share one store per key: an inline `cookieStorage()` is a new object on every render, so the store cannot key on the instance) (`getSmartState`, `useSmartSelector` & co. address the first one created for that key). Components sharing a store should pass the same options and initial value: the first initial value wins (it is what `reset()`/`clear()` go back to), options from later components are merged in, and in development a `console.warn` flags the mismatch.
+Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores (all custom backends share one store per key: an inline `cookieStorage()` is a new object on every render, so the store cannot key on the instance) (`getSmartState`, `useSmartSelector` & co. address the first one created for that key, among those in use). Components sharing a store should pass the same options and initial value: the first initial value wins while the key is in use (it is what `reset()`/`clear()` go back to), options from later components are merged in (so are options that change on a re-render, such as a new `onError` closure or a toggled `syncTabs`), and in development a `console.warn` flags the mismatch.
 
 ```tsx
 // A session that expires on its own
@@ -63,7 +63,16 @@ useSmartState(new Set<string>(), {
 })
 ```
 
-Pending debounced writes are flushed on `pagehide` and when the tab is hidden (`visibilitychange`, often the last event a mobile browser fires before discarding a background tab), so closing or backgrounding the tab doesn't lose the last value.
+Pending debounced writes are flushed on `pagehide` and when the tab is hidden (`visibilitychange`, often the last event a mobile browser fires before discarding a background tab), so closing or backgrounding the tab doesn't lose the last value. They are also flushed when the last component using the key unmounts, and on demand with `flush()` — say, right before a navigation or a submit that reads storage:
+
+```tsx
+const [draft, setDraft, { flush }] = useSmartState('', { persist: true, storageKey: 'draft', writeDebounce: 300 })
+
+const send = () => {
+  flush() // storage now holds the last keystroke
+  submit()
+}
+```
 
 **TTL** counts from the last *write*: every update renews it, reading doesn't (a sliding expiry on writes, not an absolute deadline from the first write). Once it elapses the value falls back to the initial value in memory too — open tabs reset on time and later reads get the initial value — and an expired entry is deleted from storage the next time it is read.
 
@@ -88,7 +97,7 @@ const [user, setUser] = useSmartState(guest, {
 })
 ```
 
-The schema runs on every read and cross-tab message, after `migrate`. Validation is synchronous by design: an async schema is rejected at runtime with a `console.error` and the initial value is used. No schema library? The lighter `parse` option — any `(value: unknown) => T` that throws — does the same job; when both are provided, `schema` wins and `parse` is ignored. `version`/`migrate` upgrade values persisted by previous releases instead of crashing on old shapes.
+The schema runs on every read and cross-tab message, after `migrate`. Validation is synchronous by design: an async schema is rejected at runtime with a `console.error` and the initial value is used. No schema library? The lighter `parse` option — any `(value: unknown) => T` that throws — does the same job; when both are provided, `schema` wins and `parse` is ignored. `version`/`migrate` upgrade values persisted by previous releases instead of crashing on old shapes. A migrated value is written back once, with the new `version` and its original expiry, so it is not migrated again on every load (in the browser only, and only when storage is available). A value stored with a *newer* `version` than the app's (say, after rolling back a release) is never passed to `migrate`: the initial value is used, `onError` receives the error (`'read'`, or `'sync'` for another tab), and the stored data is left untouched until the user sets a new value, so rolling forward again finds it intact.
 
 ### Defaults for new fields
 
@@ -153,13 +162,13 @@ The server renders the right class and the right toggle in the first byte, and h
 
 ## Cross-tab sync, two transports
 
-`syncTabs: true` (or `'storage'`) uses the `storage` event: zero setup, `localStorage` only. `syncTabs: 'broadcast'` uses a `BroadcastChannel` named after the key, which also covers `sessionStorage` and custom storage backends:
+`syncTabs: true` (or `'storage'`) uses the `storage` event: zero setup, `localStorage` only. `syncTabs: 'broadcast'` uses a `BroadcastChannel` named after the key — `vss:<key>` for `localStorage` and custom storage, `vss:session:<key>` for `sessionStorage`, so a `localStorage` and a `sessionStorage` state on the same key stay apart (the names match `vue-smart-state`, so React and Vue tabs sync with each other) — which also covers `sessionStorage` and custom storage backends:
 
 ```tsx
 useSmartState('draft', { persist: true, storageKey: 'draft', storageType: 'session', syncTabs: 'broadcast' })
 ```
 
-The channel closes cleanly when the last subscriber unmounts, and storage is re-read when the first one mounts again, so messages missed in between aren't lost. Where `BroadcastChannel` doesn't exist the option silently degrades to the `storage`-event path.
+`sessionStorage` is per tab, so a value received over the channel is also written to the receiving tab's `sessionStorage` (without being broadcast again): a reload shows it. The channel closes cleanly when the last subscriber unmounts, and storage is re-read when the first one mounts again, so messages missed in between aren't lost. Where `BroadcastChannel` doesn't exist the option silently degrades to the `storage`-event path.
 
 ## Fine-grained subscriptions
 
@@ -208,12 +217,24 @@ Safe by design, App Router and Pages Router alike, with no `typeof window` guard
 ## Outside React
 
 ```ts
-import { getSmartState, setSmartState } from 'smart-state'
+import { getSmartState, setSmartState, resetSmartState, clearSmartState } from 'smart-state'
 
 setSmartState('theme', 'dark') // every subscribed component re-renders
+
+// on logout, from an API client or a router guard
+clearSmartState('token') // entry removed, components back to the initial value
+resetSmartState('filters') // back to the initial value, persisted
 ```
 
-Handy in event handlers, analytics glue or non-React islands. They address a store created by a mounted `useSmartState`: before that, `getSmartState` returns `undefined` and `setSmartState` does nothing.
+Handy in event handlers, analytics glue or non-React islands. They address a key a `useSmartState` has used: before the first one mounts, `getSmartState` returns `undefined` and `setSmartState`, `resetSmartState` and `clearSmartState` do nothing (on the server too).
+
+### Memory
+
+A key's store lives only while something uses it: a mounted component, a `useSmartSelector` or a `subscribeSmartState` listener. When the last one goes, a pending debounced write is flushed and the store is freed, so apps with ever-changing keys (`draft-${id}`) don't grow. The key's options and initial value are remembered, so after that:
+
+- `getSmartState` reads the value from storage (decoded with the same options: a value changed by another tab meanwhile is seen, an expired one reads as the initial value);
+- `setSmartState`, `resetSmartState` and `clearSmartState` write storage as before, at once even with `writeDebounce` (there is no component left to wait for);
+- the next component to mount the key starts a fresh store: its own initial value and options apply, and anything that only lived in memory is gone — a value set to `undefined` (which removes the entry) comes back as the initial value, and a value storage refused to write (quota) is lost.
 
 ## Sharing state across frameworks
 
@@ -225,7 +246,7 @@ Sizes are the tree-shaken import, min+gzip, measured with esbuild.
 
 | | `smart-state` | `zustand` + `persist` | `use-local-storage-state` | hand-rolled hook |
 | --- | :-: | :-: | :-: | :-: |
-| Bundle size | ~2.9 kB, zero deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
+| Bundle size | ~3.5 kB, zero deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
 | TTL / expiry | ✅ | ❌ | ❌ | you write it |
 | Versioned migrations | ✅ | ✅ | ❌ | you write it |
 | Validation (Standard Schema / `parse`) | ✅ | ❌ (bring your own) | ❌ | you write it |
@@ -249,16 +270,16 @@ Built on `useSyncExternalStore`: concurrent-mode correct, tearing-safe, and re-r
 | `storage`       | `StorageLike`                            | —              | Custom sync storage backend; wins over `storageType`.              |
 | `syncTabs`      | `boolean \| 'storage' \| 'broadcast'`    | `false`        | Sync across tabs via the `storage` event or a BroadcastChannel.    |
 | `ttl`           | `number`                                 | —              | Milliseconds a persisted value stays fresh after its last write.   |
-| `writeDebounce` | `number`                                 | —              | Debounce storage writes; flushed when the page is hidden.          |
+| `writeDebounce` | `number`                                 | —              | Debounce storage writes; flushed on page hide, unmount, `flush()`. |
 | `serializer`    | `{ read(raw): T; write(value): string }` | JSON           | Custom (de)serialization (needed for Set, Map, Date, NaN…).        |
 | `onError`       | `(error, context) => void`               | `console.warn` | Called on read/write/sync failures.                                |
 | `parse`         | `(value: unknown) => T`                  | —              | Validate untrusted data from storage/sync (throw to reject).       |
 | `schema`        | `StandardSchemaV1<unknown, T>`           | —              | Standard Schema validator (sync only); wins over `parse`.          |
 | `mergeDefaults` | `boolean \| (stored, defaults) => T`     | `false`        | Merge stored plain objects over the defaults (`true` = shallow).   |
 | `version`       | `number`                                 | —              | Schema version of the persisted value.                             |
-| `migrate`       | `(value, fromVersion) => T | undefined` | —              | Upgrade older persisted values; undefined discards them.           |
+| `migrate`       | `(value, fromVersion) => T \| undefined` | —              | Upgrade older persisted values; undefined discards them.           |
 
-Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)), plus `useSmartSelector`, `getSmartState`, `setSmartState` and `subscribeSmartState`.
+Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)), plus `useSmartSelector`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState`.
 
 ## Development
 

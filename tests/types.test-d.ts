@@ -1,7 +1,7 @@
 // Type-level checks: run `bunx tsc --noEmit -p .` — each "Unused '@ts-expect-error'" is a README promise the types break.
 import { useSmartState, useSmartSelector, type StandardSchemaV1 } from '../src/index'
 
-export function readmePromises(flag: boolean) {
+export function readmePromises(flag: boolean): void {
   // README: "ttl, syncTabs, serializer, version only exist alongside persist — using them without it is a type error"
   // @ts-expect-error ttl without persist
   useSmartState(0, { ttl: 1000 })

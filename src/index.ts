@@ -63,7 +63,11 @@ export interface DecodeOptions<T> {
   schema?: StandardSchemaV1<unknown, T>
   /** Schema version of the persisted value. Bump it when the shape changes. */
   version?: number
-  /** Upgrade values persisted with an older version; return undefined to discard them. */
+  /**
+   * Upgrade values persisted with an older version; return undefined to discard
+   * them. A value with a newer version is never passed here: the initial value
+   * is used, `onError` is called and storage keeps it until the next write.
+   */
   migrate?: (value: unknown, fromVersion: number) => T | undefined
 }
 
@@ -78,8 +82,9 @@ export interface PersistOptions<T> extends CommonOptions, DecodeOptions<T> {
   storage?: StorageLike
   /**
    * Keep the value in sync across browser tabs. `true`/`'storage'` use the
-   * `storage` event (localStorage only); `'broadcast'` uses a BroadcastChannel,
-   * which also covers sessionStorage and custom storage, and falls back to the
+   * `storage` event (localStorage only); `'broadcast'` uses a BroadcastChannel
+   * (`vss:<key>`, `vss:session:<key>` for sessionStorage), which also covers
+   * sessionStorage and custom storage, and falls back to the
    * `storage` event where BroadcastChannel is unavailable.
    */
   syncTabs?: boolean | 'storage' | 'broadcast'
@@ -112,6 +117,8 @@ export interface SmartStateControls {
   reset: () => void
   /** Remove the persisted entry and go back to the initial value. */
   clear: () => void
+  /** Write a pending debounced value to storage right now (no-op without one). */
+  flush: () => void
 }
 
 export type SmartStateReturn<T> = [T, SetSmartState<T>, SmartStateControls]
@@ -144,6 +151,14 @@ interface Store<T> {
   readonly flush: () => void
   readonly onStorage: (event: StorageEvent) => void
   readonly signature: string | undefined
+  /** `storeId`, keyed stores only. */
+  readonly id: string | undefined
+  /** Stop timers of a store no longer registered (see `release`). */
+  readonly pause: () => void
+  /** Re-arm a paused store and catch up with storage. */
+  readonly resume: () => void
+  /** Set when a paused store was replaced by a newer one for the same id. */
+  forward?: Store<T>
   warned?: boolean
 }
 
@@ -159,6 +174,8 @@ try {
 const stores = new Map<string, Store<unknown>>()
 const primary = new Map<string, Store<unknown>>()
 const watchers = new Map<string, Set<() => void>>()
+/** Options and initial value of keyed stores freed from memory, to read or write their key later. */
+const remembered = new Map<string, { options: PersistOptions<unknown>; initial: unknown }>()
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const json: Serializer<any> = { read: (raw) => JSON.parse(raw) as unknown, write: (value) => JSON.stringify(value) }
@@ -184,32 +201,44 @@ const watchersOf = (key: string): Set<() => void> => {
 const persistOf = <T>(options: SmartStateOptions<T>): PersistOptions<T> | undefined =>
   options.persist === true ? options : undefined
 
-/** `null`: expired envelope; `undefined`: discarded by version/migrate. Throws on invalid data. */
+/**
+ * `null`: expired envelope; `undefined`: discarded by version/migrate. Throws on
+ * invalid data. `migrated`: `migrate` upgraded it, so storage holds an old shape.
+ */
 function decode<T>(
   raw: string,
   options: DecodeOptions<T> & { mergeDefaults?: PersistOptions<T>['mergeDefaults'] },
   initial?: T
-): { value: T; expires: number | undefined } | null | undefined {
+): { value: T; expires: number | undefined; migrated: boolean } | null | undefined {
   let payload = raw
   let fromVersion = 0
   let expires: number | undefined
+  let value: unknown
+  let migrated = false
+  // A plain JSON value is parsed once: the envelope probe doubles as the read.
+  let parsed = false
   try {
-    const parsed: unknown = JSON.parse(raw)
-    if (isEnvelope(parsed)) {
-      expires = parsed.expires
+    value = JSON.parse(raw)
+    parsed = true
+    if (isEnvelope(value)) {
+      expires = value.expires
       if (expires !== undefined && Date.now() > expires) return null
-      payload = parsed.value
-      fromVersion = parsed.v ?? 0
+      payload = value.value
+      fromVersion = value.v ?? 0
+      parsed = false
     }
   } catch {
     // plain legacy value: fall through with version 0
   }
-  let value: unknown = (options.serializer ?? json).read(payload)
+  if (!parsed || options.serializer) value = (options.serializer ?? json).read(payload)
   const { version, schema, migrate, parse, mergeDefaults: merge } = options
   if (version !== undefined && fromVersion !== version) {
+    // Written by a newer release (then rolled back): never downgrade it.
+    if (fromVersion > version) throw new Error(`stored value has version ${fromVersion}, newer than ${version}`)
     if (!migrate) return undefined
     value = migrate(value, fromVersion)
     if (value === undefined) return undefined
+    migrated = true
   }
   if (schema) {
     const result = schema['~standard'].validate(value)
@@ -227,7 +256,7 @@ function decode<T>(
   if (merge !== undefined && merge !== false && isPlainObject(value) && isPlainObject(initial)) {
     value = merge === true ? { ...initial, ...value } : merge(value as T, initial as T)
   }
-  return { value: value as T, expires }
+  return { value: value as T, expires, migrated }
 }
 
 function createStore<T>(
@@ -235,14 +264,18 @@ function createStore<T>(
   options: StoreOptions<T>,
   storage?: StorageLike,
   key?: string,
-  signature?: string
+  signature?: string,
+  id?: string
 ): Store<T> {
+  const session = id !== undefined && id.startsWith('session:')
   let value = initial
   let hydrated = !storage
   let lastWritten: string | null | undefined
   let expiresAt: number | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let expiryTimer: ReturnType<typeof setTimeout> | undefined
+  /** When the pending expiry timer fires (undefined: none pending). */
+  let armed: number | undefined
   let channel: BroadcastChannel | undefined
   let announced = false
 
@@ -259,31 +292,45 @@ function createStore<T>(
     watched()?.forEach((listener) => listener())
   }
 
-  const expire = (): void => {
+  const disarm = (): void => {
     clearTimeout(expiryTimer)
+    armed = undefined
+  }
+
+  const expire = (): void => {
+    disarm()
     expiresAt = undefined
     value = initial
   }
 
   const track = (expires: number | undefined): void => {
-    clearTimeout(expiryTimer)
     expiresAt = expires
-    if (expires === undefined || expires - Date.now() > 2 ** 31 - 1) return
-    expiryTimer = setTimeout(
-      () => {
-        if (expiresAt === undefined || Date.now() <= expiresAt) return
-        expire()
-        notify()
-      },
-      Math.max(expires - Date.now(), 0) + 1
-    )
+    // A pending timer firing before the new expiry stays: it re-arms itself,
+    // so a write per keystroke doesn't cost a clearTimeout + setTimeout.
+    if (expires !== undefined && armed !== undefined && armed <= expires + 1) return
+    disarm()
+    if (expires === undefined) return
+    // setTimeout fires at once past ~24.8 days: wait in steps and re-arm.
+    const delay = Math.min(Math.max(expires - Date.now(), 0) + 1, 2 ** 31 - 1)
+    armed = Date.now() + delay
+    expiryTimer = setTimeout(() => {
+      armed = undefined
+      if (expiresAt === undefined) return
+      if (Date.now() <= expiresAt) return track(expiresAt)
+      expire()
+      notify()
+    }, delay)
   }
 
-  /** Apply a raw value read from storage or another tab; returns whether the value changed. */
-  const load = (raw: string | null, context: 'read' | 'sync'): boolean => {
+  /**
+   * Apply a raw value read from storage or another tab; returns whether the
+   * value changed. `mirror`: also store it here (sessionStorage is per tab).
+   */
+  const load = (raw: string | null, context: 'read' | 'sync', mirror?: boolean): boolean => {
     if (raw !== null && raw === lastWritten) return false
     let next = initial
     let expires: number | undefined
+    let migrated = false
     if (raw !== null) {
       try {
         const decoded = decode(raw, store.options, initial)
@@ -293,17 +340,33 @@ function createStore<T>(
         } else if (decoded) {
           next = decoded.value
           expires = decoded.expires
+          migrated = decoded.migrated
         }
       } catch (error) {
         onError(error, context)
         return false
       }
     }
+    if (mirror && storage && key !== undefined) {
+      try {
+        if (raw === null) storage.removeItem(key)
+        else storage.setItem(key, raw)
+      } catch (error) {
+        onError(error, 'write')
+      }
+    }
+    // Storage now holds what another tab wrote: a pending debounced write of
+    // the value it replaces must not land on top of it.
+    clearTimeout(timer)
+    timer = undefined
     lastWritten = raw
     track(expires)
-    if (Object.is(next, value)) return false
+    const changed = !Object.is(next, value)
     value = next
-    return true
+    // Store the upgraded shape once, so the next load does not migrate again.
+    // Not broadcast: other tabs migrate on their own.
+    if (migrated && context === 'read') writeNow(false)
+    return changed
   }
 
   const encode = (current: T): string => {
@@ -316,7 +379,7 @@ function createStore<T>(
     return JSON.stringify(envelope)
   }
 
-  const writeNow = (): void => {
+  const writeNow = (broadcast = true): void => {
     if (!storage || key === undefined) return
     try {
       const raw = value === undefined ? null : encode(value)
@@ -324,15 +387,35 @@ function createStore<T>(
       if (raw === null) storage.removeItem(key)
       else storage.setItem(key, raw)
       lastWritten = raw
-      channel?.postMessage(raw)
+      if (broadcast) channel?.postMessage(raw)
     } catch (error) {
       onError(error, 'write')
     }
   }
 
-  const assign = (next: T): void => {
+  /** Debounced write: when it is due, and when its timer fires. */
+  let due = 0
+  let fireAt = 0
+
+  const schedule = (at: number): void => {
+    due = at
+    // A pending timer firing earlier stays and re-arms itself for the rest:
+    // a keystroke doesn't cost a clearTimeout + setTimeout.
+    if (timer !== undefined && fireAt <= at) return
     clearTimeout(timer)
-    timer = undefined
+    fireAt = at
+    timer = setTimeout(() => {
+      timer = undefined
+      if (Date.now() < due) schedule(due)
+      else writeNow()
+    }, at - Date.now())
+  }
+
+  const assign = (next: T, debounced?: boolean): void => {
+    if (!debounced) {
+      clearTimeout(timer)
+      timer = undefined
+    }
     value = next
     const ttl = store.options.ttl
     track(ttl === undefined ? undefined : Date.now() + ttl)
@@ -343,8 +426,10 @@ function createStore<T>(
     key,
     options,
     signature,
+    id,
     listeners: new Set(),
     get: () => {
+      if (store.forward) return store.forward.get()
       if (!hydrated) {
         hydrated = true
         try {
@@ -357,26 +442,25 @@ function createStore<T>(
       return value
     },
     set: (next) => {
+      if (store.forward) return store.forward.set(next)
       const resolved = resolveNext(next, store.get())
       if (Object.is(resolved, value)) return
-      assign(resolved)
       const debounce = store.options.writeDebounce
+      assign(resolved, debounce !== undefined)
       if (debounce === undefined) writeNow()
-      else
-        timer = setTimeout(() => {
-          timer = undefined
-          writeNow()
-        }, debounce)
+      else schedule(Date.now() + debounce)
       notify()
     },
     controls: {
       reset: () => {
+        if (store.forward) return store.forward.controls.reset()
         store.get()
         assign(initial)
         writeNow()
         notify()
       },
       clear: () => {
+        if (store.forward) return store.forward.controls.clear()
         store.get()
         assign(initial)
         try {
@@ -388,7 +472,8 @@ function createStore<T>(
         lastWritten = null
         track(undefined)
         notify()
-      }
+      },
+      flush: () => store.flush()
     },
     sync: () => {
       if (store.listeners.size > 0 && !announced) {
@@ -402,9 +487,11 @@ function createStore<T>(
         store.options.syncTabs === 'broadcast' &&
         typeof BroadcastChannel !== 'undefined'
       if (wanted && !channel) {
-        channel = new BroadcastChannel(`vss:${key as string}`)
+        // sessionStorage gets its own channel: a localStorage store on the same
+        // key must not hear it (vue-smart-state uses the same names).
+        channel = new BroadcastChannel(`vss:${session ? 'session:' : ''}${key as string}`)
         channel.onmessage = (event: MessageEvent) => {
-          if (load(event.data as string | null, 'sync')) notify()
+          if (load(event.data as string | null, 'sync', session)) notify()
         }
         if (hydrated && timer === undefined) {
           try {
@@ -419,10 +506,21 @@ function createStore<T>(
       }
     },
     flush: () => {
+      if (store.forward) return store.forward.flush()
       if (timer === undefined) return
       clearTimeout(timer)
       timer = undefined
       writeNow()
+    },
+    pause: disarm,
+    resume: () => {
+      track(expiresAt)
+      if (!hydrated || !storage || timer !== undefined) return
+      try {
+        if (load(storage.getItem(key!), 'sync')) notify()
+      } catch (error) {
+        onError(error, 'sync')
+      }
     },
     onStorage: (event) => {
       const sync = store.options.syncTabs
@@ -474,6 +572,83 @@ const signatureOf = (o: StoreOptions<unknown>, initial: unknown): string | undef
 const storeId = (options: PersistOptions<unknown>): string =>
   `${options.storage ? 'custom' : (options.storageType ?? 'local')}:${options.storageKey}`
 
+const register = (store: Store<unknown>): void => {
+  stores.set(store.id!, store)
+  if (!primary.has(store.key!)) primary.set(store.key!, store)
+}
+
+/**
+ * Free a keyed store nothing uses any more (no component, no outside
+ * listener, no pending write): ever-changing keys must not pile up. Its
+ * options and initial value are remembered so the key can still be read and
+ * written from outside React.
+ */
+const release = (store: Store<unknown> | undefined): void => {
+  if (!store || stores.get(store.id!) !== store || store.listeners.size > 0) return
+  const key = store.key!
+  const isPrimary = primary.get(key) === store
+  if (isPrimary && (watchers.get(key)?.size ?? 0) > 0) return
+  store.flush()
+  store.sync() // closes the channel
+  store.pause()
+  stores.delete(store.id!)
+  if (!isPrimary) return
+  primary.delete(key)
+  remembered.set(key, { options: store.options as PersistOptions<unknown>, initial: store.initial })
+  for (const other of stores.values()) {
+    if (other.key === key) {
+      primary.set(key, other)
+      break
+    }
+  }
+}
+
+/** A component subscribing to a store that was freed in between (StrictMode, Activity): bring it back. */
+const adopt = <T>(store: Store<T>): Store<T> => {
+  while (store.forward) store = store.forward
+  if (store.id === undefined) return store
+  const live = stores.get(store.id) as Store<T> | undefined
+  if (live && live !== store) return (store.forward = live)
+  if (!live) {
+    register(store as Store<unknown>)
+    store.resume()
+  }
+  return store
+}
+
+/** The keyed store for outside-React calls, recreated from remembered options if it was freed. */
+const storeOf = (key: string): Store<unknown> | undefined => {
+  const store = primary.get(key)
+  if (store) return store
+  const saved = remembered.get(key)
+  return saved && keyedStore(saved.options, () => saved.initial)
+}
+
+/** Run `fn` on the keyed store, then free it again if nothing else uses it. */
+const withStore = <R>(key: string, fn: (store: Store<unknown>) => R): R | undefined => {
+  const store = storeOf(key)
+  if (!store) return undefined
+  try {
+    return fn(store)
+  } finally {
+    release(store)
+  }
+}
+
+/** Add an outside listener (selector or subscribeSmartState) to a key; returns its remover. */
+const watch = (key: string, listener: () => void): (() => void) => {
+  watchersOf(key).add(listener)
+  storeOf(key)?.sync()
+  return () => {
+    const set = watchers.get(key)
+    set?.delete(listener)
+    if (set?.size === 0) watchers.delete(key)
+    const store = primary.get(key)
+    store?.sync()
+    release(store)
+  }
+}
+
 function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)): Store<T> {
   const { storageKey: key, storage: custom, storageType } = options
   const id = storeId(options as PersistOptions<unknown>)
@@ -486,9 +661,8 @@ function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)):
     } catch (error) {
       ;(options.onError ?? console.warn)(error, 'read')
     }
-    store = createStore(resolveInitial(initialValue), options, storage, key, signature)
-    stores.set(id, store as Store<unknown>)
-    if (!primary.has(key)) primary.set(key, store as Store<unknown>)
+    store = createStore(resolveInitial(initialValue), options, storage, key, signature, id)
+    register(store as Store<unknown>)
     listen()
   } else {
     store.options = { ...store.options, ...options }
@@ -523,22 +697,33 @@ export function useSmartState<T>(
   let store: Store<T>
   if (persisted && isClient) {
     const existing = stores.get(storeId(persisted as PersistOptions<unknown>)) as Store<T> | undefined
-    store = existing && existing === attached.current ? existing : keyedStore(persisted, initialValue)
-    attached.current = store
+    if (existing && existing === attached.current) {
+      // Options changed on a re-render (a new onError closure, a toggled
+      // syncTabs or writeDebounce…) apply from this render on.
+      existing.options = { ...existing.options, ...persisted }
+      store = existing
+    } else store = attached.current = keyedStore(persisted, initialValue)
   } else {
     store = local.current ??= createStore(resolveInitial(initialValue), {})
   }
 
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
-      store.listeners.add(onStoreChange)
-      store.sync()
+      const target = adopt(store)
+      target.listeners.add(onStoreChange)
+      target.sync()
       return () => {
-        store.listeners.delete(onStoreChange)
-        store.sync()
+        target.listeners.delete(onStoreChange)
+        // The last component using the store is gone: write what it typed
+        // now, then free the store if nothing else uses it.
+        if (target.listeners.size === 0) target.flush()
+        target.sync()
+        release(target as Store<unknown>)
       }
     },
-    [store]
+    // A new syncTabs mode resubscribes, so the channel opens or closes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [store, persisted?.syncTabs]
   )
 
   const value = useSyncExternalStore(subscribe, store.get, () => store.initial)
@@ -570,15 +755,7 @@ export function useSmartSelector<T, S>(
   const cache = useRef<{ value: S }>(undefined)
 
   const subscribe = useCallback(
-    (onStoreChange: () => void) => {
-      const set = watchersOf(storageKey)
-      set.add(onStoreChange)
-      primary.get(storageKey)?.sync()
-      return () => {
-        set.delete(onStoreChange)
-        primary.get(storageKey)?.sync()
-      }
-    },
+    (onStoreChange: () => void) => watch(storageKey, onStoreChange),
     [storageKey]
   )
 
@@ -600,11 +777,15 @@ export function useSmartSelector<T, S>(
   )
 }
 
-/** Read a keyed smart state outside React (undefined if no component has used it yet, and always on the server). */
+/**
+ * Read a keyed smart state outside React (undefined if no component has used
+ * it yet, and always on the server). Once no component uses the key any more,
+ * the value is read from storage with the key's last options.
+ */
 export function getSmartState<K extends RegistryKey>(storageKey: K): SmartStateRegistry[K] | undefined
 export function getSmartState<T>(storageKey: string): T | undefined
 export function getSmartState<T>(storageKey: string): T | undefined {
-  return primary.get(storageKey)?.get() as T | undefined
+  return withStore(storageKey, (store) => store.get()) as T | undefined
 }
 
 /** Write a keyed smart state outside React (no-op if no component has used it yet, and always on the server). */
@@ -614,7 +795,21 @@ export function setSmartState<K extends RegistryKey>(
 ): void
 export function setSmartState<T>(storageKey: string, next: T | ((current: T) => T)): void
 export function setSmartState<T>(storageKey: string, next: T | ((current: T) => T)): void {
-  ;(primary.get(storageKey) as Store<T> | undefined)?.set(next)
+  withStore(storageKey, (store) => (store as Store<T>).set(next))
+}
+
+/** `reset()` a keyed smart state outside React (no-op if no component has used it yet, and always on the server). */
+export function resetSmartState(storageKey: RegistryKey | (string & {})): void {
+  withStore(storageKey, (store) => store.controls.reset())
+}
+
+/**
+ * `clear()` a keyed smart state outside React: remove the persisted entry and
+ * go back to the initial value (no-op if no component has used it yet, and
+ * always on the server).
+ */
+export function clearSmartState(storageKey: RegistryKey | (string & {})): void {
+  withStore(storageKey, (store) => store.controls.clear())
 }
 
 /**
@@ -630,20 +825,16 @@ export function subscribeSmartState<T>(
   storageKey: string,
   listener: (value: T) => void
 ): () => void {
-  const set = watchersOf(storageKey)
-  let last = primary.get(storageKey)?.get()
+  let last: unknown
   const wrapped = (): void => {
     const value = primary.get(storageKey)?.get()
     if (Object.is(value, last)) return
     last = value
     listener(value as T)
   }
-  set.add(wrapped)
-  primary.get(storageKey)?.sync()
-  return () => {
-    set.delete(wrapped)
-    primary.get(storageKey)?.sync()
-  }
+  const unwatch = watch(storageKey, wrapped)
+  last = primary.get(storageKey)?.get()
+  return unwatch
 }
 
 export interface CookieStorageOptions {

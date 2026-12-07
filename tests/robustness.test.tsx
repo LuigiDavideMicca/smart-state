@@ -224,7 +224,7 @@ describe('cross-tab', () => {
     const first = renderHook(() => useSmartState('a', opts))
     first.unmount() // route change
     // another tab writes and broadcasts
-    const other = new BC(`vss:${KEY}`)
+    const other = new BC(`vss:session:${KEY}`)
     sessionStorage.setItem(KEY, '"b"') // (sessionStorage is per-tab; for localStorage+broadcast the same holds)
     other.postMessage('"b"')
     const again = renderHook(() => useSmartState('a', opts))

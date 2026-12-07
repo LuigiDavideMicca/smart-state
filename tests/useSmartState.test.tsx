@@ -392,11 +392,11 @@ describe('broadcast sync', () => {
     vi.stubGlobal('BroadcastChannel', MockBroadcastChannel)
   })
 
-  it('exchanges envelopes over a vss:<key> channel, sessionStorage included', () => {
+  it('exchanges envelopes over a vss:session:<key> channel for sessionStorage', () => {
     const { result } = renderHook(() =>
       useSmartState('a', { persist: true, storageKey: KEY, storageType: 'session', syncTabs: 'broadcast' })
     )
-    const peer = new MockBroadcastChannel(`vss:${KEY}`)
+    const peer = new MockBroadcastChannel(`vss:session:${KEY}`)
     const received: unknown[] = []
     peer.onmessage = (event) => received.push(event.data)
 
@@ -425,6 +425,48 @@ describe('broadcast sync', () => {
     expect(MockBroadcastChannel.instances.size).toBe(2)
     hook.unmount()
     expect(MockBroadcastChannel.instances.size).toBe(1) // only the peer remains
+  })
+
+  it('a localStorage and a sessionStorage store on the same key do not hear each other', () => {
+    const local = renderHook(() => useSmartState('a', { persist: true, storageKey: KEY, syncTabs: 'broadcast' }))
+    const session = renderHook(() =>
+      useSmartState('a', { persist: true, storageKey: KEY, storageType: 'session', syncTabs: 'broadcast' })
+    )
+    const localPeer = new MockBroadcastChannel(`vss:${KEY}`)
+    const sessionPeer = new MockBroadcastChannel(`vss:session:${KEY}`)
+    act(() => localPeer.postMessage('"from-local"'))
+    expect(local.result.current[0]).toBe('from-local')
+    expect(session.result.current[0]).toBe('a')
+    act(() => sessionPeer.postMessage('"from-session"'))
+    expect(session.result.current[0]).toBe('from-session')
+    expect(local.result.current[0]).toBe('from-local')
+  })
+
+  it('a value received on sessionStorage is written to this tab sessionStorage, without echoing it back', () => {
+    const { result } = renderHook(() =>
+      useSmartState('a', { persist: true, storageKey: KEY, storageType: 'session', syncTabs: 'broadcast' })
+    )
+    const peer = new MockBroadcastChannel(`vss:session:${KEY}`)
+    const received: unknown[] = []
+    peer.onmessage = (event) => received.push(event.data)
+    act(() => peer.postMessage('"theirs"'))
+    expect(result.current[0]).toBe('theirs')
+    expect(sessionStorage.getItem(KEY)).toBe('"theirs"')
+    act(() => peer.postMessage(null))
+    expect(sessionStorage.getItem(KEY)).toBeNull()
+    expect(received).toEqual([])
+  })
+
+  it('custom storage keeps the vss:<key> channel', () => {
+    const backing = new Map<string, string>()
+    const storage: StorageLike = {
+      getItem: (key) => backing.get(key) ?? null,
+      setItem: (key, value) => void backing.set(key, value),
+      removeItem: (key) => void backing.delete(key)
+    }
+    const { result } = renderHook(() => useSmartState('a', { persist: true, storageKey: KEY, storage, syncTabs: 'broadcast' }))
+    act(() => new MockBroadcastChannel(`vss:${KEY}`).postMessage('"b"'))
+    expect(result.current[0]).toBe('b')
   })
 
   it('falls back to storage events when BroadcastChannel is unavailable', () => {
