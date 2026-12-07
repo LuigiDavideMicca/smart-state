@@ -57,7 +57,8 @@ export interface UseStateOptions<T> {
   /**
    * Keep the value in sync across browser tabs: `true` or `'storage'` via the
    * `storage` event, `'broadcast'` via a `BroadcastChannel` named
-   * `vss:<storageKey>` (falls back to storage events where unavailable).
+   * `vss:<storageKey>` (`vss:session:<storageKey>` on sessionStorage; falls
+   * back to storage events where unavailable).
    * Instances sharing a key in the same tab always stay in sync.
    */
   syncTabs?: boolean | 'storage' | 'broadcast'
@@ -594,7 +595,10 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     // Inside a component/effect scope the listener/channel dies with it; at
     // module level (global stores) it intentionally lives for the session.
     if (syncTabs === 'broadcast' && typeof BroadcastChannel !== 'undefined') {
-      const joined = joinChannel(`vss:${storageKey}`, applyExternal)
+      // sessionStorage has a channel of its own: sharing `vss:<key>` with
+      // localStorage let one storage's edits overwrite the other's state
+      const prefix = customStorage === undefined && storageType === 'session' ? 'vss:session:' : 'vss:'
+      const joined = joinChannel(prefix + storageKey, applyExternal)
       channel = joined
       if (getCurrentScope()) {
         onScopeDispose(() => joined.leave())

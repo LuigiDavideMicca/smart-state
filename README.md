@@ -232,7 +232,7 @@ Within one tab, every `useState` persisting under the same storage and key stays
 
 ### BroadcastChannel
 
-`storage` events only fire for `localStorage` writes. `syncTabs: 'broadcast'` syncs through a `BroadcastChannel` named `vss:<storageKey>` instead — it works with any storage backend (cookies included) and delivers the exact written payload:
+`storage` events only fire for `localStorage` writes. `syncTabs: 'broadcast'` syncs through a `BroadcastChannel` named `vss:<storageKey>` (`vss:session:<storageKey>` for `storageType: 'session'`, so a key on sessionStorage never mixes with the same key on localStorage) instead — it works with any storage backend (cookies included) and delivers the exact written payload:
 
 ```ts
 const [cart, setCart] = useState<Item[]>([], {
