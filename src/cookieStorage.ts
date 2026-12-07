@@ -15,11 +15,15 @@ export interface CookieStorageOptions {
  * A `StorageLike` over `document.cookie`, so persisted state travels with
  * requests and SSR can render the real value — no flash of the initial one.
  * SSR-safe: on the server `getItem` returns `null` and writes are no-ops.
+ * A value over the 4 KB cookie limit throws, so `onError` reports it.
  */
 // One storage per set of options: same-tab instances of a key find each other
 // through their storage object, and two `cookieStorage()` calls (say, in a
 // composable used by two components) gave two objects, so the instances
 // drifted apart.
+/** What browsers keep at most for a cookie's name and value together. */
+const COOKIE_LIMIT = 4096
+
 const storages = new Map<string, StorageLike>()
 
 export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
@@ -30,8 +34,13 @@ export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
 
   const write = (key: string, value: string, maxAgeDays: number): void => {
     if (typeof document === 'undefined') return
+    const pair = `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+    // the browser drops a larger cookie without a word: say so, through onError
+    if (pair.length > COOKIE_LIMIT) {
+      throw new Error(`cookie "${key}" is ${pair.length} bytes, over the ${COOKIE_LIMIT}-byte limit`)
+    }
     const expires = new Date(Date.now() + maxAgeDays * 86_400_000).toUTCString()
-    let cookie = `${encodeURIComponent(key)}=${encodeURIComponent(value)}; expires=${expires}; path=${path}; samesite=${sameSite}`
+    let cookie = `${pair}; expires=${expires}; path=${path}; samesite=${sameSite}`
     if (secure || sameSite === 'none') cookie += '; secure'
     document.cookie = cookie
   }

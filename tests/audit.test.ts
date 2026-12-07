@@ -110,4 +110,17 @@ describe('cookieStorage', () => {
     expect(b.value).toBe('dark')
     expect(a.value).toBe('dark')
   })
+
+  it('reports a value over the 4 KB cookie limit instead of losing it silently', async () => {
+    const onError = vi.fn()
+    const [, set] = useState('', {
+      persist: true,
+      storageKey: 'big',
+      storage: cookieStorage(),
+      onError
+    })
+    set('x'.repeat(5000))
+    await nextTick()
+    expect(onError).toHaveBeenCalledWith(expect.any(Error), 'write')
+  })
 })

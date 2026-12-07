@@ -157,7 +157,7 @@ const [theme, setTheme] = useState('light', {
 })
 ```
 
-`cookieStorage()` is SSR-safe: on the server `getItem` returns `null` and writes are no-ops. TTL, versioning and validation all work the same on top of it.
+`cookieStorage()` is SSR-safe: on the server `getItem` returns `null` and writes are no-ops. A value over the browser's 4 KB cookie limit, which the browser would drop without a word, throws instead, so it reaches `onError` (the state keeps it in memory). TTL, versioning and validation all work the same on top of it.
 
 ### SSR without the flash (Nuxt recipe)
 
