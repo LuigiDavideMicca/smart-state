@@ -268,14 +268,16 @@ function createStore<T>(
   const track = (expires: number | undefined): void => {
     clearTimeout(expiryTimer)
     expiresAt = expires
-    if (expires === undefined || expires - Date.now() > 2 ** 31 - 1) return
+    if (expires === undefined) return
+    // setTimeout fires at once past ~24.8 days: wait in steps and re-arm.
     expiryTimer = setTimeout(
       () => {
-        if (expiresAt === undefined || Date.now() <= expiresAt) return
+        if (expiresAt === undefined) return
+        if (Date.now() <= expiresAt) return track(expiresAt)
         expire()
         notify()
       },
-      Math.max(expires - Date.now(), 0) + 1
+      Math.min(Math.max(expires - Date.now(), 0) + 1, 2 ** 31 - 1)
     )
   }
 

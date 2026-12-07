@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useSmartState } from '../src/index'
+import { getSmartState, useSmartState } from '../src/index'
 
 let seq = 0
 let KEY = ''
@@ -102,5 +102,19 @@ describe('debounced writes and other tabs', () => {
     expect(result.current[0]).toBe('')
     act(() => vi.advanceTimersByTime(300))
     expect(localStorage.getItem(KEY)).toBeNull()
+  })
+})
+
+describe('long ttl', () => {
+  it('a ttl longer than ~24.8 days still resets an open tab when it elapses', () => {
+    vi.useFakeTimers()
+    const day = 86_400_000
+    const { result } = renderHook(() => useSmartState('', { persist: true, storageKey: KEY, ttl: 30 * day }))
+    act(() => result.current[1]('remembered'))
+    act(() => vi.advanceTimersByTime(29 * day))
+    expect(result.current[0]).toBe('remembered')
+    act(() => vi.advanceTimersByTime(day + 10))
+    expect(result.current[0]).toBe('')
+    expect(getSmartState(KEY)).toBe('')
   })
 })
