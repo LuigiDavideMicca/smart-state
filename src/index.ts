@@ -274,6 +274,8 @@ function createStore<T>(
   let expiresAt: number | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let expiryTimer: ReturnType<typeof setTimeout> | undefined
+  /** When the pending expiry timer fires (undefined: none pending). */
+  let armed: number | undefined
   let channel: BroadcastChannel | undefined
   let announced = false
 
@@ -290,26 +292,34 @@ function createStore<T>(
     watched()?.forEach((listener) => listener())
   }
 
-  const expire = (): void => {
+  const disarm = (): void => {
     clearTimeout(expiryTimer)
+    armed = undefined
+  }
+
+  const expire = (): void => {
+    disarm()
     expiresAt = undefined
     value = initial
   }
 
   const track = (expires: number | undefined): void => {
-    clearTimeout(expiryTimer)
     expiresAt = expires
+    // A pending timer firing before the new expiry stays: it re-arms itself,
+    // so a write per keystroke doesn't cost a clearTimeout + setTimeout.
+    if (expires !== undefined && armed !== undefined && armed <= expires + 1) return
+    disarm()
     if (expires === undefined) return
     // setTimeout fires at once past ~24.8 days: wait in steps and re-arm.
-    expiryTimer = setTimeout(
-      () => {
-        if (expiresAt === undefined) return
-        if (Date.now() <= expiresAt) return track(expiresAt)
-        expire()
-        notify()
-      },
-      Math.min(Math.max(expires - Date.now(), 0) + 1, 2 ** 31 - 1)
-    )
+    const delay = Math.min(Math.max(expires - Date.now(), 0) + 1, 2 ** 31 - 1)
+    armed = Date.now() + delay
+    expiryTimer = setTimeout(() => {
+      armed = undefined
+      if (expiresAt === undefined) return
+      if (Date.now() <= expiresAt) return track(expiresAt)
+      expire()
+      notify()
+    }, delay)
   }
 
   /**
@@ -486,7 +496,7 @@ function createStore<T>(
       timer = undefined
       writeNow()
     },
-    pause: () => clearTimeout(expiryTimer),
+    pause: disarm,
     resume: () => {
       track(expiresAt)
       if (!hydrated || !storage || timer !== undefined) return
