@@ -43,7 +43,7 @@ const [theme, setTheme] = useSmartState<'light' | 'dark'>('light', {
 
 One call gives you: restore on load, write on change, cross-tab sync, and — because keyed state lives in a shared store — **every component using `storageKey: 'theme'` sees the same value instantly, with no Context provider**.
 
-Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores (all custom backends share one store per key: an inline `cookieStorage()` is a new object on every render, so the store cannot key on the instance) (`getSmartState`, `useSmartSelector` & co. address the first one created for that key). Components sharing a store should pass the same options and initial value: the first initial value wins (it is what `reset()`/`clear()` go back to), options from later components are merged in (so are options that change on a re-render, such as a new `onError` closure or a toggled `syncTabs`), and in development a `console.warn` flags the mismatch.
+Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores (all custom backends share one store per key: an inline `cookieStorage()` is a new object on every render, so the store cannot key on the instance) (`getSmartState`, `useSmartSelector` & co. address the first one created for that key, among those in use). Components sharing a store should pass the same options and initial value: the first initial value wins while the key is in use (it is what `reset()`/`clear()` go back to), options from later components are merged in (so are options that change on a re-render, such as a new `onError` closure or a toggled `syncTabs`), and in development a `console.warn` flags the mismatch.
 
 ```tsx
 // A session that expires on its own
@@ -226,7 +226,15 @@ clearSmartState('token') // entry removed, components back to the initial value
 resetSmartState('filters') // back to the initial value, persisted
 ```
 
-Handy in event handlers, analytics glue or non-React islands. They address a store created by a mounted `useSmartState`: before that, `getSmartState` returns `undefined` and `setSmartState`, `resetSmartState` and `clearSmartState` do nothing (on the server too).
+Handy in event handlers, analytics glue or non-React islands. They address a key a `useSmartState` has used: before the first one mounts, `getSmartState` returns `undefined` and `setSmartState`, `resetSmartState` and `clearSmartState` do nothing (on the server too).
+
+### Memory
+
+A key's store lives only while something uses it: a mounted component, a `useSmartSelector` or a `subscribeSmartState` listener. When the last one goes, a pending debounced write is flushed and the store is freed, so apps with ever-changing keys (`draft-${id}`) don't grow. The key's options and initial value are remembered, so after that:
+
+- `getSmartState` reads the value from storage (decoded with the same options: a value changed by another tab meanwhile is seen, an expired one reads as the initial value);
+- `setSmartState`, `resetSmartState` and `clearSmartState` write storage as before, at once even with `writeDebounce` (there is no component left to wait for);
+- the next component to mount the key starts a fresh store: its own initial value and options apply, and anything that only lived in memory is gone — a value set to `undefined` (which removes the entry) comes back as the initial value, and a value storage refused to write (quota) is lost.
 
 ## Sharing state across frameworks
 
