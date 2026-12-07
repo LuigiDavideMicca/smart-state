@@ -264,10 +264,12 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     migrate,
     onError
   }
-  const decode = (raw: string): T | undefined => {
+  const decode = (raw: string, context: 'read' | 'sync'): T | undefined => {
     const decoded = decodeStored(raw, decodeOptions, storageKey)
     decodedExpires = decoded.expires
     decodedExpired = decoded.expired === true
+    // rejected like a throwing parse would be, falling back all the same
+    if (decoded.rejected) onError(decoded.rejected, context)
     return decoded.value === undefined ? undefined : withDefaults(decoded.value)
   }
 
@@ -310,7 +312,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     samePeers?.forEach((peer) => peer.flush())
     try {
       const stored = storage.getItem(storageKey)
-      const decoded = stored === null ? undefined : decode(stored)
+      const decoded = stored === null ? undefined : decode(stored, 'read')
       track(decoded === undefined ? undefined : decodedExpires)
       // an expired entry is deleted, not left behind for anyone to read
       if (stored !== null && decodedExpired) storage.removeItem(storageKey)
@@ -423,7 +425,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       return
     }
     try {
-      const decoded = decode(raw)
+      const decoded = decode(raw, 'sync')
       track(decoded === undefined ? undefined : decodedExpires)
       const next = decoded === undefined ? freshDefaults() : decoded
       known = tryPayload(next)

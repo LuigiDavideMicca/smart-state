@@ -112,6 +112,8 @@ const [count] = useState(0, {
 
 When both are given, `schema` wins and `parse` is ignored.
 
+Rejected data is reported to `onError` either way — a throwing `parse` with its own error, a schema with an `Error` listing the issues' messages — in the `'read'` context when hydrating from storage and `'sync'` for a value from another tab. The state falls back to the initial value.
+
 ## Versioned migrations
 
 Shipped a new shape for a persisted value? Bump `version` and migrate old data instead of breaking on it:

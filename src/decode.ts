@@ -26,6 +26,8 @@ export interface Decoded<T> {
   /** the envelope's expiry, if any */
   expires?: number
   expired?: true
+  /** why the stored value was rejected (schema issues): to report, not throw */
+  rejected?: Error
 }
 
 /**
@@ -71,7 +73,14 @@ export const decodeStored = <T>(raw: string, options: DecodeOptions<T>, key: str
       else console.warn(`[vue-smart-state] read failed for key "${key}"`, error)
       return { value: undefined, expires }
     }
-    if (result.issues) return { value: undefined, expires }
+    if (result.issues) {
+      const messages = result.issues.map((issue) => issue.message).join('; ')
+      return {
+        value: undefined,
+        expires,
+        rejected: new Error(`schema validation failed for key "${key}": ${messages}`)
+      }
+    }
     return { value: result.value, expires }
   }
   return { value: parse ? parse(value) : (value as T), expires }
