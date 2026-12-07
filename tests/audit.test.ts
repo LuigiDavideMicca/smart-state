@@ -77,3 +77,25 @@ describe('broadcast instances in one tab', () => {
     expect([a.value, b.value]).toEqual([7, 7])
   })
 })
+
+describe('debounced peers', () => {
+  it('a new instance sees a peer edit that is still waiting for its debounced write', async () => {
+    const [, setA] = useState('a', { persist: true, storageKey: 'deb-new', writeDebounce: 200 })
+    setA('typed')
+    await nextTick()
+    const [b] = useState('a', { persist: true, storageKey: 'deb-new', writeDebounce: 200 })
+    expect(b.value).toBe('typed')
+  })
+})
+
+describe('same-tab peer bookkeeping', () => {
+  it('a debounced edit of a peer survives a new instance editing right away', async () => {
+    const [a, setA] = useState('a', { persist: true, storageKey: 'deb-edit', writeDebounce: 200 })
+    setA('typed')
+    await nextTick()
+    const [b, setB] = useState('a', { persist: true, storageKey: 'deb-edit' })
+    setB(`${b.value}!`)
+    await nextTick()
+    expect([a.value, b.value, localStorage.getItem('deb-edit')]).toEqual(['typed!', 'typed!', '"typed!"'])
+  })
+})

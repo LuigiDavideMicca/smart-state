@@ -162,7 +162,11 @@ const cloneDefaults = <T>(value: T): T => {
  */
 /** removal, a stored value, or undefined set by a peer (not the defaults) */
 type PeerMessage = { raw: string | null; unset?: true }
-type Peer = (message: PeerMessage) => void
+interface Peer {
+  receive: (message: PeerMessage) => void
+  /** write a pending debounced value now */
+  flush: () => void
+}
 const peers = new WeakMap<StorageLike, Map<string, Set<Peer>>>()
 
 const peersOf = (storage: StorageLike, key: string): Set<Peer> => {
@@ -307,8 +311,12 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     return JSON.stringify(envelope)
   }
 
+  // a peer's debounced edit not yet written is newer than storage: reading
+  // around it showed the old value, and an edit made from that lost the peer's
+  const samePeers = isClient && storage ? peersOf(storage, storageKey) : undefined
   const readStored = (): T | undefined => {
     if (!storage) return undefined
+    samePeers?.forEach((peer) => peer.flush())
     try {
       const stored = storage.getItem(storageKey)
       return stored === null ? undefined : decode(stored)
@@ -345,7 +353,6 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   if (readValue !== undefined) known = tryPayload(readValue)
 
   let channel: ReturnType<typeof joinChannel> | undefined
-  const samePeers = isClient && storage ? peersOf(storage, storageKey) : undefined
 
   // A value that came from outside - another tab, a same-tab peer, clear(),
   // a removal - is already what storage holds and must not be written back:
@@ -363,7 +370,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
 
   const notify = (message: PeerMessage) => {
     channel?.post(message.raw)
-    samePeers?.forEach((peer) => peer !== onPeer && peer(message))
+    samePeers?.forEach((peer) => peer !== self && peer.receive(message))
   }
 
   const write = (val: unknown) => {
@@ -431,6 +438,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     }
     applyExternal(message.raw)
   }
+  const self: Peer = { receive: onPeer, flush: () => flush() }
 
   // with hydrate: 'mounted', nothing is persisted before the stored value has
   // been read - a write from setup would have replaced it - except a write
@@ -482,7 +490,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       { deep: deepWatch }
     )
 
-    samePeers?.add(onPeer)
+    samePeers?.add(self)
 
     if (writeDebounce !== undefined && isClient) {
       // a pending write died with the tab: only scope disposal flushed it
@@ -502,7 +510,9 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     if (getCurrentScope()) {
       onScopeDispose(() => {
         flush()
-        samePeers?.delete(onPeer)
+        samePeers?.delete(self)
+        // forget keys nobody uses any more
+        if (samePeers?.size === 0) peers.get(storage!)?.delete(storageKey)
       })
     }
 
