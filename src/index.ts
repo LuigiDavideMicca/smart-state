@@ -63,7 +63,11 @@ export interface DecodeOptions<T> {
   schema?: StandardSchemaV1<unknown, T>
   /** Schema version of the persisted value. Bump it when the shape changes. */
   version?: number
-  /** Upgrade values persisted with an older version; return undefined to discard them. */
+  /**
+   * Upgrade values persisted with an older version; return undefined to discard
+   * them. A value with a newer version is never passed here: the initial value
+   * is used, `onError` is called and storage keeps it until the next write.
+   */
   migrate?: (value: unknown, fromVersion: number) => T | undefined
 }
 
@@ -219,6 +223,8 @@ function decode<T>(
   if (!parsed || options.serializer) value = (options.serializer ?? json).read(payload)
   const { version, schema, migrate, parse, mergeDefaults: merge } = options
   if (version !== undefined && fromVersion !== version) {
+    // Written by a newer release (then rolled back): never downgrade it.
+    if (fromVersion > version) throw new Error(`stored value has version ${fromVersion}, newer than ${version}`)
     if (!migrate) return undefined
     value = migrate(value, fromVersion)
     if (value === undefined) return undefined

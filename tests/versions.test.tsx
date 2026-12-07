@@ -76,4 +76,20 @@ describe('migrations', () => {
     )
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ __vss: 1, value: '2', v: 2, expires })
   })
+
+  it('a stored version newer than the app is not migrated, is reported and stays in storage until a set', () => {
+    const newer = JSON.stringify({ __vss: 1, value: '"from-the-future"', v: 3 })
+    localStorage.setItem(KEY, newer)
+    const migrate = vi.fn(() => 'migrated')
+    const onError = vi.fn()
+    const { result } = renderHook(() =>
+      useSmartState('init', { persist: true, storageKey: KEY, version: 2, migrate, onError })
+    )
+    expect(result.current[0]).toBe('init')
+    expect(migrate).not.toHaveBeenCalled()
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('newer') }), 'read')
+    expect(localStorage.getItem(KEY)).toBe(newer)
+    act(() => result.current[1]('mine'))
+    expect(localStorage.getItem(KEY)).toBe('{"__vss":1,"value":"\\"mine\\"","v":2}')
+  })
 })

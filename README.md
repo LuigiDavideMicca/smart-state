@@ -97,7 +97,7 @@ const [user, setUser] = useSmartState(guest, {
 })
 ```
 
-The schema runs on every read and cross-tab message, after `migrate`. Validation is synchronous by design: an async schema is rejected at runtime with a `console.error` and the initial value is used. No schema library? The lighter `parse` option — any `(value: unknown) => T` that throws — does the same job; when both are provided, `schema` wins and `parse` is ignored. `version`/`migrate` upgrade values persisted by previous releases instead of crashing on old shapes. A migrated value is written back once, with the new `version` and its original expiry, so it is not migrated again on every load (in the browser only, and only when storage is available).
+The schema runs on every read and cross-tab message, after `migrate`. Validation is synchronous by design: an async schema is rejected at runtime with a `console.error` and the initial value is used. No schema library? The lighter `parse` option — any `(value: unknown) => T` that throws — does the same job; when both are provided, `schema` wins and `parse` is ignored. `version`/`migrate` upgrade values persisted by previous releases instead of crashing on old shapes. A migrated value is written back once, with the new `version` and its original expiry, so it is not migrated again on every load (in the browser only, and only when storage is available). A value stored with a *newer* `version` than the app's (say, after rolling back a release) is never passed to `migrate`: the initial value is used, `onError` receives the error (`'read'`, or `'sync'` for another tab), and the stored data is left untouched until the user sets a new value, so rolling forward again finds it intact.
 
 ### Defaults for new fields
 
