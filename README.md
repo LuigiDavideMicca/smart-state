@@ -1,6 +1,6 @@
 # smart-state
 
-React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe** — with no provider, zero dependencies and **~2.9 kB** min+gzip.
+React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe** — with no provider, zero dependencies and **~3 kB** min+gzip.
 
 [![npm](https://img.shields.io/npm/v/smart-state)](https://www.npmjs.com/package/smart-state)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -238,7 +238,7 @@ Sizes are the tree-shaken import, min+gzip, measured with esbuild.
 
 | | `smart-state` | `zustand` + `persist` | `use-local-storage-state` | hand-rolled hook |
 | --- | :-: | :-: | :-: | :-: |
-| Bundle size | ~2.9 kB, zero deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
+| Bundle size | ~3 kB, zero deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
 | TTL / expiry | ✅ | ❌ | ❌ | you write it |
 | Versioned migrations | ✅ | ✅ | ❌ | you write it |
 | Validation (Standard Schema / `parse`) | ✅ | ❌ (bring your own) | ❌ | you write it |
