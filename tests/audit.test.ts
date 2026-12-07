@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, nextTick } from 'vue'
+import { useState } from '../src/useState'
+
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  for (const part of document.cookie.split(';')) {
+    const name = part.split('=')[0]?.trim()
+    if (name) document.cookie = `${name}=; expires=${new Date(0).toUTCString()}; path=/`
+  }
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+/** Delivers like the real thing: asynchronously, to every other channel of the name, same tab included. */
+class AsyncBroadcastChannel {
+  static instances: AsyncBroadcastChannel[] = []
+  onmessage: ((event: { data: unknown }) => void) | null = null
+  closed = false
+  constructor(readonly name: string) {
+    AsyncBroadcastChannel.instances.push(this)
+  }
+  postMessage(data: unknown) {
+    for (const other of AsyncBroadcastChannel.instances) {
+      if (other === this || other.closed || other.name !== this.name) continue
+      setTimeout(() => !other.closed && other.onmessage?.({ data }), 0)
+    }
+  }
+  close() {
+    this.closed = true
+  }
+}
+
+describe('broadcast instances in one tab', () => {
+  beforeEach(() => {
+    AsyncBroadcastChannel.instances = []
+    vi.stubGlobal('BroadcastChannel', AsyncBroadcastChannel)
+  })
+
+  it('do not revert each other with their own late echo', async () => {
+    const opts = { persist: true, storageKey: 'bc-race', syncTabs: 'broadcast' } as const
+    const [a, setA] = useState(0, opts)
+    const [b, setB] = useState(0, opts)
+    setA(1)
+    await nextTick()
+    setB(2)
+    await nextTick()
+    await tick(10)
+    expect([a.value, b.value, localStorage.getItem('bc-race')]).toEqual([2, 2, '2'])
+  })
+
+  it('share one channel per key, closed with the last instance', () => {
+    const opts = { persist: true, storageKey: 'bc-shared', syncTabs: 'broadcast' } as const
+    const first = effectScope()
+    const second = effectScope()
+    first.run(() => useState(0, opts))
+    second.run(() => useState(0, opts))
+    expect(AsyncBroadcastChannel.instances).toHaveLength(1)
+    first.stop()
+    expect(AsyncBroadcastChannel.instances[0]!.closed).toBe(false)
+    second.stop()
+    expect(AsyncBroadcastChannel.instances[0]!.closed).toBe(true)
+  })
+
+  it('still receive what another tab posts', async () => {
+    const opts = { persist: true, storageKey: 'bc-remote', syncTabs: 'broadcast' } as const
+    const [a] = useState(0, opts)
+    const [b] = useState(0, opts)
+    new AsyncBroadcastChannel('vss:bc-remote').postMessage('7')
+    await tick(10)
+    expect([a.value, b.value]).toEqual([7, 7])
+  })
+})

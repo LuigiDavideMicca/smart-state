@@ -173,6 +173,45 @@ const peersOf = (storage: StorageLike, key: string): Set<Peer> => {
   return set
 }
 
+/**
+ * One BroadcastChannel per name in this tab, shared by every instance syncing
+ * through it. A channel delivers to every other channel of its name, same tab
+ * included: with one channel per instance, a same-tab peer - already updated
+ * directly - got the message again a moment later and was reverted to it when
+ * it had changed the value in between. One channel per tab never hears its own
+ * messages, and opening a key in ten components opens one channel, not ten.
+ */
+type ChannelListener = (raw: string | null) => void
+interface SharedChannel {
+  channel: BroadcastChannel
+  listeners: Set<ChannelListener>
+}
+const channels = new Map<string, SharedChannel>()
+
+const joinChannel = (name: string, listener: ChannelListener) => {
+  let shared = channels.get(name)
+  // a stubbed or replaced BroadcastChannel global gets a channel of its own
+  if (!shared || !(shared.channel instanceof BroadcastChannel)) {
+    const channel = new BroadcastChannel(name)
+    const listeners = new Set<ChannelListener>()
+    channel.onmessage = (event: MessageEvent<string | null>) =>
+      listeners.forEach((receive) => receive(event.data))
+    shared = { channel, listeners }
+    channels.set(name, shared)
+  }
+  const joined = shared
+  joined.listeners.add(listener)
+  return {
+    post: (raw: string | null) => joined.channel.postMessage(raw),
+    leave: () => {
+      joined.listeners.delete(listener)
+      if (joined.listeners.size > 0) return
+      joined.channel.close()
+      if (channels.get(name) === joined) channels.delete(name)
+    }
+  }
+}
+
 export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): UseStateReturn<T> {
   const {
     shallow = false,
@@ -305,7 +344,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   }
   if (readValue !== undefined) known = tryPayload(readValue)
 
-  let channel: BroadcastChannel | undefined
+  let channel: ReturnType<typeof joinChannel> | undefined
   const samePeers = isClient && storage ? peersOf(storage, storageKey) : undefined
 
   // A value that came from outside - another tab, a same-tab peer, clear(),
@@ -323,7 +362,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   }
 
   const notify = (message: PeerMessage) => {
-    channel?.postMessage(message.raw)
+    channel?.post(message.raw)
     samePeers?.forEach((peer) => peer !== onPeer && peer(message))
   }
 
@@ -505,11 +544,10 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     // Inside a component/effect scope the listener/channel dies with it; at
     // module level (global stores) it intentionally lives for the session.
     if (syncTabs === 'broadcast' && typeof BroadcastChannel !== 'undefined') {
-      const bc = new BroadcastChannel(`vss:${storageKey}`)
-      channel = bc
-      bc.onmessage = (event: MessageEvent<string | null>) => applyExternal(event.data)
+      const joined = joinChannel(`vss:${storageKey}`, applyExternal)
+      channel = joined
       if (getCurrentScope()) {
-        onScopeDispose(() => bc.close())
+        onScopeDispose(() => joined.leave())
       }
     } else {
       const onStorage = (event: StorageEvent) => {
