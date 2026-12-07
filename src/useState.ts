@@ -461,53 +461,53 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   let touchedAfterSetup = false
 
   if (storage) {
-    watch(
-      state,
-      (val) => {
-        if (quietValue) {
-          const wasQuiet = toRaw(val) === quietValue.value
-          quietValue = undefined
-          if (wasQuiet) return
-        }
-        const current = tryPayload(val)
-        if (!current) return
-        if (quietPayload && quietPayload.payload === current.payload) {
-          quietPayload = undefined
-          return
-        }
+    // the value the watcher last handled, to catch a change it never got to
+    let handled = toRaw(state.value) as unknown
+    const persistChange = (val: unknown) => {
+      handled = toRaw(val)
+      if (quietValue) {
+        const wasQuiet = toRaw(val) === quietValue.value
+        quietValue = undefined
+        if (wasQuiet) return
+      }
+      const current = tryPayload(val)
+      if (!current) return
+      if (quietPayload && quietPayload.payload === current.payload) {
         quietPayload = undefined
-        if (!mountedRead && !touchedAfterSetup) return
-        if (ttl === undefined && known && known.payload === current.payload) {
-          // an edit reverted before its debounced write: storage is right,
-          // the peers that were told about the edit are not
-          if (writeTimer !== undefined) {
-            cancelPendingWrite()
-            try {
-              notify(val === undefined ? { raw: null, unset: true } : { raw: encode(current.payload as string) })
-            } catch (error) {
-              onError(error, 'sync')
-            }
+        return
+      }
+      quietPayload = undefined
+      if (!mountedRead && !touchedAfterSetup) return
+      if (ttl === undefined && known && known.payload === current.payload) {
+        // an edit reverted before its debounced write: storage is right,
+        // the peers that were told about the edit are not
+        if (writeTimer !== undefined) {
+          cancelPendingWrite()
+          try {
+            notify(val === undefined ? { raw: null, unset: true } : { raw: encode(current.payload as string) })
+          } catch (error) {
+            onError(error, 'sync')
           }
-          return
         }
-        if (writeDebounce === undefined) {
-          write(val, current.payload)
-          return
-        }
-        cancelPendingWrite()
-        writeTimer = setTimeout(() => {
-          writeTimer = undefined
-          write(state.value)
-        }, writeDebounce)
-        // broadcast and same-tab peers do not wait for the debounced write
-        try {
-          notify(val === undefined ? { raw: null, unset: true } : { raw: encode(current.payload as string) })
-        } catch (error) {
-          onError(error, 'sync')
-        }
-      },
-      { deep: deepWatch }
-    )
+        return
+      }
+      if (writeDebounce === undefined) {
+        write(val, current.payload)
+        return
+      }
+      cancelPendingWrite()
+      writeTimer = setTimeout(() => {
+        writeTimer = undefined
+        write(state.value)
+      }, writeDebounce)
+      // broadcast and same-tab peers do not wait for the debounced write
+      try {
+        notify(val === undefined ? { raw: null, unset: true } : { raw: encode(current.payload as string) })
+      } catch (error) {
+        onError(error, 'sync')
+      }
+    }
+    watch(state, persistChange, { deep: deepWatch })
 
     samePeers?.add(self)
 
@@ -528,6 +528,10 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
 
     if (getCurrentScope()) {
       onScopeDispose(() => {
+        // the watcher is stopped before this runs: a value set in the same
+        // tick as the disposal (an onBeforeUnmount, a scope stopped right after
+        // a set) was never persisted
+        if (toRaw(state.value) !== handled) persistChange(state.value)
         flush()
         samePeers?.delete(self)
         // forget keys nobody uses any more

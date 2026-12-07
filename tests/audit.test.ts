@@ -167,3 +167,31 @@ describe('serialization work', () => {
     expect(parse).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('disposal', () => {
+  it('a value set in the same tick as the scope is stopped is persisted', async () => {
+    const scope = effectScope()
+    let set!: (v: number) => void
+    scope.run(() => {
+      ;[, set] = useState(0, { persist: true, storageKey: 'dispose-1' })
+    })
+    set(5)
+    scope.stop()
+    await nextTick()
+    expect(localStorage.getItem('dispose-1')).toBe('5')
+  })
+
+  it('a value that arrived from outside is still not written back at disposal', () => {
+    localStorage.setItem('dispose-2', '"stored"')
+    const scope = effectScope()
+    scope.run(() => {
+      useState('a', { persist: true, storageKey: 'dispose-2', syncTabs: true })
+    })
+    localStorage.removeItem('dispose-2')
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'dispose-2', newValue: null, storageArea: localStorage })
+    )
+    scope.stop()
+    expect(localStorage.getItem('dispose-2')).toBeNull()
+  })
+})
