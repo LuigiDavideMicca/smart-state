@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick } from 'vue'
 import { useState } from '../src/useState'
+import { cookieStorage } from '../src/cookieStorage'
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 
@@ -97,5 +98,16 @@ describe('same-tab peer bookkeeping', () => {
     setB(`${b.value}!`)
     await nextTick()
     expect([a.value, b.value, localStorage.getItem('deb-edit')]).toEqual(['typed!', 'typed!', '"typed!"'])
+  })
+})
+
+describe('cookieStorage', () => {
+  it('two instances built with separate cookieStorage() calls stay in sync', async () => {
+    const [a, setA] = useState('light', { persist: true, storageKey: 'theme', storage: cookieStorage() })
+    const [b] = useState('light', { persist: true, storageKey: 'theme', storage: cookieStorage() })
+    setA('dark')
+    await nextTick()
+    expect(b.value).toBe('dark')
+    expect(a.value).toBe('dark')
   })
 })

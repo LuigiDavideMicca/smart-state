@@ -16,8 +16,17 @@ export interface CookieStorageOptions {
  * requests and SSR can render the real value — no flash of the initial one.
  * SSR-safe: on the server `getItem` returns `null` and writes are no-ops.
  */
+// One storage per set of options: same-tab instances of a key find each other
+// through their storage object, and two `cookieStorage()` calls (say, in a
+// composable used by two components) gave two objects, so the instances
+// drifted apart.
+const storages = new Map<string, StorageLike>()
+
 export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
   const { days = 365, path = '/', sameSite = 'lax', secure = false } = options
+  const id = JSON.stringify([days, path, sameSite, secure])
+  const existing = storages.get(id)
+  if (existing) return existing
 
   const write = (key: string, value: string, maxAgeDays: number): void => {
     if (typeof document === 'undefined') return
@@ -27,7 +36,7 @@ export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
     document.cookie = cookie
   }
 
-  return {
+  const storage: StorageLike = {
     getItem: (key) => {
       if (typeof document === 'undefined') return null
       const prefix = `${encodeURIComponent(key)}=`
@@ -46,4 +55,6 @@ export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
     setItem: (key, value) => write(key, value, days),
     removeItem: (key) => write(key, '', -1)
   }
+  storages.set(id, storage)
+  return storage
 }
