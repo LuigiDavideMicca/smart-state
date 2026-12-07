@@ -442,6 +442,21 @@ describe('broadcast sync', () => {
     expect(local.result.current[0]).toBe('from-local')
   })
 
+  it('a value received on sessionStorage is written to this tab sessionStorage, without echoing it back', () => {
+    const { result } = renderHook(() =>
+      useSmartState('a', { persist: true, storageKey: KEY, storageType: 'session', syncTabs: 'broadcast' })
+    )
+    const peer = new MockBroadcastChannel(`vss:session:${KEY}`)
+    const received: unknown[] = []
+    peer.onmessage = (event) => received.push(event.data)
+    act(() => peer.postMessage('"theirs"'))
+    expect(result.current[0]).toBe('theirs')
+    expect(sessionStorage.getItem(KEY)).toBe('"theirs"')
+    act(() => peer.postMessage(null))
+    expect(sessionStorage.getItem(KEY)).toBeNull()
+    expect(received).toEqual([])
+  })
+
   it('custom storage keeps the vss:<key> channel', () => {
     const backing = new Map<string, string>()
     const storage: StorageLike = {

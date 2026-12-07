@@ -290,8 +290,11 @@ function createStore<T>(
     )
   }
 
-  /** Apply a raw value read from storage or another tab; returns whether the value changed. */
-  const load = (raw: string | null, context: 'read' | 'sync'): boolean => {
+  /**
+   * Apply a raw value read from storage or another tab; returns whether the
+   * value changed. `mirror`: also store it here (sessionStorage is per tab).
+   */
+  const load = (raw: string | null, context: 'read' | 'sync', mirror?: boolean): boolean => {
     if (raw !== null && raw === lastWritten) return false
     let next = initial
     let expires: number | undefined
@@ -308,6 +311,14 @@ function createStore<T>(
       } catch (error) {
         onError(error, context)
         return false
+      }
+    }
+    if (mirror && storage && key !== undefined) {
+      try {
+        if (raw === null) storage.removeItem(key)
+        else storage.setItem(key, raw)
+      } catch (error) {
+        onError(error, 'write')
       }
     }
     // Storage now holds what another tab wrote: a pending debounced write of
@@ -422,7 +433,7 @@ function createStore<T>(
         // key must not hear it (vue-smart-state uses the same names).
         channel = new BroadcastChannel(`vss:${session ? 'session:' : ''}${key as string}`)
         channel.onmessage = (event: MessageEvent) => {
-          if (load(event.data as string | null, 'sync')) notify()
+          if (load(event.data as string | null, 'sync', session)) notify()
         }
         if (hydrated && timer === undefined) {
           try {

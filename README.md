@@ -168,7 +168,7 @@ The server renders the right class and the right toggle in the first byte, and h
 useSmartState('draft', { persist: true, storageKey: 'draft', storageType: 'session', syncTabs: 'broadcast' })
 ```
 
-The channel closes cleanly when the last subscriber unmounts, and storage is re-read when the first one mounts again, so messages missed in between aren't lost. Where `BroadcastChannel` doesn't exist the option silently degrades to the `storage`-event path.
+`sessionStorage` is per tab, so a value received over the channel is also written to the receiving tab's `sessionStorage` (without being broadcast again): a reload shows it. The channel closes cleanly when the last subscriber unmounts, and storage is re-read when the first one mounts again, so messages missed in between aren't lost. Where `BroadcastChannel` doesn't exist the option silently degrades to the `storage`-event path.
 
 ## Fine-grained subscriptions
 
