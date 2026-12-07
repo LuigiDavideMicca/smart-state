@@ -89,3 +89,18 @@ describe('options changed on a re-render', () => {
     expect(second).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('debounced writes and other tabs', () => {
+  it('a pending write does not bring back an entry another tab just cleared', () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() =>
+      useSmartState('', { persist: true, storageKey: KEY, syncTabs: true, writeDebounce: 300 })
+    )
+    act(() => result.current[1]('draft'))
+    localStorage.removeItem(KEY)
+    fireStorage(KEY, null) // the other tab called clear()
+    expect(result.current[0]).toBe('')
+    act(() => vi.advanceTimersByTime(300))
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+})

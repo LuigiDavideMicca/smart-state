@@ -299,6 +299,10 @@ function createStore<T>(
         return false
       }
     }
+    // Storage now holds what another tab wrote: a pending debounced write of
+    // the value it replaces must not land on top of it.
+    clearTimeout(timer)
+    timer = undefined
     lastWritten = raw
     track(expires)
     if (Object.is(next, value)) return false
