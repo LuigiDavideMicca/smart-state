@@ -523,8 +523,12 @@ export function useSmartState<T>(
   let store: Store<T>
   if (persisted && isClient) {
     const existing = stores.get(storeId(persisted as PersistOptions<unknown>)) as Store<T> | undefined
-    store = existing && existing === attached.current ? existing : keyedStore(persisted, initialValue)
-    attached.current = store
+    if (existing && existing === attached.current) {
+      // Options changed on a re-render (a new onError closure, a toggled
+      // syncTabs or writeDebounce…) apply from this render on.
+      existing.options = { ...existing.options, ...persisted }
+      store = existing
+    } else store = attached.current = keyedStore(persisted, initialValue)
   } else {
     store = local.current ??= createStore(resolveInitial(initialValue), {})
   }
@@ -538,7 +542,9 @@ export function useSmartState<T>(
         store.sync()
       }
     },
-    [store]
+    // A new syncTabs mode resubscribes, so the channel opens or closes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [store, persisted?.syncTabs]
   )
 
   const value = useSyncExternalStore(subscribe, store.get, () => store.initial)

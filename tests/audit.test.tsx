@@ -1,0 +1,91 @@
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSmartState } from '../src/index'
+
+let seq = 0
+let KEY = ''
+
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  KEY = `a${seq++}`
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+const fireStorage = (key: string | null, newValue: string | null) =>
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue, storageArea: window.localStorage }))
+  })
+
+describe('options changed on a re-render', () => {
+  it('turning syncTabs on after mount starts listening to other tabs', () => {
+    const { result, rerender } = renderHook(
+      ({ sync }: { sync: boolean }) => useSmartState('a', { persist: true, storageKey: KEY, syncTabs: sync }),
+      { initialProps: { sync: false } }
+    )
+    fireStorage(KEY, '"ignored"')
+    expect(result.current[0]).toBe('a')
+    rerender({ sync: true })
+    fireStorage(KEY, '"other"')
+    expect(result.current[0]).toBe('other')
+  })
+
+  it('switching syncTabs to broadcast after mount opens the channel', () => {
+    const names: string[] = []
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        onmessage: unknown = null
+        constructor(name: string) {
+          names.push(name)
+        }
+        postMessage() {}
+        close() {}
+      }
+    )
+    const { rerender } = renderHook(
+      ({ sync }: { sync: false | 'broadcast' }) => useSmartState('a', { persist: true, storageKey: KEY, syncTabs: sync }),
+      { initialProps: { sync: false } as { sync: false | 'broadcast' } }
+    )
+    expect(names).toEqual([])
+    rerender({ sync: 'broadcast' })
+    expect(names).toEqual([`vss:${KEY}`])
+  })
+
+  it('a new writeDebounce applies to the next write', () => {
+    vi.useFakeTimers()
+    const { result, rerender } = renderHook(
+      ({ debounce }: { debounce?: number }) =>
+        useSmartState('', {
+          persist: true,
+          storageKey: KEY,
+          ...(debounce === undefined ? {} : { writeDebounce: debounce })
+        }),
+      { initialProps: {} as { debounce?: number } }
+    )
+    rerender({ debounce: 300 })
+    act(() => result.current[1]('x'))
+    expect(localStorage.getItem(KEY)).toBeNull()
+    act(() => vi.advanceTimersByTime(300))
+    expect(localStorage.getItem(KEY)).toBe('"x"')
+  })
+
+  it('the latest onError closure is called', () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    const failing = { getItem: () => null, setItem: () => { throw new Error('quota') }, removeItem: () => {} }
+    const { result, rerender } = renderHook(
+      ({ onError }: { onError: () => void }) => useSmartState(0, { persist: true, storageKey: KEY, storage: failing, onError }),
+      { initialProps: { onError: first } }
+    )
+    rerender({ onError: second })
+    act(() => result.current[1](1))
+    expect(first).not.toHaveBeenCalled()
+    expect(second).toHaveBeenCalledTimes(1)
+  })
+})

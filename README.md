@@ -43,7 +43,7 @@ const [theme, setTheme] = useSmartState<'light' | 'dark'>('light', {
 
 One call gives you: restore on load, write on change, cross-tab sync, and — because keyed state lives in a shared store — **every component using `storageKey: 'theme'` sees the same value instantly, with no Context provider**.
 
-Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores (all custom backends share one store per key: an inline `cookieStorage()` is a new object on every render, so the store cannot key on the instance) (`getSmartState`, `useSmartSelector` & co. address the first one created for that key). Components sharing a store should pass the same options and initial value: the first initial value wins (it is what `reset()`/`clear()` go back to), options from later components are merged in, and in development a `console.warn` flags the mismatch.
+Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores (all custom backends share one store per key: an inline `cookieStorage()` is a new object on every render, so the store cannot key on the instance) (`getSmartState`, `useSmartSelector` & co. address the first one created for that key). Components sharing a store should pass the same options and initial value: the first initial value wins (it is what `reset()`/`clear()` go back to), options from later components are merged in (so are options that change on a re-render, such as a new `onError` closure or a toggled `syncTabs`), and in development a `console.warn` flags the mismatch.
 
 ```tsx
 // A session that expires on its own
