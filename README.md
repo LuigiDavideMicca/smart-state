@@ -238,7 +238,7 @@ const [cart, setCart] = useState<Item[]>([], {
 })
 ```
 
-The channel is closed when the owning component is unmounted. Where `BroadcastChannel` doesn't exist, it silently falls back to `storage` events. `syncTabs: 'storage'` is an explicit alias for `true`.
+Every instance of a key in a tab shares one channel, closed when the last component using it is unmounted. Where `BroadcastChannel` doesn't exist, it silently falls back to `storage` events. `syncTabs: 'storage'` is an explicit alias for `true`.
 
 ## Reset and clear
 
