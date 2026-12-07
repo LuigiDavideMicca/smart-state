@@ -232,7 +232,7 @@ Within one tab, every `useState` persisting under the same storage and key stays
 
 ### BroadcastChannel
 
-`storage` events only fire for `localStorage` writes. `syncTabs: 'broadcast'` syncs through a `BroadcastChannel` named `vss:<storageKey>` (`vss:session:<storageKey>` for `storageType: 'session'`, so a key on sessionStorage never mixes with the same key on localStorage) instead — it works with any storage backend (cookies included) and delivers the exact written payload:
+`storage` events only fire for `localStorage` writes. `syncTabs: 'broadcast'` syncs through a `BroadcastChannel` named `vss:<storageKey>` instead — it works with any storage backend (cookies included) and delivers the exact written payload. On sessionStorage the channel is `vss:session:<storageKey>`, so it never mixes with the same key on localStorage, and a value received from another tab is stored in this tab's sessionStorage too, so a reload keeps it:
 
 ```ts
 const [cart, setCart] = useState<Item[]>([], {
@@ -278,7 +278,7 @@ On the server (Nuxt, SSG builds) storage, window listeners and cross-tab channel
 | `shallow`     | `boolean`                                   | `false`        | Use `shallowRef` instead of a deep `ref`.                               |
 | `persist`     | `boolean`                                   | `false`        | Persist to web storage (requires `storageKey`).                         |
 | `storageKey`  | `string`                                    | `''`           | Storage key.                                                            |
-| `storageType` | `'local' \| 'session'`                      | `'local'`      | Which storage to use. Cross-tab sync only works with `'local'`.         |
+| `storageType` | `'local' \| 'session'`                      | `'local'`      | Which storage to use. On `'session'`, cross-tab sync needs `syncTabs: 'broadcast'`. |
 | `storage`     | `StorageLike`                               | —              | Custom storage backend (e.g. `cookieStorage()`); wins over `storageType`. |
 | `deepWatch`   | `boolean`                                   | `false`        | Persist nested mutations too.                                           |
 | `syncTabs`    | `boolean \| 'storage' \| 'broadcast'`       | `false`        | Sync across tabs via `storage` events or a `BroadcastChannel`.          |

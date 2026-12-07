@@ -48,7 +48,7 @@ export interface UseStateOptions<T> {
   /** Persist the value to web storage (requires `storageKey`). */
   persist?: boolean
   storageKey?: string
-  /** `local` (default) or `session`. Cross-tab sync only works with `local`. */
+  /** `local` (default) or `session`. On `session`, cross-tab sync needs `syncTabs: 'broadcast'`. */
   storageType?: StorageType
   /** Custom storage (cookies, memory, …); takes precedence over `storageType`. */
   storage?: StorageLike
@@ -427,7 +427,8 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     write(state.value)
   }
 
-  const applyExternal = (raw: string | null) => {
+  /** Applies a value from outside; true when it was accepted as it is. */
+  const applyExternal = (raw: string | null): boolean => {
     cancelPendingWrite()
     if (raw === null) {
       track(undefined)
@@ -435,7 +436,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       const payload = tryPayload(fresh)
       known = { payload: payload?.payload, removed: true }
       assignQuietly(fresh, payload)
-      return
+      return true
     }
     try {
       const decoded = decode(raw, 'sync')
@@ -443,8 +444,10 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       const next = decoded === undefined ? freshDefaults() : decoded
       known = tryPayload(next)
       assignQuietly(next, known)
+      return decoded !== undefined
     } catch (error) {
       onError(error, 'sync')
+      return false
     }
   }
 
@@ -598,7 +601,21 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       // sessionStorage has a channel of its own: sharing `vss:<key>` with
       // localStorage let one storage's edits overwrite the other's state
       const prefix = customStorage === undefined && storageType === 'session' ? 'vss:session:' : 'vss:'
-      const joined = joinChannel(prefix + storageKey, applyExternal)
+      // each tab has its own sessionStorage: a value from another tab is
+      // stored here too, or a reload showed the old one. Not sent on again.
+      const onMessage =
+        prefix === 'vss:session:'
+          ? (raw: string | null) => {
+              if (!applyExternal(raw)) return
+              try {
+                if (raw === null) storage!.removeItem(storageKey)
+                else storage!.setItem(storageKey, raw)
+              } catch (error) {
+                onError(error, 'write')
+              }
+            }
+          : applyExternal
+      const joined = joinChannel(prefix + storageKey, onMessage)
       channel = joined
       if (getCurrentScope()) {
         onScopeDispose(() => joined.leave())
