@@ -8,6 +8,8 @@ import {
   onScopeDispose,
   onMounted,
   onBeforeMount,
+  isRef,
+  type ComputedRef,
   type Ref,
   type UnwrapRef
 } from 'vue'
@@ -93,6 +95,19 @@ export interface UseStateOptions<T> {
   hydrate?: 'immediate' | 'mounted'
   /** Called instead of `console.warn` when reading, writing or syncing fails. */
   onError?: (error: unknown, context: 'read' | 'write' | 'sync') => void
+}
+
+/** A storage key: a string, or a ref, computed or getter to follow a changing key. */
+export type StorageKeySource = string | Ref<string> | ComputedRef<string> | (() => string)
+
+/**
+ * The options `useState` takes: `UseStateOptions` with a `storageKey` that can
+ * also be reactive. When it changes, a pending write is flushed to the old
+ * key, and the state is read from the new one (or starts from the initial
+ * value) and synced under it.
+ */
+export interface UseStateReactiveOptions<T> extends Omit<UseStateOptions<T>, 'storageKey'> {
+  storageKey?: StorageKeySource
 }
 
 export type SetState<T> = (next: T | ((current: T) => T)) => void
@@ -204,11 +219,14 @@ const joinChannel = (name: string, listener: ChannelListener) => {
   }
 }
 
-export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): UseStateReturn<T> {
+export function useState<T>(
+  initialValue: T,
+  options: UseStateReactiveOptions<T> = {}
+): UseStateReturn<T> {
   const {
     shallow = false,
     persist = false,
-    storageKey = '',
+    storageKey: keySource = '',
     storageType = 'local',
     storage: customStorage,
     deepWatch = false,
@@ -226,11 +244,17 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       console.warn(`[vue-smart-state] ${context} failed for key "${storageKey}"`, error)
   } = options
 
+  const reactiveKey = typeof keySource !== 'string'
+  const resolveKey = (): string =>
+    typeof keySource === 'function' ? keySource() : isRef(keySource) ? keySource.value : keySource
+  let storageKey = resolveKey()
+
   const defaults = cloneDefaults(initialValue)
   const freshDefaults = (): T => cloneDefaults(defaults)
 
-  const persisting = persist && storageKey !== '' && (customStorage !== undefined || isClient)
-  if (persist && storageKey === '' && isClient) {
+  const persisting =
+    persist && (storageKey !== '' || reactiveKey) && (customStorage !== undefined || isClient)
+  if (persist && storageKey === '' && !reactiveKey && isClient) {
     console.warn(
       '[vue-smart-state] `persist` is on but `storageKey` is empty — nothing will be stored'
     )
@@ -292,7 +316,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
 
   // a peer's debounced edit not yet written is newer than storage: reading
   // around it showed the old value, and an edit made from that lost the peer's
-  const samePeers = isClient && storage ? peersOf(storage, storageKey) : undefined
+  let samePeers = isClient && storage && storageKey ? peersOf(storage, storageKey) : undefined
   // A value past its ttl goes back to the initial value in memory too, on
   // time, like a reload would show it: an expired token stayed on screen and
   // in use for as long as the tab was open.
@@ -314,7 +338,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   }
 
   const readStored = (): T | undefined => {
-    if (!storage) return undefined
+    if (!storage || !storageKey) return undefined
     samePeers?.forEach((peer) => peer.flush())
     try {
       const stored = storage.getItem(storageKey)
@@ -366,6 +390,9 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   if (readValue !== undefined) lastPayload = known = tryPayload(readValue)
 
   let channel: ReturnType<typeof joinChannel> | undefined
+  // set when syncing over a channel / persisting: follow a changed key
+  let joinKey: (() => void) | undefined
+  let switchKey: ((next: string) => void) | undefined
 
   // A value that came from outside - another tab, a same-tab peer, clear(),
   // a removal - is already what storage holds and must not be written back:
@@ -392,7 +419,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   }
 
   const write = (val: unknown, serialized?: string) => {
-    if (!storage) return
+    if (!storage || !storageKey) return
     try {
       if (val === undefined) {
         // JSON has no undefined: storing it wrote the string "undefined",
@@ -550,22 +577,42 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       }
     }
 
-    if (getCurrentScope()) {
-      onScopeDispose(() => {
-        // the watcher is stopped before this runs: a value set in the same
-        // tick as the disposal (an onBeforeUnmount, a scope stopped right after
-        // a set) was never persisted, nor was an in-place deep edit
-        if (toRaw(state.value) !== handled) persistChange(state.value)
-        else if (deepWatch) {
-          const before = lastPayload ?? tryPayload(defaults)
-          if (before && tryPayload(state.value)?.payload !== before.payload) persistChange(state.value)
-        }
-        flush()
-        track(undefined)
-        samePeers?.delete(self)
-        // forget keys nobody uses any more
-        if (samePeers?.size === 0) peers.get(storage!)?.delete(storageKey)
-      })
+    // Persists what the watcher has not handled yet and lets go of the key.
+    // The watcher is stopped before a disposal: a value set in the same tick
+    // (an onBeforeUnmount, a scope stopped right after a set) was never
+    // persisted, nor was an in-place deep edit.
+    const leaveKey = () => {
+      if (toRaw(state.value) !== handled) persistChange(state.value)
+      else if (deepWatch) {
+        const before = lastPayload ?? tryPayload(defaults)
+        if (before && tryPayload(state.value)?.payload !== before.payload) persistChange(state.value)
+      }
+      flush()
+      track(undefined)
+      samePeers?.delete(self)
+      // forget keys nobody uses any more
+      if (samePeers?.size === 0) peers.get(storage!)?.delete(storageKey)
+      samePeers = undefined
+      channel?.leave()
+      channel = undefined
+    }
+    if (getCurrentScope()) onScopeDispose(leaveKey)
+
+    switchKey = (next: string) => {
+      leaveKey()
+      storageKey = next
+      known = undefined
+      if (isClient && next) {
+        samePeers = peersOf(storage!, next)
+        samePeers.add(self)
+      }
+      joinKey?.()
+      // with hydrate: 'mounted', the read waits for the mount
+      if (!mountedRead) return
+      const stored = readStored()
+      known = stored === undefined ? undefined : tryPayload(stored)
+      assignQuietly(stored === undefined ? freshDefaults() : stored, known)
+      handled = toRaw(state.value)
     }
 
     if (deferRead) {
@@ -623,11 +670,10 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
               }
             }
           : applyExternal
-      const joined = joinChannel(prefix + storageKey, onMessage)
-      channel = joined
-      if (getCurrentScope()) {
-        onScopeDispose(() => joined.leave())
+      joinKey = () => {
+        if (storageKey) channel = joinChannel(prefix + storageKey, onMessage)
       }
+      joinKey()
     } else {
       const onStorage = (event: StorageEvent) => {
         if (event.storageArea !== storage) return
@@ -640,6 +686,12 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
         onScopeDispose(() => window.removeEventListener('storage', onStorage))
       }
     }
+  }
+
+  if (reactiveKey && switchKey) {
+    const follow = switchKey
+    // sync: a change made before the key switch belongs to the old key
+    watch(resolveKey, (next) => next !== storageKey && follow(next), { flush: 'sync' })
   }
 
   const setState: SetState<T> = (next) => {
@@ -667,9 +719,9 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       cancelPendingWrite()
       const fresh = freshDefaults()
       try {
-        storage?.removeItem(storageKey)
-        track(undefined)
-        if (storage) {
+        if (storage && storageKey) {
+          storage.removeItem(storageKey)
+          track(undefined)
           known = { payload: payloadOf(fresh), removed: true }
           notify({ raw: null })
         }

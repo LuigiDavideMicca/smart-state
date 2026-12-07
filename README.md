@@ -271,13 +271,28 @@ On the server (Nuxt, SSG builds) storage, window listeners and cross-tab channel
 
 **Isolation.** State created inside `setup()` belongs to one component instance, hence to one request. A store created at module level is one object shared by every request the server handles — fine in the browser, a data leak on the server. Keep per-user state inside `setup()` (or a Pinia/Nuxt per-request store) in server-rendered apps.
 
+## A key that changes
+
+`storageKey` also takes a ref, a computed or a getter — say, state stored per user or per document:
+
+```ts
+const props = defineProps<{ docId: string }>()
+
+const [draft, setDraft] = useState('', {
+  persist: true,
+  storageKey: () => `draft:${props.docId}`
+})
+```
+
+When the key changes, a pending (debounced) write is flushed to the old key first, and the state lets go of it — its same-tab instances, `syncTabs` listener or channel and TTL timer. The state then reads the new key, or starts from the initial value when nothing is stored there, and from then on persists and syncs under the new key only. An empty key pauses persistence until a key is set again. Options typed as `UseStateOptions<T>` (a plain string key) keep working as before; `UseStateReactiveOptions<T>` is the type with the reactive key.
+
 ## Options
 
 | Option        | Type                                        | Default        | Description                                                             |
 | ------------- | ------------------------------------------- | -------------- | ----------------------------------------------------------------------- |
 | `shallow`     | `boolean`                                   | `false`        | Use `shallowRef` instead of a deep `ref`.                               |
 | `persist`     | `boolean`                                   | `false`        | Persist to web storage (requires `storageKey`).                         |
-| `storageKey`  | `string`                                    | `''`           | Storage key.                                                            |
+| `storageKey`  | `string \| Ref<string> \| () => string`     | `''`           | Storage key; a ref or getter follows a changing key.                    |
 | `storageType` | `'local' \| 'session'`                      | `'local'`      | Which storage to use. On `'session'`, cross-tab sync needs `syncTabs: 'broadcast'`. |
 | `storage`     | `StorageLike`                               | —              | Custom storage backend (e.g. `cookieStorage()`); wins over `storageType`. |
 | `deepWatch`   | `boolean`                                   | `false`        | Persist nested mutations too, including one made just before unmount.  |
