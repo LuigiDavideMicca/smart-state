@@ -217,12 +217,16 @@ Safe by design, App Router and Pages Router alike, with no `typeof window` guard
 ## Outside React
 
 ```ts
-import { getSmartState, setSmartState } from 'smart-state'
+import { getSmartState, setSmartState, resetSmartState, clearSmartState } from 'smart-state'
 
 setSmartState('theme', 'dark') // every subscribed component re-renders
+
+// on logout, from an API client or a router guard
+clearSmartState('token') // entry removed, components back to the initial value
+resetSmartState('filters') // back to the initial value, persisted
 ```
 
-Handy in event handlers, analytics glue or non-React islands. They address a store created by a mounted `useSmartState`: before that, `getSmartState` returns `undefined` and `setSmartState` does nothing.
+Handy in event handlers, analytics glue or non-React islands. They address a store created by a mounted `useSmartState`: before that, `getSmartState` returns `undefined` and `setSmartState`, `resetSmartState` and `clearSmartState` do nothing (on the server too).
 
 ## Sharing state across frameworks
 
@@ -267,7 +271,7 @@ Built on `useSyncExternalStore`: concurrent-mode correct, tearing-safe, and re-r
 | `version`       | `number`                                 | —              | Schema version of the persisted value.                             |
 | `migrate`       | `(value, fromVersion) => T | undefined` | —              | Upgrade older persisted values; undefined discards them.           |
 
-Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)), plus `useSmartSelector`, `getSmartState`, `setSmartState` and `subscribeSmartState`.
+Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)), plus `useSmartSelector`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState`.
 
 ## Development
 

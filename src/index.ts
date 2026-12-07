@@ -639,6 +639,20 @@ export function setSmartState<T>(storageKey: string, next: T | ((current: T) => 
   ;(primary.get(storageKey) as Store<T> | undefined)?.set(next)
 }
 
+/** `reset()` a keyed smart state outside React (no-op if no component has used it yet, and always on the server). */
+export function resetSmartState(storageKey: RegistryKey | (string & {})): void {
+  primary.get(storageKey)?.controls.reset()
+}
+
+/**
+ * `clear()` a keyed smart state outside React: remove the persisted entry and
+ * go back to the initial value (no-op if no component has used it yet, and
+ * always on the server).
+ */
+export function clearSmartState(storageKey: RegistryKey | (string & {})): void {
+  primary.get(storageKey)?.controls.clear()
+}
+
 /**
  * Listen to a keyed smart state outside React. Works before any component
  * uses the key. Returns an unsubscribe function.

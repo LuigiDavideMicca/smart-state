@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getSmartState, useSmartState } from '../src/index'
+import { clearSmartState, getSmartState, resetSmartState, useSmartState } from '../src/index'
 
 let seq = 0
 let KEY = ''
@@ -156,5 +156,28 @@ describe('flush', () => {
     act(() => result.current[1]('typed'))
     unmount()
     expect(localStorage.getItem(KEY)).toBe('"typed"')
+  })
+})
+
+describe('resetSmartState / clearSmartState', () => {
+  it('reset and clear a keyed state from outside React', () => {
+    const { result } = renderHook(() => useSmartState('guest', { persist: true, storageKey: KEY }))
+    act(() => result.current[1]('luigi'))
+    act(() => resetSmartState(KEY))
+    expect(result.current[0]).toBe('guest')
+    expect(localStorage.getItem(KEY)).toBe('"guest"')
+    act(() => result.current[1]('luigi'))
+    act(() => clearSmartState(KEY))
+    expect(result.current[0]).toBe('guest')
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it('are no-ops for a key no component has used', () => {
+    localStorage.setItem(KEY, '"kept"')
+    expect(() => {
+      resetSmartState(KEY)
+      clearSmartState(KEY)
+    }).not.toThrow()
+    expect(localStorage.getItem(KEY)).toBe('"kept"')
   })
 })

@@ -66,7 +66,11 @@ describe('SSR isolation', () => {
   })
 
   it('imperative APIs never expose server state', async () => {
-    const { getSmartState } = await import('../src/index')
+    const { getSmartState, resetSmartState, clearSmartState } = await import('../src/index')
     expect(getSmartState('ssr-user')).toBeUndefined()
+    expect(() => {
+      resetSmartState('ssr-user')
+      clearSmartState('ssr-user')
+    }).not.toThrow()
   })
 })
