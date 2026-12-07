@@ -187,16 +187,20 @@ const watchersOf = (key: string): Set<() => void> => {
 const persistOf = <T>(options: SmartStateOptions<T>): PersistOptions<T> | undefined =>
   options.persist === true ? options : undefined
 
-/** `null`: expired envelope; `undefined`: discarded by version/migrate. Throws on invalid data. */
+/**
+ * `null`: expired envelope; `undefined`: discarded by version/migrate. Throws on
+ * invalid data. `migrated`: `migrate` upgraded it, so storage holds an old shape.
+ */
 function decode<T>(
   raw: string,
   options: DecodeOptions<T> & { mergeDefaults?: PersistOptions<T>['mergeDefaults'] },
   initial?: T
-): { value: T; expires: number | undefined } | null | undefined {
+): { value: T; expires: number | undefined; migrated: boolean } | null | undefined {
   let payload = raw
   let fromVersion = 0
   let expires: number | undefined
   let value: unknown
+  let migrated = false
   // A plain JSON value is parsed once: the envelope probe doubles as the read.
   let parsed = false
   try {
@@ -218,6 +222,7 @@ function decode<T>(
     if (!migrate) return undefined
     value = migrate(value, fromVersion)
     if (value === undefined) return undefined
+    migrated = true
   }
   if (schema) {
     const result = schema['~standard'].validate(value)
@@ -235,7 +240,7 @@ function decode<T>(
   if (merge !== undefined && merge !== false && isPlainObject(value) && isPlainObject(initial)) {
     value = merge === true ? { ...initial, ...value } : merge(value as T, initial as T)
   }
-  return { value: value as T, expires }
+  return { value: value as T, expires, migrated }
 }
 
 function createStore<T>(
@@ -298,6 +303,7 @@ function createStore<T>(
     if (raw !== null && raw === lastWritten) return false
     let next = initial
     let expires: number | undefined
+    let migrated = false
     if (raw !== null) {
       try {
         const decoded = decode(raw, store.options, initial)
@@ -307,6 +313,7 @@ function createStore<T>(
         } else if (decoded) {
           next = decoded.value
           expires = decoded.expires
+          migrated = decoded.migrated
         }
       } catch (error) {
         onError(error, context)
@@ -327,9 +334,12 @@ function createStore<T>(
     timer = undefined
     lastWritten = raw
     track(expires)
-    if (Object.is(next, value)) return false
+    const changed = !Object.is(next, value)
     value = next
-    return true
+    // Store the upgraded shape once, so the next load does not migrate again.
+    // Not broadcast: other tabs migrate on their own.
+    if (migrated && context === 'read') writeNow(false)
+    return changed
   }
 
   const encode = (current: T): string => {
@@ -342,7 +352,7 @@ function createStore<T>(
     return JSON.stringify(envelope)
   }
 
-  const writeNow = (): void => {
+  const writeNow = (broadcast = true): void => {
     if (!storage || key === undefined) return
     try {
       const raw = value === undefined ? null : encode(value)
@@ -350,7 +360,7 @@ function createStore<T>(
       if (raw === null) storage.removeItem(key)
       else storage.setItem(key, raw)
       lastWritten = raw
-      channel?.postMessage(raw)
+      if (broadcast) channel?.postMessage(raw)
     } catch (error) {
       onError(error, 'write')
     }

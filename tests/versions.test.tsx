@@ -54,3 +54,26 @@ describe('schema failures', () => {
     expect(onError).toHaveBeenCalledWith(expect.any(Error), 'sync')
   })
 })
+
+describe('migrations', () => {
+  it('write the migrated value back once, with the new version', () => {
+    localStorage.setItem(KEY, JSON.stringify({ __vss: 1, value: '{"name":"anna"}', v: 1 }))
+    const migrate = vi.fn((old: unknown) => ({ fullName: (old as { name: string }).name }))
+    const options = { persist: true as const, storageKey: KEY, version: 2, migrate }
+    const first = renderHook(() => useSmartState({ fullName: '' }, options))
+    expect(first.result.current[0]).toEqual({ fullName: 'anna' })
+    expect(localStorage.getItem(KEY)).toBe('{"__vss":1,"value":"{\\"fullName\\":\\"anna\\"}","v":2}')
+    first.unmount()
+    renderHook(() => useSmartState({ fullName: '' }, { ...options, storageKey: KEY }))
+    expect(migrate).toHaveBeenCalledOnce()
+  })
+
+  it('keep the expiry of the migrated entry', () => {
+    const expires = Date.now() + 60_000
+    localStorage.setItem(KEY, JSON.stringify({ __vss: 1, value: '1', v: 1, expires }))
+    renderHook(() =>
+      useSmartState(0, { persist: true, storageKey: KEY, version: 2, ttl: 120_000, migrate: (old) => (old as number) + 1 })
+    )
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ __vss: 1, value: '2', v: 2, expires })
+  })
+})
