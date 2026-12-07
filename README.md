@@ -280,7 +280,7 @@ On the server (Nuxt, SSG builds) storage, window listeners and cross-tab channel
 | `storageKey`  | `string`                                    | `''`           | Storage key.                                                            |
 | `storageType` | `'local' \| 'session'`                      | `'local'`      | Which storage to use. On `'session'`, cross-tab sync needs `syncTabs: 'broadcast'`. |
 | `storage`     | `StorageLike`                               | —              | Custom storage backend (e.g. `cookieStorage()`); wins over `storageType`. |
-| `deepWatch`   | `boolean`                                   | `false`        | Persist nested mutations too.                                           |
+| `deepWatch`   | `boolean`                                   | `false`        | Persist nested mutations too, including one made just before unmount.  |
 | `syncTabs`    | `boolean \| 'storage' \| 'broadcast'`       | `false`        | Sync across tabs via `storage` events or a `BroadcastChannel`.          |
 | `ttl`         | `number`                                    | —              | Milliseconds a persisted value stays fresh.                             |
 | `writeDebounce` | `number`                                  | —              | Debounce storage writes; pending writes flush on unmount and when the page is hidden or closed. |

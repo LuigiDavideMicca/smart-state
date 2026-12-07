@@ -360,7 +360,10 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       return undefined
     }
   }
-  if (readValue !== undefined) known = tryPayload(readValue)
+  // with deepWatch, the payload of the state as last handled or assigned, to
+  // catch an in-place edit the stopped watcher never got to
+  let lastPayload: { payload: string | undefined } | undefined
+  if (readValue !== undefined) lastPayload = known = tryPayload(readValue)
 
   let channel: ReturnType<typeof joinChannel> | undefined
 
@@ -376,7 +379,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
   let quietValue: { value: unknown } | undefined
   let quiet = false
   const assignQuietly = (next: unknown, payload?: { payload: string | undefined }) => {
-    if (deepWatch) quietPayload = payload ?? tryPayload(next)
+    if (deepWatch) lastPayload = quietPayload = payload ?? tryPayload(next)
     else quietValue = { value: next }
     quiet = true
     state.value = next as UnwrapRef<T>
@@ -492,6 +495,7 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       }
       const current = tryPayload(val)
       if (!current) return
+      if (deepWatch) lastPayload = current
       if (quietPayload && quietPayload.payload === current.payload) {
         quietPayload = undefined
         return
@@ -550,8 +554,12 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
       onScopeDispose(() => {
         // the watcher is stopped before this runs: a value set in the same
         // tick as the disposal (an onBeforeUnmount, a scope stopped right after
-        // a set) was never persisted
+        // a set) was never persisted, nor was an in-place deep edit
         if (toRaw(state.value) !== handled) persistChange(state.value)
+        else if (deepWatch) {
+          const before = lastPayload ?? tryPayload(defaults)
+          if (before && tryPayload(state.value)?.payload !== before.payload) persistChange(state.value)
+        }
         flush()
         track(undefined)
         samePeers?.delete(self)
