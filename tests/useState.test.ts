@@ -484,7 +484,8 @@ describe('broadcast sync', () => {
   it('closes the channel when the effect scope is disposed', () => {
     const scope = effectScope()
     scope.run(() => {
-      useState('a', { persist: true, storageKey: KEY, syncTabs: 'broadcast' })
+      // a key of its own: instances left by other tests share the channel of KEY
+      useState('a', { persist: true, storageKey: `${KEY}-scoped`, syncTabs: 'broadcast' })
     })
     expect(FakeBroadcastChannel.instances[0]!.closed).toBe(false)
     scope.stop()

@@ -1,7 +1,7 @@
 {
   "name": "vue-smart-state",
   "version": "0.3.0",
-  "description": "A type-safe, reactive, persistent and cross-tab synced useState composable for Vue 3 — with TTL, versioned migrations, schema validation, custom storage (cookies included) and SSR safety.",
+  "description": "A type-safe, reactive, persistent and cross-tab synced useState composable for Vue 3 — with TTL, versioned migrations, schema validation, a reactive storage key and cookie storage the server can read for flash-free SSR. Zero dependencies, ~3.8 kB.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -23,8 +23,8 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
+    "build": "tsdown",
+    "dev": "tsdown --watch",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
@@ -44,18 +44,23 @@
     "persisted-state",
     "localStorage",
     "sessionStorage",
+    "local-storage",
+    "session-storage",
     "storage",
     "cross-tab",
     "broadcast",
+    "broadcast-channel",
     "cookie",
     "standard-schema",
     "zod",
+    "valibot",
     "validation",
     "migration",
     "ttl",
     "expiry",
     "debounce",
     "ssr",
+    "reactive-key",
     "typescript"
   ],
   "author": "Luigi Davide Micca <luigimicca94@gmail.com> (https://luigimicca.com)",
@@ -75,10 +80,10 @@
     "vue": ">=3.2.0"
   },
   "devDependencies": {
-    "happy-dom": "^20.0.11",
-    "tsup": "^8.5.1",
-    "typescript": "^5.9.3",
-    "vitest": "^4.0.18",
-    "vue": "^3.5.40"
+    "happy-dom": "^21.0.4",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47"
   }
 }

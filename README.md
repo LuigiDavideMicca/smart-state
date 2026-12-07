@@ -1,6 +1,6 @@
 # vue-smart-state
 
-A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3 — derived from React's `useState`, grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included), SSR safety and zero dependencies.
+A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3 — derived from React's `useState`, grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included, readable on the server), SSR safety, zero dependencies and ~3.8 kB min+gzip.
 
 [![npm](https://img.shields.io/npm/v/vue-smart-state)](https://www.npmjs.com/package/vue-smart-state)
 [![ci](https://github.com/LuigiDavideMicca/vue-smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/vue-smart-state/actions/workflows/ci.yml)
@@ -60,6 +60,8 @@ const [token, setToken] = useState('', {
 })
 ```
 
+The TTL counts from the last write: every change renews it. Once it elapses the state goes back to the initial value in open tabs too, on time, and the expired entry is deleted from storage — an expired token is neither kept on screen nor left in storage. A renewal written meanwhile by another tab or instance is picked up instead.
+
 ### With a custom serializer
 
 ```ts
@@ -110,6 +112,8 @@ const [count] = useState(0, {
 
 When both are given, `schema` wins and `parse` is ignored.
 
+Rejected data is reported to `onError` either way — a throwing `parse` with its own error, a schema with an `Error` listing the issues' messages — in the `'read'` context when hydrating from storage and `'sync'` for a value from another tab. The state falls back to the initial value.
+
 ## Versioned migrations
 
 Shipped a new shape for a persisted value? Bump `version` and migrate old data instead of breaking on it:
@@ -127,7 +131,9 @@ const [settings, setSettings] = useState({ theme: 'light', locale: 'en' }, {
 })
 ```
 
-Values persisted before versioning existed are handed to `migrate` as version `0`. Without a `migrate` function, outdated values are discarded. Migration runs before validation, so your schema only ever sees the current shape.
+Values persisted before versioning existed are handed to `migrate` as version `0`. Without a `migrate` function, outdated values are discarded. Migration runs before validation, so your schema only ever sees the current shape. A migrated value is written back once, in the browser, with the current version (and its original expiry), so the next load reads it directly instead of migrating it again.
+
+A value stored with a version **newer** than the app's — left by a later release after a rollback — is never handed to `migrate`, which only knows older shapes: the state starts from the initial value, the error is reported to `onError`, and the stored data stays untouched until the user sets a new value. `readSmartCookie` returns `undefined` for it.
 
 ## Merging with defaults
 
@@ -153,11 +159,21 @@ import { useState, cookieStorage } from 'vue-smart-state'
 const [theme, setTheme] = useState('light', {
   persist: true,
   storageKey: 'theme',
-  storage: cookieStorage({ days: 365, sameSite: 'lax' }) // path, secure too
+  storage: cookieStorage({ days: 365, sameSite: 'lax' }) // path, domain, secure too
 })
 ```
 
-`cookieStorage()` is SSR-safe: on the server `getItem` returns `null` and writes are no-ops. TTL, versioning and validation all work the same on top of it.
+Options: `days` (365), `path` (`/`), `domain` (the current host), `sameSite` (`'lax'`) and `secure` (always on with `sameSite: 'none'`). Share a value with your subdomains by setting `domain`:
+
+```ts
+const [consent, setConsent] = useState(false, {
+  persist: true,
+  storageKey: 'cookie-consent',
+  storage: cookieStorage({ domain: '.example.com' }) // app.example.com and www.example.com alike
+})
+```
+
+`cookieStorage()` is SSR-safe: on the server `getItem` returns `null` and writes are no-ops. A value over the browser's 4 KB cookie limit, which the browser would drop without a word, throws instead, so it reaches `onError` (the state keeps it in memory). TTL, versioning and validation all work the same on top of it.
 
 ### SSR without the flash (Nuxt recipe)
 
@@ -178,7 +194,23 @@ export const useTheme = () => {
 }
 ```
 
-Plain Vue SSR works the same way: read the cookie from the incoming request on the server, pass it as the initial value, and let `cookieStorage()` take over on the client.
+Plain Vue SSR works the same way: read the cookie from the incoming request on the server with `readSmartCookie`, pass it as the initial value, and let `cookieStorage()` take over on the client:
+
+```ts
+import { useState, cookieStorage, readSmartCookie } from 'vue-smart-state'
+
+// server: cookieHeader is the request's `Cookie` header (req.headers.cookie);
+// client: pass document.cookie, or skip it and let storage hydrate
+const theme = readSmartCookie<'light' | 'dark'>(cookieHeader, 'theme') ?? 'light'
+
+const [state, setTheme] = useState(theme, {
+  persist: true,
+  storageKey: 'theme',
+  storage: cookieStorage()
+})
+```
+
+`readSmartCookie(cookieHeader, key, options?)` URI-decodes the cookie, understands the TTL/version envelope and runs the same `serializer`, `version`/`migrate` and `schema`/`parse` options as `useState` — pass the ones the state uses. It returns `undefined` when the cookie is missing, expired or invalid, and never throws.
 
 ## Cross-tab sync
 
@@ -200,7 +232,7 @@ Within one tab, every `useState` persisting under the same storage and key stays
 
 ### BroadcastChannel
 
-`storage` events only fire for `localStorage` writes. `syncTabs: 'broadcast'` syncs through a `BroadcastChannel` named `vss:<storageKey>` instead — it works with any storage backend (cookies included) and delivers the exact written payload:
+`storage` events only fire for `localStorage` writes. `syncTabs: 'broadcast'` syncs through a `BroadcastChannel` named `vss:<storageKey>` instead — it works with any storage backend (cookies included) and delivers the exact written payload. On sessionStorage the channel is `vss:session:<storageKey>`, so it never mixes with the same key on localStorage, and a value received from another tab is stored in this tab's sessionStorage too, so a reload keeps it:
 
 ```ts
 const [cart, setCart] = useState<Item[]>([], {
@@ -210,7 +242,7 @@ const [cart, setCart] = useState<Item[]>([], {
 })
 ```
 
-The channel is closed when the owning component is unmounted. Where `BroadcastChannel` doesn't exist, it silently falls back to `storage` events. `syncTabs: 'storage'` is an explicit alias for `true`.
+Every instance of a key in a tab shares one channel, closed when the last component using it is unmounted. Where `BroadcastChannel` doesn't exist, it silently falls back to `storage` events. `syncTabs: 'storage'` is an explicit alias for `true`.
 
 ## Reset and clear
 
@@ -239,16 +271,31 @@ On the server (Nuxt, SSG builds) storage, window listeners and cross-tab channel
 
 **Isolation.** State created inside `setup()` belongs to one component instance, hence to one request. A store created at module level is one object shared by every request the server handles — fine in the browser, a data leak on the server. Keep per-user state inside `setup()` (or a Pinia/Nuxt per-request store) in server-rendered apps.
 
+## A key that changes
+
+`storageKey` also takes a ref, a computed or a getter — say, state stored per user or per document:
+
+```ts
+const props = defineProps<{ docId: string }>()
+
+const [draft, setDraft] = useState('', {
+  persist: true,
+  storageKey: () => `draft:${props.docId}`
+})
+```
+
+When the key changes, a pending (debounced) write is flushed to the old key first, and the state lets go of it — its same-tab instances, `syncTabs` listener or channel and TTL timer. The state then reads the new key, or starts from the initial value when nothing is stored there, and from then on persists and syncs under the new key only. An empty key pauses persistence until a key is set again. Options typed as `UseStateOptions<T>` (a plain string key) keep working as before; `UseStateReactiveOptions<T>` is the type with the reactive key.
+
 ## Options
 
 | Option        | Type                                        | Default        | Description                                                             |
 | ------------- | ------------------------------------------- | -------------- | ----------------------------------------------------------------------- |
 | `shallow`     | `boolean`                                   | `false`        | Use `shallowRef` instead of a deep `ref`.                               |
 | `persist`     | `boolean`                                   | `false`        | Persist to web storage (requires `storageKey`).                         |
-| `storageKey`  | `string`                                    | `''`           | Storage key.                                                            |
-| `storageType` | `'local' \| 'session'`                      | `'local'`      | Which storage to use. Cross-tab sync only works with `'local'`.         |
+| `storageKey`  | `string \| Ref<string> \| () => string`     | `''`           | Storage key; a ref or getter follows a changing key.                    |
+| `storageType` | `'local' \| 'session'`                      | `'local'`      | Which storage to use. On `'session'`, cross-tab sync needs `syncTabs: 'broadcast'`. |
 | `storage`     | `StorageLike`                               | —              | Custom storage backend (e.g. `cookieStorage()`); wins over `storageType`. |
-| `deepWatch`   | `boolean`                                   | `false`        | Persist nested mutations too.                                           |
+| `deepWatch`   | `boolean`                                   | `false`        | Persist nested mutations too, including one made just before unmount.  |
 | `syncTabs`    | `boolean \| 'storage' \| 'broadcast'`       | `false`        | Sync across tabs via `storage` events or a `BroadcastChannel`.          |
 | `ttl`         | `number`                                    | —              | Milliseconds a persisted value stays fresh.                             |
 | `writeDebounce` | `number`                                  | —              | Debounce storage writes; pending writes flush on unmount and when the page is hidden or closed. |
@@ -279,7 +326,7 @@ A pending write is flushed when the component unmounts and when the page is hidd
 
 | Capability                          | `vue-smart-state` | `@vueuse/core` `useStorage` | `pinia-plugin-persistedstate` |
 | ----------------------------------- | :---------------: | :-------------------------: | :---------------------------: |
-| Bundle size (min+gzip)              | ~2.4 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
+| Bundle size (min+gzip)              | ~3.8 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
 | React-style tuple + functional updater | ✅             | ❌ (single ref)             | ❌ (store plugin)             |
 | TTL / expiry of persisted values    | ✅                | ❌                          | ❌                            |
 | Versioned migrations                | ✅                | ❌                          | ❌                            |
@@ -316,7 +363,7 @@ Any package manager works:
 ```bash
 bun install && bun run test        # or: npm / pnpm / yarn
 bun run typecheck
-bun run build                      # tsup → dist (ESM + CJS + d.ts)
+bun run build                      # tsdown → dist (ESM + CJS + d.ts)
 ```
 
 Pull requests welcome — every PR runs typecheck, tests and build in CI.
