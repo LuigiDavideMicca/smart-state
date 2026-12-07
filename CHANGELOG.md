@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.4.0](https://github.com/LuigiDavideMicca/smart-state/compare/v0.3.0...v0.4.0) (2026-12-07)
+
+
+### Features
+
+* flush() writes a pending debounced value now, and unmounting the last component flushes it too ([c5f1c9d](https://github.com/LuigiDavideMicca/smart-state/commit/c5f1c9da874332ce9f18618e13e4e55b22b18b88))
+* resetSmartState and clearSmartState reset or clear a keyed state from outside React ([3eaedd1](https://github.com/LuigiDavideMicca/smart-state/commit/3eaedd12866f3f4f85df0052054ba2a61df6067c))
+
+
+### Bug Fixes
+
+* a migrated value is written back with the new version, so it is not migrated again on every load ([02152ef](https://github.com/LuigiDavideMicca/smart-state/commit/02152ef1ded323a82acc4c2f744c92c8e6dd3008))
+* a pending debounced write no longer brings back a value another tab cleared or replaced ([5897877](https://github.com/LuigiDavideMicca/smart-state/commit/5897877b2af02e81ee8a5e3dbd87082b8edf9bdc))
+* a sessionStorage state no longer hears broadcast messages from a localStorage state on the same key ([f9bb4e4](https://github.com/LuigiDavideMicca/smart-state/commit/f9bb4e4c32f872f4c8d5c9f7db9c7a9ee3a0f59f))
+* a stored value with a newer version than the app is no longer passed to migrate, and stays in storage until the next write ([46647f4](https://github.com/LuigiDavideMicca/smart-state/commit/46647f4b252b6e006118dbe2bef2cf90c4f590c9))
+* a ttl longer than 24.8 days resets an open tab on time too ([ba21f08](https://github.com/LuigiDavideMicca/smart-state/commit/ba21f08178f473be318fa290e8cc7b7fbda13306))
+* a value received from another tab over a sessionStorage broadcast channel survives a reload ([4da4461](https://github.com/LuigiDavideMicca/smart-state/commit/4da446178aea2fa420478fd3261e7bd2edba5a5f))
+* keyed stores are freed from memory once no component or listener uses them, so ever-changing keys no longer pile up ([15b7d17](https://github.com/LuigiDavideMicca/smart-state/commit/15b7d1780d267315d986609ea0f744a109217274))
+* options that change on a re-render take effect, syncTabs included ([990a3a0](https://github.com/LuigiDavideMicca/smart-state/commit/990a3a020fb4c11e53a6876d2fc4b0e8cc1d57e8))
+
+
+### Performance Improvements
+
+* a debounced keystroke no longer clears and re-arms the write timer ([0a8eb4e](https://github.com/LuigiDavideMicca/smart-state/commit/0a8eb4e01fabed34f4fdc1d08e70110e3cad2ab5))
+* a stored plain JSON value is parsed once on read, not twice ([ab6ecf1](https://github.com/LuigiDavideMicca/smart-state/commit/ab6ecf1a9a7ac3cf6798c03f94482993d87122e3))
+* a write with ttl no longer clears and re-arms the expiry timer every time ([4ec9112](https://github.com/LuigiDavideMicca/smart-state/commit/4ec91122311a067036bec359ab00b71db632c11e))
+
 ## [0.3.0](https://github.com/LuigiDavideMicca/smart-state/compare/v0.2.1...v0.3.0) (2026-11-11)
 
 
