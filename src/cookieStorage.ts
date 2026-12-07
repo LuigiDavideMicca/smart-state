@@ -32,12 +32,6 @@ export interface CookieStorageOptions {
   secure?: boolean
 }
 
-/**
- * A `StorageLike` over `document.cookie`, so persisted state travels with
- * requests and SSR can render the real value — no flash of the initial one.
- * SSR-safe: on the server `getItem` returns `null` and writes are no-ops.
- * A value over the 4 KB cookie limit throws, so `onError` reports it.
- */
 // One storage per set of options: same-tab instances of a key find each other
 // through their storage object, and two `cookieStorage()` calls (say, in a
 // composable used by two components) gave two objects, so the instances
@@ -47,6 +41,12 @@ const COOKIE_LIMIT = 4096
 
 const storages = new Map<string, StorageLike>()
 
+/**
+ * A `StorageLike` over `document.cookie`, so persisted state travels with
+ * requests and SSR can render the real value — no flash of the initial one.
+ * SSR-safe: on the server `getItem` returns `null` and writes are no-ops.
+ * A value over the 4 KB cookie limit throws, so `onError` reports it.
+ */
 export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
   const { days = 365, path = '/', domain, sameSite = 'lax', secure = false } = options
   const id = JSON.stringify([days, path, domain, sameSite, secure])
