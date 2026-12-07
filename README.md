@@ -162,7 +162,7 @@ The server renders the right class and the right toggle in the first byte, and h
 
 ## Cross-tab sync, two transports
 
-`syncTabs: true` (or `'storage'`) uses the `storage` event: zero setup, `localStorage` only. `syncTabs: 'broadcast'` uses a `BroadcastChannel` named after the key, which also covers `sessionStorage` and custom storage backends:
+`syncTabs: true` (or `'storage'`) uses the `storage` event: zero setup, `localStorage` only. `syncTabs: 'broadcast'` uses a `BroadcastChannel` named after the key — `vss:<key>` for `localStorage` and custom storage, `vss:session:<key>` for `sessionStorage`, so a `localStorage` and a `sessionStorage` state on the same key stay apart (the names match `vue-smart-state`, so React and Vue tabs sync with each other) — which also covers `sessionStorage` and custom storage backends:
 
 ```tsx
 useSmartState('draft', { persist: true, storageKey: 'draft', storageType: 'session', syncTabs: 'broadcast' })

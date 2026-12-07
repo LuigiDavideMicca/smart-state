@@ -78,8 +78,9 @@ export interface PersistOptions<T> extends CommonOptions, DecodeOptions<T> {
   storage?: StorageLike
   /**
    * Keep the value in sync across browser tabs. `true`/`'storage'` use the
-   * `storage` event (localStorage only); `'broadcast'` uses a BroadcastChannel,
-   * which also covers sessionStorage and custom storage, and falls back to the
+   * `storage` event (localStorage only); `'broadcast'` uses a BroadcastChannel
+   * (`vss:<key>`, `vss:session:<key>` for sessionStorage), which also covers
+   * sessionStorage and custom storage, and falls back to the
    * `storage` event where BroadcastChannel is unavailable.
    */
   syncTabs?: boolean | 'storage' | 'broadcast'
@@ -242,7 +243,8 @@ function createStore<T>(
   options: StoreOptions<T>,
   storage?: StorageLike,
   key?: string,
-  signature?: string
+  signature?: string,
+  session = false
 ): Store<T> {
   let value = initial
   let hydrated = !storage
@@ -416,7 +418,9 @@ function createStore<T>(
         store.options.syncTabs === 'broadcast' &&
         typeof BroadcastChannel !== 'undefined'
       if (wanted && !channel) {
-        channel = new BroadcastChannel(`vss:${key as string}`)
+        // sessionStorage gets its own channel: a localStorage store on the same
+        // key must not hear it (vue-smart-state uses the same names).
+        channel = new BroadcastChannel(`vss:${session ? 'session:' : ''}${key as string}`)
         channel.onmessage = (event: MessageEvent) => {
           if (load(event.data as string | null, 'sync')) notify()
         }
@@ -500,7 +504,7 @@ function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)):
     } catch (error) {
       ;(options.onError ?? console.warn)(error, 'read')
     }
-    store = createStore(resolveInitial(initialValue), options, storage, key, signature)
+    store = createStore(resolveInitial(initialValue), options, storage, key, signature, id.startsWith('session:'))
     stores.set(id, store as Store<unknown>)
     if (!primary.has(key)) primary.set(key, store as Store<unknown>)
     listen()
