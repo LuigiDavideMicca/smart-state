@@ -1,0 +1,78 @@
+import type { UseStateOptions } from './useState'
+
+/** The options that turn a stored string back into a value. */
+export type DecodeOptions<T> = Pick<
+  UseStateOptions<T>,
+  'serializer' | 'parse' | 'schema' | 'version' | 'migrate' | 'onError'
+>
+
+/** Persisted envelope used when a TTL or version is set. Plain legacy values keep working. */
+export interface Envelope {
+  __vss: 1
+  value: string
+  expires?: number
+  v?: number
+}
+
+export const isEnvelope = (parsed: unknown): parsed is Envelope =>
+  typeof parsed === 'object' &&
+  parsed !== null &&
+  (parsed as { __vss?: unknown }).__vss === 1 &&
+  typeof (parsed as { value?: unknown }).value === 'string'
+
+export interface Decoded<T> {
+  /** undefined: expired, outdated without a migration, or invalid */
+  value: T | undefined
+  /** the envelope's expiry, if any */
+  expires?: number
+  expired?: true
+}
+
+/**
+ * A stored string back to a value: envelope (ttl, version), serializer,
+ * migrate, then schema or parse. Throws what the serializer or parse throw.
+ */
+export const decodeStored = <T>(raw: string, options: DecodeOptions<T>, key: string): Decoded<T> => {
+  const { serializer, parse, schema, version, migrate, onError } = options
+  let payload = raw
+  let fromVersion = 0
+  let expires: number | undefined
+  let value: unknown
+  let parsedValue = false
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (isEnvelope(parsed)) {
+      expires = parsed.expires
+      if (expires !== undefined && Date.now() > expires) return { value: undefined, expires, expired: true }
+      payload = parsed.value
+      fromVersion = parsed.v ?? 0
+    } else if (!serializer) {
+      // a plain JSON value is already parsed: parsing it again doubled the
+      // cost of every read and every value arriving from a peer
+      value = parsed
+      parsedValue = true
+    }
+  } catch {
+    // not an envelope (or not JSON at all): fall through with version 0
+  }
+  if (!parsedValue) value = serializer ? serializer.read(payload) : JSON.parse(payload)
+  if (version !== undefined && fromVersion !== version) {
+    if (!migrate) return { value: undefined, expires }
+    value = migrate(value, fromVersion)
+    if (value === undefined) return { value: undefined, expires }
+  }
+  if (schema) {
+    const result = schema['~standard'].validate(value)
+    if (result instanceof Promise) {
+      const error = new Error(
+        `async schema validation is not supported for key "${key}" — keeping the initial value`
+      )
+      if (onError) onError(error, 'read')
+      else console.warn(`[vue-smart-state] read failed for key "${key}"`, error)
+      return { value: undefined, expires }
+    }
+    if (result.issues) return { value: undefined, expires }
+    return { value: result.value, expires }
+  }
+  return { value: parse ? parse(value) : (value as T), expires }
+}

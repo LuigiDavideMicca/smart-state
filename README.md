@@ -190,7 +190,23 @@ export const useTheme = () => {
 }
 ```
 
-Plain Vue SSR works the same way: read the cookie from the incoming request on the server, pass it as the initial value, and let `cookieStorage()` take over on the client.
+Plain Vue SSR works the same way: read the cookie from the incoming request on the server with `readSmartCookie`, pass it as the initial value, and let `cookieStorage()` take over on the client:
+
+```ts
+import { useState, cookieStorage, readSmartCookie } from 'vue-smart-state'
+
+// server: cookieHeader is the request's `Cookie` header (req.headers.cookie);
+// client: pass document.cookie, or skip it and let storage hydrate
+const theme = readSmartCookie<'light' | 'dark'>(cookieHeader, 'theme') ?? 'light'
+
+const [state, setTheme] = useState(theme, {
+  persist: true,
+  storageKey: 'theme',
+  storage: cookieStorage()
+})
+```
+
+`readSmartCookie(cookieHeader, key, options?)` URI-decodes the cookie, understands the TTL/version envelope and runs the same `serializer`, `version`/`migrate` and `schema`/`parse` options as `useState` — pass the ones the state uses. It returns `undefined` when the cookie is missing, expired or invalid, and never throws.
 
 ## Cross-tab sync
 

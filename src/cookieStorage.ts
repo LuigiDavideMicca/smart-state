@@ -1,4 +1,23 @@
 import type { StorageLike } from './useState'
+import { decodeStored, type DecodeOptions } from './decode'
+
+export type { DecodeOptions } from './decode'
+
+/** The value of one cookie in a `Cookie` header or `document.cookie`, URI-decoded. */
+const cookieValue = (cookies: string, key: string): string | null => {
+  const prefix = `${encodeURIComponent(key)}=`
+  for (const part of cookies.split(';')) {
+    const trimmed = part.trim()
+    if (!trimmed.startsWith(prefix)) continue
+    try {
+      return decodeURIComponent(trimmed.slice(prefix.length))
+    } catch {
+      // a cookie someone else wrote with a bare % is not ours to read
+      return null
+    }
+  }
+  return null
+}
 
 export interface CookieStorageOptions {
   /** Days until the cookie expires. Defaults to 365. */
@@ -50,24 +69,31 @@ export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
   }
 
   const storage: StorageLike = {
-    getItem: (key) => {
-      if (typeof document === 'undefined') return null
-      const prefix = `${encodeURIComponent(key)}=`
-      for (const part of document.cookie.split(';')) {
-        const trimmed = part.trim()
-        if (!trimmed.startsWith(prefix)) continue
-        try {
-          return decodeURIComponent(trimmed.slice(prefix.length))
-        } catch {
-          // a cookie someone else wrote with a bare % is not ours to read
-          return null
-        }
-      }
-      return null
-    },
+    getItem: (key) => (typeof document === 'undefined' ? null : cookieValue(document.cookie, key)),
     setItem: (key, value) => write(key, value, days),
     removeItem: (key) => write(key, '', -1)
   }
   storages.set(id, storage)
   return storage
+}
+
+/**
+ * Read a value `cookieStorage` wrote, on the server, from the raw `Cookie`
+ * request header: the ttl/version envelope and the same `serializer`,
+ * `version`/`migrate` and `schema`/`parse` options as `useState`. Pass the
+ * result as the initial value and the server renders the persisted value.
+ * Returns undefined when the cookie is missing, expired or invalid.
+ */
+export function readSmartCookie<T>(
+  cookieHeader: string | null | undefined,
+  storageKey: string,
+  options: DecodeOptions<T> = {}
+): T | undefined {
+  const raw = cookieHeader ? cookieValue(cookieHeader, storageKey) : null
+  if (raw === null) return undefined
+  try {
+    return decodeStored(raw, options, storageKey).value
+  } catch {
+    return undefined
+  }
 }

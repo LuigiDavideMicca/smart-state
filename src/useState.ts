@@ -11,6 +11,7 @@ import {
   type Ref,
   type UnwrapRef
 } from 'vue'
+import { decodeStored, type DecodeOptions, type Envelope } from './decode'
 
 type StorageType = 'local' | 'session'
 
@@ -105,20 +106,6 @@ export interface UseStateControls {
 }
 
 export type UseStateReturn<T> = [Ref<UnwrapRef<T>>, SetState<T>, UseStateControls]
-
-/** Persisted envelope used when a TTL or version is set. Plain legacy values keep working. */
-interface Envelope {
-  __vss: 1
-  value: string
-  expires?: number
-  v?: number
-}
-
-const isEnvelope = (parsed: unknown): parsed is Envelope =>
-  typeof parsed === 'object' &&
-  parsed !== null &&
-  (parsed as { __vss?: unknown }).__vss === 1 &&
-  typeof (parsed as { value?: unknown }).value === 'string'
 
 const isClient = typeof window !== 'undefined'
 
@@ -266,57 +253,22 @@ export function useState<T>(initialValue: T, options: UseStateOptions<T> = {}): 
     return mergeDefaults(stored, freshDefaults())
   }
 
-  const jsonPayload = options.serializer === undefined
   // the expiry of the last decoded envelope, and whether it had passed
   let decodedExpires: number | undefined
   let decodedExpired = false
+  const decodeOptions: DecodeOptions<T> = {
+    serializer: options.serializer,
+    parse,
+    schema,
+    version,
+    migrate,
+    onError
+  }
   const decode = (raw: string): T | undefined => {
-    decodedExpires = undefined
-    decodedExpired = false
-    let payload = raw
-    let fromVersion = 0
-    let value: unknown
-    let parsedValue = false
-    try {
-      const parsed: unknown = JSON.parse(raw)
-      if (isEnvelope(parsed)) {
-        decodedExpires = parsed.expires
-        if (parsed.expires !== undefined && Date.now() > parsed.expires) {
-          decodedExpired = true
-          return undefined
-        }
-        payload = parsed.value
-        fromVersion = parsed.v ?? 0
-      } else if (jsonPayload) {
-        // a plain JSON value is already parsed: parsing it again doubled the
-        // cost of every read and every value arriving from a peer
-        value = parsed
-        parsedValue = true
-      }
-    } catch {
-      // not an envelope (or not JSON at all): fall through with version 0
-    }
-    if (!parsedValue) value = serializer.read(payload)
-    if (version !== undefined && fromVersion !== version) {
-      if (!migrate) return undefined
-      value = migrate(value, fromVersion)
-      if (value === undefined) return undefined
-    }
-    if (schema) {
-      const result = schema['~standard'].validate(value)
-      if (result instanceof Promise) {
-        onError(
-          new Error(
-            `async schema validation is not supported for key "${storageKey}" — keeping the initial value`
-          ),
-          'read'
-        )
-        return undefined
-      }
-      if (result.issues) return undefined
-      return withDefaults(result.value)
-    }
-    return withDefaults(parse ? parse(value) : (value as T))
+    const decoded = decodeStored(raw, decodeOptions, storageKey)
+    decodedExpires = decoded.expires
+    decodedExpired = decoded.expired === true
+    return decoded.value === undefined ? undefined : withDefaults(decoded.value)
   }
 
   /** The stored string for a serializer payload: itself, or an envelope with a ttl/version. */

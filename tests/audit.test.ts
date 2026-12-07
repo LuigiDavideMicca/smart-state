@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick } from 'vue'
 import { useState } from '../src/useState'
-import { cookieStorage } from '../src/cookieStorage'
+import { cookieStorage, readSmartCookie } from '../src/cookieStorage'
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 
@@ -237,5 +237,42 @@ describe('ttl expiry', () => {
     scope.stop()
     await tick(60)
     expect(v.value).toBe('x')
+  })
+})
+
+describe('readSmartCookie', () => {
+  it('reads what cookieStorage wrote, envelope and all, from a Cookie header', async () => {
+    const [, set] = useState({ theme: 'light' }, {
+      persist: true,
+      storageKey: 'prefs cookie',
+      storage: cookieStorage(),
+      version: 2,
+      ttl: 60_000
+    })
+    set({ theme: 'dark' })
+    await nextTick()
+    const header = `other=1; ${document.cookie}`
+    expect(readSmartCookie(header, 'prefs cookie', { version: 2 })).toEqual({ theme: 'dark' })
+  })
+
+  it('returns undefined when missing, expired, outdated or invalid', () => {
+    const cookie = (value: unknown) => `k=${encodeURIComponent(typeof value === 'string' ? value : JSON.stringify(value))}`
+    expect(readSmartCookie(undefined, 'k')).toBeUndefined()
+    expect(readSmartCookie('a=1', 'k')).toBeUndefined()
+    expect(readSmartCookie(cookie({ __vss: 1, value: '1', expires: Date.now() - 1 }), 'k')).toBeUndefined()
+    expect(readSmartCookie(cookie({ __vss: 1, value: '1', v: 1 }), 'k', { version: 2 })).toBeUndefined()
+    expect(readSmartCookie(cookie('{oops'), 'k')).toBeUndefined()
+    const parse = (v: unknown) => {
+      if (typeof v !== 'number') throw new Error('nope')
+      return v
+    }
+    expect(readSmartCookie(cookie('"x"'), 'k', { parse })).toBeUndefined()
+    expect(readSmartCookie(cookie('3'), 'k', { parse })).toBe(3)
+    expect(
+      readSmartCookie(cookie({ __vss: 1, value: '"old"', v: 1 }), 'k', {
+        version: 2,
+        migrate: (v) => `${v as string}-migrated`
+      })
+    ).toBe('old-migrated')
   })
 })
