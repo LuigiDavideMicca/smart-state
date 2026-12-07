@@ -128,3 +128,33 @@ describe('reading storage', () => {
     expect(spy.mock.calls.filter(([raw]) => raw === '{"a":1}')).toHaveLength(1)
   })
 })
+
+describe('flush', () => {
+  it('flush() writes a pending debounced value right away', () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() => useSmartState('', { persist: true, storageKey: KEY, writeDebounce: 300 }))
+    act(() => result.current[1]('draft'))
+    expect(localStorage.getItem(KEY)).toBeNull()
+    act(() => result.current[2].flush())
+    expect(localStorage.getItem(KEY)).toBe('"draft"')
+    act(() => vi.advanceTimersByTime(300))
+    expect(localStorage.getItem(KEY)).toBe('"draft"')
+  })
+
+  it('flush() without a pending write does nothing', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    const { result } = renderHook(() => useSmartState(1, { persist: true, storageKey: KEY }))
+    act(() => result.current[2].flush())
+    expect(setItem).not.toHaveBeenCalled()
+  })
+
+  it('a pending write lands when the last component using the key unmounts', () => {
+    vi.useFakeTimers()
+    const { result, unmount } = renderHook(() =>
+      useSmartState('', { persist: true, storageKey: KEY, writeDebounce: 300 })
+    )
+    act(() => result.current[1]('typed'))
+    unmount()
+    expect(localStorage.getItem(KEY)).toBe('"typed"')
+  })
+})

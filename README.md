@@ -29,7 +29,7 @@ function Counter() {
 }
 ```
 
-Drop-in `useState` semantics — lazy initializer included — plus a third element with `reset()` and `clear()`.
+Drop-in `useState` semantics — lazy initializer included — plus a third element with `reset()`, `clear()` and `flush()`.
 
 ## Persistence (and everything around it)
 
@@ -63,7 +63,16 @@ useSmartState(new Set<string>(), {
 })
 ```
 
-Pending debounced writes are flushed on `pagehide` and when the tab is hidden (`visibilitychange`, often the last event a mobile browser fires before discarding a background tab), so closing or backgrounding the tab doesn't lose the last value.
+Pending debounced writes are flushed on `pagehide` and when the tab is hidden (`visibilitychange`, often the last event a mobile browser fires before discarding a background tab), so closing or backgrounding the tab doesn't lose the last value. They are also flushed when the last component using the key unmounts, and on demand with `flush()` — say, right before a navigation or a submit that reads storage:
+
+```tsx
+const [draft, setDraft, { flush }] = useSmartState('', { persist: true, storageKey: 'draft', writeDebounce: 300 })
+
+const send = () => {
+  flush() // storage now holds the last keystroke
+  submit()
+}
+```
 
 **TTL** counts from the last *write*: every update renews it, reading doesn't (a sliding expiry on writes, not an absolute deadline from the first write). Once it elapses the value falls back to the initial value in memory too — open tabs reset on time and later reads get the initial value — and an expired entry is deleted from storage the next time it is read.
 

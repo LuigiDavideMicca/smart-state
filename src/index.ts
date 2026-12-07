@@ -112,6 +112,8 @@ export interface SmartStateControls {
   reset: () => void
   /** Remove the persisted entry and go back to the initial value. */
   clear: () => void
+  /** Write a pending debounced value to storage right now (no-op without one). */
+  flush: () => void
 }
 
 export type SmartStateReturn<T> = [T, SetSmartState<T>, SmartStateControls]
@@ -399,7 +401,8 @@ function createStore<T>(
         lastWritten = null
         track(undefined)
         notify()
-      }
+      },
+      flush: () => store.flush()
     },
     sync: () => {
       if (store.listeners.size > 0 && !announced) {
@@ -550,6 +553,8 @@ export function useSmartState<T>(
       store.sync()
       return () => {
         store.listeners.delete(onStoreChange)
+        // The last component using the store is gone: write what it typed now.
+        if (store.listeners.size === 0) store.flush()
         store.sync()
       }
     },
