@@ -363,12 +363,9 @@ export function useState<T>(
   }
 
   const deferRead = hydrate === 'mounted' && getCurrentInstance() !== null
-  let value = freshDefaults()
-  let readValue: T | undefined
-  if (!deferRead) {
-    readValue = readStored()
-    if (readValue !== undefined) value = readValue
-  }
+  const readValue = deferRead ? undefined : readStored()
+  // a stored value replaces the defaults: copying them first was wasted work
+  const value = readValue === undefined ? freshDefaults() : readValue
 
   const state = (shallow ? shallowRef(value) : ref(value)) as Ref<UnwrapRef<T>>
 
