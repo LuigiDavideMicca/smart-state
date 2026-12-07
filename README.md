@@ -133,6 +133,8 @@ const [settings, setSettings] = useState({ theme: 'light', locale: 'en' }, {
 
 Values persisted before versioning existed are handed to `migrate` as version `0`. Without a `migrate` function, outdated values are discarded. Migration runs before validation, so your schema only ever sees the current shape.
 
+A value stored with a version **newer** than the app's — left by a later release after a rollback — is never handed to `migrate`, which only knows older shapes: the state starts from the initial value, the error is reported to `onError`, and the stored data stays untouched until the user sets a new value. `readSmartCookie` returns `undefined` for it.
+
 ## Merging with defaults
 
 Added a new field to a persisted object? `mergeDefaults` fills the gaps in old data:

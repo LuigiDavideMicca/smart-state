@@ -26,7 +26,7 @@ export interface Decoded<T> {
   /** the envelope's expiry, if any */
   expires?: number
   expired?: true
-  /** why the stored value was rejected (schema issues): to report, not throw */
+  /** why the stored value was rejected (schema issues, a newer version): to report, not throw */
   rejected?: Error
 }
 
@@ -59,6 +59,17 @@ export const decodeStored = <T>(raw: string, options: DecodeOptions<T>, key: str
   }
   if (!parsedValue) value = serializer ? serializer.read(payload) : JSON.parse(payload)
   if (version !== undefined && fromVersion !== version) {
+    // written by a newer release (the app was rolled back): migrate only
+    // knows older shapes, and the data stays for the release that wrote it
+    if (fromVersion > version) {
+      return {
+        value: undefined,
+        expires,
+        rejected: new Error(
+          `stored version ${fromVersion} of key "${key}" is newer than version ${version} — keeping the initial value`
+        )
+      }
+    }
     if (!migrate) return { value: undefined, expires }
     value = migrate(value, fromVersion)
     if (value === undefined) return { value: undefined, expires }
