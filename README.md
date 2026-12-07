@@ -363,7 +363,7 @@ Any package manager works:
 ```bash
 bun install && bun run test        # or: npm / pnpm / yarn
 bun run typecheck
-bun run build                      # tsup → dist (ESM + CJS + d.ts)
+bun run build                      # tsdown → dist (ESM + CJS + d.ts)
 ```
 
 Pull requests welcome — every PR runs typecheck, tests and build in CI.
