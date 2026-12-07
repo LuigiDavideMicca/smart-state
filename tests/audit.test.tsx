@@ -118,3 +118,13 @@ describe('long ttl', () => {
     expect(getSmartState(KEY)).toBe('')
   })
 })
+
+describe('reading storage', () => {
+  it('parses a plain JSON value once, not twice', () => {
+    localStorage.setItem(KEY, '{"a":1}')
+    const spy = vi.spyOn(JSON, 'parse')
+    const { result } = renderHook(() => useSmartState({ a: 0 }, { persist: true, storageKey: KEY }))
+    expect(result.current[0]).toEqual({ a: 1 })
+    expect(spy.mock.calls.filter(([raw]) => raw === '{"a":1}')).toHaveLength(1)
+  })
+})

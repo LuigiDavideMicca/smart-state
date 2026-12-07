@@ -193,18 +193,23 @@ function decode<T>(
   let payload = raw
   let fromVersion = 0
   let expires: number | undefined
+  let value: unknown
+  // A plain JSON value is parsed once: the envelope probe doubles as the read.
+  let parsed = false
   try {
-    const parsed: unknown = JSON.parse(raw)
-    if (isEnvelope(parsed)) {
-      expires = parsed.expires
+    value = JSON.parse(raw)
+    parsed = true
+    if (isEnvelope(value)) {
+      expires = value.expires
       if (expires !== undefined && Date.now() > expires) return null
-      payload = parsed.value
-      fromVersion = parsed.v ?? 0
+      payload = value.value
+      fromVersion = value.v ?? 0
+      parsed = false
     }
   } catch {
     // plain legacy value: fall through with version 0
   }
-  let value: unknown = (options.serializer ?? json).read(payload)
+  if (!parsed || options.serializer) value = (options.serializer ?? json).read(payload)
   const { version, schema, migrate, parse, mergeDefaults: merge } = options
   if (version !== undefined && fromVersion !== version) {
     if (!migrate) return undefined
