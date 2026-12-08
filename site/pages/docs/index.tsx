@@ -1,3 +1,4 @@
+import { SponsorNote } from "@/components/Sponsor";
 import { pageCard } from "@/lib/card";
 import { seo } from "@/lib/site";
 
@@ -58,6 +59,7 @@ export default function DocsIndex({ version, groups }: Props) {
           </ul>
         </section>
       ))}
+      <SponsorNote name="vue-smart-state" />
     </main>
   );
 }

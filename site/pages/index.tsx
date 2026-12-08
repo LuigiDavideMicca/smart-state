@@ -1,3 +1,4 @@
+import { SponsorBand } from "@/components/Sponsor";
 import { pageCard } from "@/lib/card";
 import { AUTHOR, AUTHOR_GITHUB, AUTHOR_SITE, BLOG_POST, DESCRIPTION, INSTALL, NAME, NPM, NUXT_SITE, ORIGIN, REACT_SITE, REPO, ld, seo } from "@/lib/site";
 
@@ -415,6 +416,8 @@ export default function Home({ version, snippets }: Props) {
           </div>
         </div>
       </section>
+
+      <SponsorBand name="vue-smart-state" siblings="React and Nuxt" />
 
       <section className="band closing" aria-labelledby="closing-h">
         <div className="wrap closing-in">
