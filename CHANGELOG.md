@@ -18,7 +18,7 @@ Each package has its own CHANGELOG.md, written by release-please from the commit
 | — | `@smart-state/solid` 0.5.0 |
 | — | `@smart-state/svelte` 0.5.0 |
 
-`smart-state`, `vue-smart-state` and `nuxt-smart-state` 0.5.0 are their final releases: they re-export the new packages, print nothing, and keep existing apps working. How to move: [MIGRATING.md](MIGRATING.md). The repositories of Vue and Nuxt were imported here with their full history; the sites at vue-smart-state.luigimicca.com and nuxt-smart-state.luigimicca.com now lead to smart-state.luigimicca.com.
+`smart-state`, `vue-smart-state` and `nuxt-smart-state` 0.5.0 are their final releases: they re-export the new packages, print nothing, and keep existing apps working. How to move: [MIGRATING.md](MIGRATING.md). The repositories of Vue and Nuxt were imported here with their full history; every framework keeps a site of its own, written for its developers (react-, vue-, nuxt-, solid- and svelte-smart-state.luigimicca.com), beside the family's site at smart-state.luigimicca.com, all cross-linked.
 
 ### What stayed the same
 

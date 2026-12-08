@@ -1,26 +1,58 @@
-# smart-state.luigimicca.com, the family's site, on the machine it shares with piazza and the
-# borgo site: one container with no port of its own on the host. piazza's
-# caddy already holds 80 and 443 there, and reaches this one by name over the
-# "sites" network, which has nothing of piazza on it; the block it needs is in Caddyfile.snippet, beside
-# this file.
+# The smart-state sites on the machine they share with piazza and the borgo
+# site: the family's (smart-state.luigimicca.com) and one per framework
+# (react-, vue-, nuxt-, solid- and svelte-smart-state.luigimicca.com). One
+# image, six small containers: each is told which site it is by SITE, and
+# none has a port of its own on the host. piazza's caddy holds 80 and 443
+# there and reaches each one by name over the "sites" network, which has
+# nothing of piazza on it; the blocks it needs are in Caddyfile.snippet,
+# beside this file.
 #
 #   docker compose pull && docker compose up -d
+x-site: &site
+  image: ghcr.io/luigidavidemicca/smart-state-site:latest
+  restart: unless-stopped
+  networks: [sites]
+  healthcheck:
+    test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    interval: 15s
+    timeout: 5s
+    retries: 5
+    start_period: 20s
+  # half a core at most: a spike here never takes the CPU from piazza
+  cpus: 0.5
+
 services:
   site:
-    image: ghcr.io/luigidavidemicca/smart-state-site:latest
+    <<: *site
     container_name: smart-state-site
-    restart: unless-stopped
-    networks: [sites]
-    healthcheck:
-      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
-    # a site of pages and a few islands: it should never need more
-    mem_limit: 384m
-    # half a core at most: a spike here never takes the CPU from piazza
-    cpus: 0.5
+    environment: { SITE: family }
+    # the family's site has the most pages and the five-framework hero
+    mem_limit: 320m
+  react:
+    <<: *site
+    container_name: smart-state-site-react
+    environment: { SITE: react }
+    mem_limit: 256m
+  vue:
+    <<: *site
+    container_name: smart-state-site-vue
+    environment: { SITE: vue }
+    mem_limit: 256m
+  nuxt:
+    <<: *site
+    container_name: smart-state-site-nuxt
+    environment: { SITE: nuxt }
+    mem_limit: 256m
+  solid:
+    <<: *site
+    container_name: smart-state-site-solid
+    environment: { SITE: solid }
+    mem_limit: 256m
+  svelte:
+    <<: *site
+    container_name: smart-state-site-svelte
+    environment: { SITE: svelte }
+    mem_limit: 256m
 
 networks:
   sites:

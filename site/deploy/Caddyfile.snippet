@@ -1,16 +1,19 @@
-# added to the Caddyfile of the caddy that holds 80 and 443 on the machine.
-# The family site: React, Vue, Nuxt, Solid, Svelte and vanilla in one. The
-# old vue- and nuxt-smart-state names are sent here by the blocks in
-# Caddyfile.redirects.snippet, beside this file, once this one is live.
-# caddy obtains and renews the certificate by itself once the name's dns
-# points here. That caddy's global options give its own log, where a request
-# it could not pass on is written, the same cuts as the access log below.
-smart-state.luigimicca.com {
+# added to the Caddyfile of the caddy that holds 80 and 443 on the machine:
+# the six smart-state sites, each answered by its own container on the
+# "sites" network (docker-compose.yml, beside this file). caddy obtains and
+# renews each certificate by itself once the name's dns points here. That
+# caddy's global options give its own log, where a request it could not
+# pass on is written, the same cuts as the access logs below.
+#
+# The snippet takes the container and the site's id:
+#   import smart_state_site <container> <id>
+# and every block below is one line of it.
+(smart_state_site) {
 	# who came and what they asked for, kept for a month. Addresses are cut
 	# to their network and what identifies a person is dropped: it is there
 	# to count visits, not to follow anyone
 	log {
-		output file /data/logs/smart-state-site.log {
+		output file /data/logs/{args[0]}.log {
 			# a new file every day, and none older than thirty days: without
 			# the daily turn a quiet month would stay in one file for ever
 			roll_interval 24h
@@ -40,9 +43,12 @@ smart-state.luigimicca.com {
 		}
 	}
 	# the visit counter, Umami, at this site's own /_u/ (the snippet is
-	# defined in the machine's Caddyfile)
+	# defined in the machine's Caddyfile). Each site counts under its own
+	# Umami website, chosen by the page (public/counter.js)
 	import umami_counter
-	reverse_proxy smart-state-site:3000 {
+	# llms.txt: each site has its own, generated at build time
+	rewrite /llms.txt /llms/{args[1]}.txt
+	reverse_proxy {args[0]}:3000 {
 		# written from the peer, never from what the client sent
 		header_up X-Real-IP {remote_host}
 		header_up X-Forwarded-For {remote_host}
@@ -51,4 +57,32 @@ smart-state.luigimicca.com {
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
+}
+
+# the family: every framework on one site
+smart-state.luigimicca.com {
+	import smart_state_site smart-state-site family
+}
+
+# one site per framework, written for its own developers. vue- and
+# nuxt-smart-state were the old packages' sites: every address they had is
+# still a page of the new ones, so nothing needs sending elsewhere
+react-smart-state.luigimicca.com {
+	import smart_state_site smart-state-site-react react
+}
+
+vue-smart-state.luigimicca.com {
+	import smart_state_site smart-state-site-vue vue
+}
+
+nuxt-smart-state.luigimicca.com {
+	import smart_state_site smart-state-site-nuxt nuxt
+}
+
+solid-smart-state.luigimicca.com {
+	import smart_state_site smart-state-site-solid solid
+}
+
+svelte-smart-state.luigimicca.com {
+	import smart_state_site smart-state-site-svelte svelte
 }
