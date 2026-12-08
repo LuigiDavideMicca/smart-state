@@ -1,7 +1,7 @@
 # The site of the smart-state family, as an image. Built from the root of
-# the repository: its demos run the packages' own sources (copied into pkg/
-# by scripts/vendor.ts), and its changelog page and version are read from
-# the packages' CHANGELOG.md and package.json:
+# the repository: its demos run the published @smart-state/* packages from
+# npm, and its changelog page and version are read from the packages'
+# CHANGELOG.md and package.json:
 #
 #   docker build -f site/Dockerfile -t smart-state-site .
 #
@@ -18,15 +18,15 @@ RUN bun install --frozen-lockfile
 COPY site/go.mod site/go.sum* ./
 RUN go mod download
 
-# the site, and what it reads of the packages at build time: their sources,
-# changelogs and versions (no build of theirs, no install of the workspace)
+# the site, and what it reads of the packages at build time: their
+# changelogs and the version (the code comes from npm)
 COPY site /repo/site
-COPY packages/core /repo/packages/core
-COPY packages/react /repo/packages/react
-COPY packages/vue /repo/packages/vue
-COPY packages/nuxt/CHANGELOG.md /repo/packages/nuxt/CHANGELOG.md
-COPY packages/solid /repo/packages/solid
-COPY packages/svelte /repo/packages/svelte
+COPY packages/core/package.json packages/core/CHANGELOG.md /repo/packages/core/
+COPY packages/react/CHANGELOG.md /repo/packages/react/
+COPY packages/vue/CHANGELOG.md /repo/packages/vue/
+COPY packages/nuxt/CHANGELOG.md /repo/packages/nuxt/
+COPY packages/solid/CHANGELOG.md /repo/packages/solid/
+COPY packages/svelte/CHANGELOG.md /repo/packages/svelte/
 ENV CGO_ENABLED=0
 RUN bun run build
 

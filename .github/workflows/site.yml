@@ -1,15 +1,15 @@
 name: site
 
 # smart-state.luigimicca.com, the family's site: a borgo app in site/. Its
-# demos run the packages' sources, and its changelog and version are read
-# from the packages' CHANGELOG.md and package.json, so a change to any of
-# them is a change to the site. It never makes a release of a package.
+# demos run the published @smart-state/* packages, and its changelog and
+# version are read from the packages' CHANGELOG.md and package.json, so a
+# change to any of them is a change to the site. It never makes a release of a package.
 on:
   push:
     branches: [main]
-    paths: ["site/**", "packages/*/src/**", "packages/*/CHANGELOG.md", "packages/core/package.json", ".github/workflows/site.yml"]
+    paths: ["site/**", "packages/*/CHANGELOG.md", "packages/core/package.json", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["site/**", "packages/*/src/**", "packages/*/CHANGELOG.md", "packages/core/package.json", ".github/workflows/site.yml"]
+    paths: ["site/**", "packages/*/CHANGELOG.md", "packages/core/package.json", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 concurrency:

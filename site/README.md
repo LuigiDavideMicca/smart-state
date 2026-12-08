@@ -6,7 +6,7 @@
 - **Pages** (`pages/`) export `hydrate = false` and `revalidate`: no page bundle, rendered once an hour. `[fw].tsx` is a page per framework; `docs/[slug].tsx` and `docs/api/[pkg].tsx` the guide and the API reference; `migrate.tsx`, `changelog.tsx`.
 - **Islands** (`islands/`) are what moves: `Orbit` (the hero: five frameworks on one key), `Demo` (a demo in the reader's framework), `Switcher`, `FwPick` and `ThemeToggle` (both named in the layout, so every page gets the islands script), and `Visit` (a framework's page picks it).
 - **The demos** (`widgets/`) exist once per framework, with the same keys and options (`widgets/shared.ts`): React components rendered by the islands; Vue render functions, Solid with `solid-js/h`, Svelte components compiled ahead of time by `scripts/svelte.ts`, and plain DOM for vanilla, each a chunk loaded on demand (`widgets/mount.ts`). They share the page's one `@smart-state/core`, so all of them read and write the same stores. No template compiler, no `eval`: they run under borgo's strict CSP.
-- **The packages** are the repository's own sources: `scripts/vendor.ts` copies `../packages/*/src` into `pkg/` before every build, and `tsconfig.json` maps `@smart-state/*` there, so each framework resolves once, from the site's `node_modules`.
+- **The packages** are the published ones: `@smart-state/core`, `/react`, `/vue`, `/solid` and `/svelte` are dependencies in `package.json`, installed from npm like in anybody's app, and each framework resolves once, from the site's `node_modules`.
 - **Content**: `scripts/content.ts` renders the guide in `docs/` (a run of ` ```lang fw=react ` blocks becomes one set with a tab per framework), the packages' `CHANGELOG.md`, the samples in `lib/snippets.ts`, and measures each package's size, into `content.gen.ts`. A link inside the site that leads nowhere fails the build.
 - **borgo 1.3**: self-hosted fonts, a social card per page (`lib/card.tsx`), `sitemap.ts`, `robots.ts`, the releases feed (`feeds.ts`). The address is one constant, `ORIGIN` in `lib/site.ts`.
 
@@ -27,7 +27,7 @@ node scripts/demos.ts http://127.0.0.1:3000    # every demo mounts in every fram
 node scripts/layout.ts http://127.0.0.1:3000   # phones: no sideways scroll, copy buttons clear of the code
 ```
 
-**Launch day**, once 0.5.0 is on npm: apply the commit on the `family/site-npm` branch (the demos move from the repository's sources to the published packages; it also sets `LAUNCHED` in `lib/site.ts` to `true`, which drops "coming soon"), then run `bun install` in `site/` and commit the updated `bun.lock`: until the packages are published it cannot list them.
+**A new release** of the packages reaches the site through `package.json` (`^0.5.0`): bump the range for a new minor, run `bun install` and commit `bun.lock`.
 
 The image is built from the root of the repository, because the site reads the packages:
 

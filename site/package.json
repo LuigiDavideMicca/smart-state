@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare:site": "bun scripts/vendor.ts && bun scripts/svelte.ts && bun scripts/content.ts",
+    "prepare:site": "bun scripts/svelte.ts && bun scripts/content.ts",
     "dev": "bun run prepare:site && borgo dev",
     "build": "bun run prepare:site && borgo build",
     "start": "borgo start",
@@ -15,6 +15,11 @@
   },
   "dependencies": {
     "@resvg/resvg-wasm": "^2.6.2",
+    "@smart-state/core": "^0.5.0",
+    "@smart-state/react": "^0.5.0",
+    "@smart-state/solid": "^0.5.0",
+    "@smart-state/svelte": "^0.5.0",
+    "@smart-state/vue": "^0.5.0",
     "borgo-framework": "^1.3.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

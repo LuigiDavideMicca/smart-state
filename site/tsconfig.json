@@ -1,15 +1,7 @@
 {
   "compilerOptions": {
-    // the family's packages, from pkg/ (scripts/vendor.ts copies their
-    // sources there before every build)
     "paths": {
-      "@/*": ["./*"],
-      "@smart-state/core": ["./pkg/core/index.ts"],
-      "@smart-state/react": ["./pkg/react/index.ts"],
-      "@smart-state/react/server": ["./pkg/react/server.ts"],
-      "@smart-state/vue": ["./pkg/vue/index.ts"],
-      "@smart-state/solid": ["./pkg/solid/index.ts"],
-      "@smart-state/svelte": ["./pkg/svelte/index.ts"]
+      "@/*": ["./*"]
     },
 
     "lib": ["ESNext", "DOM", "DOM.Iterable"],

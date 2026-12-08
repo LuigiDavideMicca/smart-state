@@ -260,15 +260,15 @@ const samples = Object.fromEntries(
   ]),
 ) as Record<keyof typeof SAMPLES, Record<Fw, string>>;
 
-// each adapter, as an app ships it: its entry bundled with the core, the
-// framework left out, minified and gzipped. Measured here, every build, so
-// the numbers on the page are the numbers of this code.
+// each adapter, as an app ships it: its published ESM entry bundled with
+// the core, the framework left out, minified and gzipped. Measured here,
+// every build, so the numbers on the page are the numbers of the release.
 const ENTRIES: Array<[string, string, string[]]> = [
-  ["core", "pkg/core/index.ts", []],
-  ["react", "pkg/react/index.ts", ["react"]],
-  ["vue", "pkg/vue/index.ts", ["vue"]],
-  ["solid", "pkg/solid/index.ts", ["solid-js", "solid-js/*"]],
-  ["svelte", "pkg/svelte/index.ts", ["svelte", "svelte/*"]],
+  ["core", "node_modules/@smart-state/core/dist/index.js", []],
+  ["react", "node_modules/@smart-state/react/dist/index.js", ["react"]],
+  ["vue", "node_modules/@smart-state/vue/dist/index.js", ["vue"]],
+  ["solid", "node_modules/@smart-state/solid/dist/index.js", ["solid-js", "solid-js/*"]],
+  ["svelte", "node_modules/@smart-state/svelte/dist/index.js", ["svelte", "svelte/*"]],
 ];
 const sizes: Record<string, number> = {};
 for (const [name, entry, external] of ENTRIES) {
