@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { AUTHOR, AUTHOR_SITE, BLOG_POST, BORGO, ISSUES, NPM, NUXT_REPO, RELEASES, REPO, SOURCE_OF_SITE, VUE_REPO } from "@/lib/site";
+import { Heart } from "@/components/Sponsor";
+import { AUTHOR, AUTHOR_SITE, BLOG_POST, BORGO, ISSUES, NPM, NUXT_REPO, RELEASES, REPO, SOURCE_OF_SITE, SPONSOR, VUE_REPO } from "@/lib/site";
 
 export function Mark({ size = 28 }: { size?: number }) {
   return (
@@ -43,6 +44,10 @@ export function Nav({ version, here, toggle }: { version: string; here: string; 
           </a>
           <a href="/changelog" aria-current={at("/changelog")}>
             Changelog
+          </a>
+          <a href="/#sponsor" className="nav-sponsor">
+            <Heart size={14} />
+            Sponsor
           </a>
           <a href={NPM} rel="noopener" className="only-menu">
             npm
@@ -102,6 +107,10 @@ export function Footer({ version }: { version: string }) {
           </a>
           <a href={ISSUES} rel="noopener">
             Issues
+          </a>
+          <a href={SPONSOR} rel="noopener" className="foot-sponsor">
+            <Heart size={13} />
+            Sponsor
           </a>
         </nav>
         <nav aria-label="The family">

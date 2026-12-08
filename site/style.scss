@@ -1860,6 +1860,184 @@ $hues: (
   }
 }
 
+// ───────────────────────────────────────────── sponsor
+
+// the heart is GitHub Sponsors' own sign, so it keeps a warm colour of its own
+// beside the glow; inside the primary button it takes the button's ink
+.heart {
+  flex: none;
+}
+
+.nav-links a.nav-sponsor,
+.foot-in nav a.foot-sponsor {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  .heart {
+    color: var(--rose);
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1.6);
+  }
+  &:hover .heart {
+    transform: scale(1.25);
+  }
+}
+
+.sponsor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 64px;
+  align-items: center;
+  .actions {
+    margin-top: 32px;
+  }
+}
+
+// the card, and two layers of it trailing behind: a seat kept lit
+.sponsors {
+  position: relative;
+  padding: 24px 24px 0 0;
+}
+
+.sponsors-ghost {
+  position: absolute;
+  inset: 24px 24px 0 0;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--glow) 40%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--glow) 12%, transparent), color-mix(in srgb, var(--glow) 2%, transparent));
+  &.g1 {
+    transform: translate(12px, -12px);
+    opacity: 0.75;
+  }
+  &.g2 {
+    transform: translate(24px, -24px);
+    opacity: 0.35;
+  }
+}
+
+.sponsors-card {
+  position: relative;
+  padding: 26px;
+  border-radius: 24px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 80px -24px color-mix(in srgb, var(--glow) 45%, transparent);
+}
+
+.sponsors-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-family: var(--font-code);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+}
+
+.sponsors-seat {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--line-2);
+  color: var(--text-2);
+  text-decoration: none;
+  line-height: 1.5;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+  b {
+    color: var(--text);
+    font-weight: 600;
+  }
+  &:hover {
+    border-color: var(--glow);
+    background: var(--glow-soft);
+    color: var(--text);
+  }
+}
+
+.seat-plus {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--accent);
+  color: var(--accent);
+  font: 400 1.6rem/1 var(--font-code);
+  transition: box-shadow 0.3s var(--ease);
+  .sponsors-seat:hover & {
+    box-shadow:
+      0 0 0 4px var(--glow-soft),
+      0 0 22px color-mix(in srgb, var(--glow) 60%, transparent);
+  }
+}
+
+.docs-sponsor {
+  max-width: var(--wrap);
+  margin: 48px auto 0;
+  padding: 0 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-size: 0.9rem;
+  color: var(--muted);
+  .heart {
+    color: var(--rose);
+    transform: translateY(2px);
+  }
+  a {
+    color: var(--text-2);
+    text-underline-offset: 3px;
+    text-decoration-color: var(--accent);
+    &:hover {
+      color: var(--accent);
+    }
+  }
+}
+
+@media (max-width: 860px) {
+  .sponsor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+  .sponsors {
+    max-width: 460px;
+  }
+}
+
+@media (max-width: 720px) {
+  .docs-sponsor {
+    padding: 0 18px;
+  }
+  .sponsors {
+    padding: 16px 16px 0 0;
+  }
+  .sponsors-ghost {
+    inset: 16px 16px 0 0;
+    &.g1 {
+      transform: translate(8px, -8px);
+    }
+    &.g2 {
+      transform: translate(16px, -16px);
+    }
+  }
+  .sponsors-card {
+    padding: 20px;
+  }
+  .sponsors-seat {
+    padding: 14px;
+    gap: 14px;
+  }
+}
+
 // ───────────────────────────────────────────── code
 
 pre.code {
