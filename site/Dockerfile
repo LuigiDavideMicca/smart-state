@@ -21,12 +21,12 @@ RUN go mod download
 # the site, and what it reads of the packages at build time: their
 # changelogs and the version (the code comes from npm)
 COPY site /repo/site
-COPY packages/core/package.json packages/core/CHANGELOG.md /repo/packages/core/
-COPY packages/react/CHANGELOG.md /repo/packages/react/
-COPY packages/vue/CHANGELOG.md /repo/packages/vue/
-COPY packages/nuxt/CHANGELOG.md /repo/packages/nuxt/
-COPY packages/solid/CHANGELOG.md /repo/packages/solid/
-COPY packages/svelte/CHANGELOG.md /repo/packages/svelte/
+COPY packages/core/package.json packages/core/CHANGELOG.m[d] /repo/packages/core/
+COPY packages/react/package.json packages/react/CHANGELOG.m[d] /repo/packages/react/
+COPY packages/vue/package.json packages/vue/CHANGELOG.m[d] /repo/packages/vue/
+COPY packages/nuxt/package.json packages/nuxt/CHANGELOG.m[d] /repo/packages/nuxt/
+COPY packages/solid/package.json packages/solid/CHANGELOG.m[d] /repo/packages/solid/
+COPY packages/svelte/package.json packages/svelte/CHANGELOG.m[d] /repo/packages/svelte/
 ENV CGO_ENABLED=0
 RUN bun run build
 

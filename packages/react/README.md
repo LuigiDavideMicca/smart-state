@@ -320,6 +320,12 @@ bun run typecheck && bun run build && bun run size
 
 What goes wrong with `localStorage` plus `useState` once server rendering, multiple tabs and stale data show up, and the reasoning behind this API: [Persistent state in React and Next.js](https://luigimicca.com/en/blog/persistent-state-in-react-and-nextjs).
 
+## Sponsors
+
+smart-state is free and MIT-licensed. If your team relies on it, [sponsoring it](https://github.com/sponsors/LuigiDavideMicca) pays for the time that keeps it maintained.
+
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/LuigiDavideMicca)
+
 ## License
 
 [MIT](./LICENSE) © [Luigi Davide Micca](https://luigimicca.com)

@@ -78,6 +78,12 @@ declare module '@smart-state/solid' {
 
 ESM only, like Solid. The code has no JSX and no server/browser split (it checks for a `window` at runtime), so the `solid`, `browser` and `node` export conditions all point at one file. Solid 2 moved a few APIs (`onMount` became `onSettled`, hydration has `isHydrating()`): the package looks them up instead of importing them by name, so one build serves both.
 
+## Sponsors
+
+smart-state is free and MIT-licensed. If your team relies on it, [sponsoring it](https://github.com/sponsors/LuigiDavideMicca) pays for the time that keeps it maintained.
+
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/LuigiDavideMicca)
+
 ## License
 
 [MIT](./LICENSE) © [Luigi Davide Micca](https://luigimicca.com)

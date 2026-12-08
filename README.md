@@ -5,7 +5,9 @@
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/LuigiDavideMicca/smart-state)](./LICENSE)
 
-**Docs and live demos: [smart-state.luigimicca.com](https://smart-state.luigimicca.com)**
+**Docs and live demos: [smart-state.luigimicca.com](https://smart-state.luigimicca.com)**, and a site for each framework: [React](https://react-smart-state.luigimicca.com) · [Vue](https://vue-smart-state.luigimicca.com) · [Nuxt](https://nuxt-smart-state.luigimicca.com) · [Solid](https://solid-smart-state.luigimicca.com) · [Svelte](https://svelte-smart-state.luigimicca.com)
+
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/LuigiDavideMicca)
 
 ## Which package?
 
@@ -119,6 +121,12 @@ bun run smoke       # install the tarballs in fresh React, Vue, Nuxt, Solid and 
 `bun test` runs the engine's framework-free tests (the envelope fixtures, decoding, cookies, the server); the bindings and the conformance suite run on Vitest, which provides the DOM (happy-dom), the Svelte compiler and React's and Vue's server renderers they need.
 
 Releases: [release-please](https://github.com/googleapis/release-please) opens one release PR for all packages, linked to a single version; publishing to npm is a manual workflow. See [CHANGELOG.md](CHANGELOG.md).
+
+## Sponsors
+
+smart-state is free and MIT-licensed. If your team relies on it, [sponsoring it](https://github.com/sponsors/LuigiDavideMicca) pays for the time that keeps it maintained.
+
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/LuigiDavideMicca)
 
 ## License
 

@@ -124,6 +124,12 @@ Plain JSON without a TTL or a version; otherwise the envelope `{"__vss":1,"value
 
 `bindSmartState` is `createSmartState` alive only while something subscribes (what the Solid and Svelte bindings use, so a key nobody reads is freed); `smartStore`, `localStore`, `releaseStore`, `watchSmartState` and `peekSmartState` are the low-level store API the React binding is built on; `decodeStored`, `encodeEnvelope`, `joinChannel`, `peersOf` and `listenToStorage` are what the Vue binding uses. Read [the React binding](../react/src/index.ts) (about 100 lines) to see them at work.
 
+## Sponsors
+
+smart-state is free and MIT-licensed. If your team relies on it, [sponsoring it](https://github.com/sponsors/LuigiDavideMicca) pays for the time that keeps it maintained.
+
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/LuigiDavideMicca)
+
 ## License
 
 [MIT](./LICENSE) © [Luigi Davide Micca](https://luigimicca.com)

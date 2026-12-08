@@ -77,6 +77,12 @@ declare module '@smart-state/svelte' {
 
 Built on [`createSubscriber`](https://svelte.dev/docs/svelte/svelte-reactivity#createSubscriber) from `svelte/reactivity`, the runes-era primitive for external sources (`MediaQuery` and `fromStore` use it). The source needs no rune, so it ships as plain ESM JavaScript, with a `svelte` export condition: nothing for your Svelte compiler to process, and it works the same in `.svelte` components, `.svelte.ts` modules and plain `.ts` files.
 
+## Sponsors
+
+smart-state is free and MIT-licensed. If your team relies on it, [sponsoring it](https://github.com/sponsors/LuigiDavideMicca) pays for the time that keeps it maintained.
+
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/LuigiDavideMicca)
+
 ## License
 
 [MIT](./LICENSE) © [Luigi Davide Micca](https://luigimicca.com)
