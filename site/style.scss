@@ -144,7 +144,10 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  // a guard only: iOS drags a page sideways whatever the body says, so what
+  // is wider than the screen is fixed where it is (scripts/layout.ts finds it).
+  // clip, not hidden: no scroll container, so position: sticky keeps working
+  overflow-x: clip;
 }
 
 ::selection {
@@ -1110,7 +1113,12 @@ h2 em {
 
 // ───────────────────────────────────────────── compare
 
+// positioned, so the table's hidden labels (.sr-only, absolute) are inside
+// the scroller: unpositioned, their box is the page's, past the screen's
+// right edge once the reveal's transform is gone, and a phone drags the page
+// sideways
 .compare-wrap {
+  position: relative;
   margin-top: 44px;
   overflow-x: auto;
   border-radius: 22px;
@@ -1799,6 +1807,8 @@ pre.code {
     font-weight: 650;
   }
   .table {
+    // positioned, so an absolute box in a cell scrolls with the table
+    position: relative;
     margin: 1.4em 0;
     overflow-x: auto;
     border: 1px solid var(--line);
