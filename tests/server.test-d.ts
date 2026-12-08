@@ -1,5 +1,5 @@
 // Type-level checks for `smart-state/server`: run `bunx tsc --noEmit -p .`.
-import { readSmartCookie as rootReadSmartCookie } from '../src/index'
+import { readSmartCookie as rootReadSmartCookie, setSmartState } from '../src/index'
 import { cookieStorage, readSmartCookie, type DecodeOptions, type StorageLike } from '../src/server'
 
 // Augmenting the root module types the server entry's readSmartCookie too.
@@ -21,4 +21,9 @@ export function serverEntryTypes(cookie: string | null): void {
   const same: typeof rootReadSmartCookie = readSmartCookie
   void [typed, wrong, generic, parsed, storage, same]
 
+  // README "Typed keys": inference, not enforcement. A registered value is
+  // accepted, and a wrong one still compiles through the string overload.
+  setSmartState('__serverEntryCheck', 'a')
+  setSmartState('__serverEntryCheck', (current) => (current === 'a' ? 'b' : 'a'))
+  setSmartState('__serverEntryCheck', 'blue')
 }

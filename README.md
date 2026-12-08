@@ -202,8 +202,11 @@ declare module 'smart-state' {
 }
 
 getSmartState('theme') // 'light' | 'dark' | undefined — no generics needed
-setSmartState('theme', 'blue') // ❌ compile error
+readSmartCookie(cookie, 'theme') // 'light' | 'dark' | undefined
+setSmartState('theme', 'dark') // value inferred and autocompleted as 'light' | 'dark'
 ```
+
+  Registered keys are typed for inference, not enforcement: the untyped `string` overload stays available for keys outside the registry, so a wrong value on a registered key (`setSmartState('theme', 'blue')`) still compiles, through that overload.
 
 - Built with the strictest TypeScript settings (`strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`) and shipped with type-level tests.
 
