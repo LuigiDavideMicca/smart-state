@@ -1,0 +1,69 @@
+{
+  "name": "@smart-state/svelte",
+  "version": "0.5.0",
+  "description": "Svelte 5 state that remembers: a reactive .current that persists, is shared across components and tabs, with TTL expiry, versioned migrations, schema validation, cookie storage readable on the server and debounced writes. Also a Svelte store. Part of the smart-state family.",
+  "type": "module",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "svelte",
+    "svelte5",
+    "sveltekit",
+    "runes",
+    "store",
+    "state",
+    "persistent",
+    "localStorage",
+    "sessionStorage",
+    "cookie",
+    "cross-tab",
+    "broadcast-channel",
+    "ttl",
+    "migration",
+    "standard-schema",
+    "ssr",
+    "typescript"
+  ],
+  "author": "Luigi Davide Micca <luigimicca94@gmail.com> (https://luigimicca.com)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LuigiDavideMicca/smart-state.git",
+    "directory": "packages/svelte"
+  },
+  "homepage": "https://smart-state.luigimicca.com/svelte",
+  "bugs": {
+    "url": "https://github.com/LuigiDavideMicca/smart-state/issues"
+  },
+  "funding": "https://github.com/sponsors/LuigiDavideMicca",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@smart-state/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "svelte": ">=5.7.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.60.2"
+  }
+}
