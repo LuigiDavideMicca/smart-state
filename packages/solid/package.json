@@ -1,0 +1,70 @@
+{
+  "name": "@smart-state/solid",
+  "version": "0.5.0",
+  "description": "A Solid signal that remembers: persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation, cookie storage readable on the server, debounced writes, SSR-safe. Solid 1.8+ and 2. Part of the smart-state family.",
+  "type": "module",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "solid": "./dist/index.js",
+      "browser": "./dist/index.js",
+      "node": "./dist/index.js",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "solid",
+    "solidjs",
+    "solid-js",
+    "signal",
+    "state",
+    "persistent",
+    "localStorage",
+    "sessionStorage",
+    "cookie",
+    "cross-tab",
+    "broadcast-channel",
+    "ttl",
+    "migration",
+    "standard-schema",
+    "ssr",
+    "typescript"
+  ],
+  "author": "Luigi Davide Micca <luigimicca94@gmail.com> (https://luigimicca.com)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LuigiDavideMicca/smart-state.git",
+    "directory": "packages/solid"
+  },
+  "homepage": "https://smart-state.luigimicca.com/solid",
+  "bugs": {
+    "url": "https://github.com/LuigiDavideMicca/smart-state/issues"
+  },
+  "funding": "https://github.com/sponsors/LuigiDavideMicca",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@smart-state/core": "workspace:^"
+  },
+  "peerDependencies": {
+    "solid-js": ">=1.8.0"
+  },
+  "devDependencies": {
+    "solid-js": "^1.9.20"
+  }
+}
