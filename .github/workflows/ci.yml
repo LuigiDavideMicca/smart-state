@@ -46,5 +46,7 @@ jobs:
           node-version: 22
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Pack the tarballs the smoke apps install
+        run: bun run pack
       - name: Install the tarballs in fresh apps (React, Next.js, Vue, Nuxt, Solid, Svelte) and build them
         run: bun run smoke
