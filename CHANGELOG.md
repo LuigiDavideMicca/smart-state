@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/LuigiDavideMicca/smart-state/compare/v0.4.0...v0.4.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* readSmartCookie can be called from Server Components, imported from smart-state/server ([87d63c0](https://github.com/LuigiDavideMicca/smart-state/commit/87d63c0ea657bf8100aa349470a60b4822758724))
+
 ## [0.4.0](https://github.com/LuigiDavideMicca/smart-state/compare/v0.3.0...v0.4.0) (2026-12-07)
 
 
