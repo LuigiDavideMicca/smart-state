@@ -7,7 +7,7 @@
 //
 //   node scripts/e2e.ts http://127.0.0.1:47613 <screenshot dir>
 import { chromium, type Page } from "playwright";
-import { PAGES } from "./pages.ts";
+import { target } from "./target.ts";
 
 const [origin = "http://127.0.0.1:47613", shots] = process.argv.slice(2);
 
@@ -32,6 +32,11 @@ function watch(page: Page): string[] {
   page.on("requestfailed", (r) => !allowed(r.url()) && errors.push(`request failed: ${r.url()}`));
   return errors;
 }
+
+// the family's site, or a framework's (SITE): the pages and the checks of that site
+const t = await target(origin);
+const PAGES = t.pages;
+console.log(`site: ${t.site}, ${PAGES.length} pages`);
 
 const browser = await chromium.launch();
 
@@ -62,7 +67,7 @@ const browser = await chromium.launch();
 }
 
 // ─── the switcher: picks, switches the samples, survives a reload
-{
+if (t.family) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors = watch(page);
@@ -91,7 +96,7 @@ const browser = await chromium.launch();
 }
 
 // ─── the hero: five frameworks, one key, in one tab, remembered
-{
+if (t.family) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors = watch(page);
@@ -113,7 +118,7 @@ const browser = await chromium.launch();
 }
 
 // ─── two tabs, two frameworks, one state
-{
+if (t.family) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const a = await ctx.newPage();
   const b = await ctx.newPage();
@@ -166,6 +171,73 @@ const browser = await chromium.launch();
   await ctx.close();
 }
 
+// ─── a framework's own site: its frame, its colour, its address, its demos
+if (!t.family) {
+  const SHOWN: Record<string, string> = { react: "React", vue: "Vue", nuxt: "Nuxt", solid: "Solid", svelte: "Svelte" };
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const a = await ctx.newPage();
+  const b = await ctx.newPage();
+  const errors = [...watch(a), ...watch(b)];
+  await a.goto(origin + "/", { waitUntil: "networkidle" });
+  const host = `${t.site}-smart-state.luigimicca.com`;
+  check((await a.getAttribute('link[rel="canonical"]', "href")) === `https://${host}/`, `the canonical address is on ${host}`);
+  check((await a.getAttribute('meta[property="og:image"]', "content")) === `https://${host}/og.png`, "the social card is this site's own");
+  const bar = await a.$$eval(".famibar a", (els) => els.map((e) => (e as HTMLAnchorElement).getAttribute("href")));
+  check(
+    bar.includes("https://smart-state.luigimicca.com/") && ["react", "vue", "nuxt", "solid", "svelte"].filter((s) => s !== t.site).every((s) => bar.includes(`https://${s}-smart-state.luigimicca.com/`)),
+    `the family bar links the family's site and the four siblings: ${bar.length} links`,
+  );
+  check((await a.getAttribute(`.famibar a[data-fw=${t.site}]`, "aria-current")) === "true", "the family bar marks this site");
+  check((await a.getAttribute(".child-site", "data-page-fw")) === t.site, `the frame wears ${t.site}'s colour from the HTML`);
+  check((await a.$(".fwpick")) === null && (await a.$(".switcher")) === null, "no framework picker: the site is one framework's");
+  const moved = await a.request.get(origin + "/vue", { maxRedirects: 0 });
+  check(moved.status() === 301 && /smart-state\.luigimicca\.com/.test(moved.headers().location ?? ""), `/vue leads to a site of the family (${moved.status()} ${moved.headers().location})`);
+  const llms = await a.request.get(`${origin}/llms/${t.site}.txt`);
+  check(llms.status() === 200 && (await llms.text()).includes(`https://${host}/docs/`), "llms.txt names this site's pages");
+
+  // the demos run this site's framework; one number in two tabs
+  for (const page of [a, b]) {
+    if (page === b) await b.goto(origin + "/", { waitUntil: "networkidle" });
+    await page.locator("#demo-tabs").scrollIntoViewIfNeeded();
+    await page.waitForSelector("#demo-tabs .run[data-ready] .tabs-n");
+  }
+  check(((await a.textContent("#demo-tabs .run-head")) ?? "").includes(SHOWN[t.site]!), `the demo runs ${SHOWN[t.site]}`);
+  const start = Number(await b.textContent("#demo-tabs .tabs-n"));
+  await a.click("#demo-tabs .btn.primary");
+  await a.click("#demo-tabs .btn.primary");
+  await b.waitForTimeout(400);
+  check(Number(await b.textContent("#demo-tabs .tabs-n")) === start + 2, "two +1 in one tab reach the other");
+  await b.click("#demo-tabs .btn.ghost");
+  await a.waitForTimeout(400);
+  check((await a.textContent("#demo-tabs .tabs-n")) === "0", "a reset in the other reaches the first");
+
+  // a name typed, there after a reload
+  await a.locator("#demo-prefs").scrollIntoViewIfNeeded();
+  await a.waitForSelector("#demo-prefs .run[data-ready] .input");
+  await a.fill("#demo-prefs .input", "Ada");
+  await a.waitForTimeout(700);
+  await a.reload({ waitUntil: "networkidle" });
+  await a.locator("#demo-prefs").scrollIntoViewIfNeeded();
+  await a.waitForSelector("#demo-prefs .run[data-ready] .input");
+  check((await a.inputValue("#demo-prefs .input")) === "Ada", "a name typed is there after a reload");
+
+  // a code with a 15 s ttl, gone on time
+  await a.locator("#demo-otp").scrollIntoViewIfNeeded();
+  await a.waitForSelector("#demo-otp .run[data-ready] .otp-btns .btn.primary");
+  await a.click("#demo-otp .otp-btns .btn.primary");
+  await a.waitForTimeout(300);
+  check(/^\d{6}$/.test((await a.textContent("#demo-otp .otp-code")) ?? ""), "a code is shown");
+  await a.waitForTimeout(15_600);
+  check((await a.textContent("#demo-otp .otp-code")) === "––––––", "15 s later it is gone");
+
+  // the guide: every page in the sidebar, and its links lead somewhere
+  await a.goto(origin + "/docs/getting-started", { waitUntil: "networkidle" });
+  const side = await a.$$eval(".doc-side a", (els) => els.map((e) => (e as HTMLAnchorElement).getAttribute("href")!));
+  check(side.length > 5 && side.every((h) => PAGES.includes(h)), `the guide's ${side.length} pages are all in the sitemap`);
+  check(errors.length === 0, `${t.site} site: ${errors.join(" | ") || "no errors"}`);
+  await ctx.close();
+}
+
 // ─── screenshots
 if (shots) {
   for (const [w, h, label] of [
@@ -186,6 +258,23 @@ if (shots) {
         localStorage.setItem("family:memory", JSON.stringify({ __vss: 1, value: JSON.stringify({ n: 12, by: "svelte", at: Date.now() - 90_000 }), v: 1 }));
         localStorage.setItem("family:prefs", JSON.stringify({ __vss: 1, value: JSON.stringify({ accent: "green", name: "Ada" }), v: 1 }));
       });
+      const paths = t.family
+        ? []
+        : ([
+            ["/", `${t.site}-home`],
+            ["/docs/getting-started", `${t.site}-docs`],
+            ["/examples", `${t.site}-examples`],
+            ["/changelog", `${t.site}-changelog`],
+          ] as const);
+      for (const [path, name] of paths) {
+        await page.goto(origin + path, { waitUntil: "networkidle" });
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: `${shots}/${name}-${label}-${theme}.png` });
+      }
+      if (!t.family) {
+        await ctx.close();
+        continue;
+      }
       for (const [path, name] of [
         ["/", "home"],
         ["/?fw=svelte", "home-svelte"],

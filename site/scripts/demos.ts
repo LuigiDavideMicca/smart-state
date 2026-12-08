@@ -6,6 +6,7 @@
 //
 //   node scripts/demos.ts http://127.0.0.1:47613 [screenshot dir]
 import { chromium, type Page } from "playwright";
+import { target } from "./target.ts";
 
 const [origin = "http://127.0.0.1:47613", shots] = process.argv.slice(2);
 const FRAMEWORKS = ["react", "vue", "nuxt", "solid", "svelte", "vanilla"] as const;
@@ -77,6 +78,12 @@ async function scrollThrough(page: Page) {
   await page.waitForTimeout(400);
 }
 
+// a framework's own site has its framework's demos, on its home page only
+const t = await target(origin);
+const PICKS = t.family ? FRAMEWORKS : FRAMEWORKS.filter((fw) => fw === t.site);
+const pathsOf = (fw: string) => (t.family ? ["/", `/${fw}`] : ["/"]);
+console.log(`site: ${t.site}`);
+
 const browser = await chromium.launch();
 for (const viewport of VIEWPORTS) {
   for (const theme of ["light", "dark"] as const) {
@@ -87,15 +94,15 @@ for (const viewport of VIEWPORTS) {
       hasTouch: viewport.name.startsWith("mobile"),
       isMobile: viewport.name.startsWith("mobile"),
     });
-    for (const fw of FRAMEWORKS) {
-      for (const path of ["/", `/${fw}`]) {
+    for (const fw of PICKS) {
+      for (const path of pathsOf(fw)) {
         const page = await context.newPage();
         const errors: string[] = [];
         page.on("console", (m) => {
           if (m.type() === "error" && !m.text().includes("/_u/") && !m.location().url.includes("/_u/")) errors.push(m.text());
         });
         page.on("pageerror", (e) => errors.push(String(e)));
-        const url = `${origin}${path}${path === "/" ? `?fw=${fw}` : ""}`;
+        const url = `${origin}${path}${path === "/" && t.family ? `?fw=${fw}` : ""}`;
         const where = `${viewport.name} ${theme} ${fw} ${path}`;
         const response = await page.goto(url, { waitUntil: "networkidle" });
         check(response?.status() === 200, `${where}: 200`);
@@ -104,8 +111,8 @@ for (const viewport of VIEWPORTS) {
         await page.waitForTimeout(300);
         await noSideScroll(page, where);
         check(errors.length === 0, `${where}: console clean${errors.length ? `: ${errors.join(" | ")}` : ""}`);
-        if (shots && (fw === "react" || fw === "svelte")) {
-          const name = path === "/" ? `home${fw === "react" ? "" : `-${fw}`}` : fw;
+        if (shots && (!t.family || fw === "react" || fw === "svelte")) {
+          const name = !t.family ? `${t.site}-home` : path === "/" ? `home${fw === "react" ? "" : `-${fw}`}` : fw;
           await scrollThrough(page);
           await page.screenshot({ path: `${shots}/${name}-${viewport.name}-${theme}-full.png`, fullPage: true });
         }

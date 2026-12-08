@@ -60,18 +60,43 @@ jobs:
           cache-from: type=gha,scope=site
           cache-to: type=gha,scope=site,mode=max
 
-      - name: the image serves its pages
+      - name: the image serves its pages, as each of the six sites
         run: |
-          docker run -d --name site -p 127.0.0.1:3900:3000 smart-state-site:ci
-          for i in $(seq 1 60); do curl -fs http://127.0.0.1:3900/readyz > /dev/null && break; sleep 1; done
-          curl -fsS http://127.0.0.1:3900/readyz
-          for page in / /react /vue /nuxt /solid /svelte /vanilla /docs /docs/getting-started /docs/one-memory /docs/api /docs/api/react /docs/api/svelte /migrate /changelog /sitemap.xml /robots.txt /changelog/feed.xml /og.png; do
-            curl -fsS -o /dev/null "http://127.0.0.1:3900$page" || { echo "::error::$page did not answer"; exit 1; }
+          set -e
+          page() { curl -fsS -o /dev/null "http://127.0.0.1:$1$2" || { echo "::error::SITE=$3: $2 did not answer"; exit 1; }; }
+          port=3900
+          for site in family react vue nuxt solid svelte; do
+            port=$((port + 1))
+            docker run -d --name "site-$site" -e SITE=$site -p 127.0.0.1:$port:3000 smart-state-site:ci
           done
-          test "$(curl -fsS -o /dev/null -w '%{content_type}' http://127.0.0.1:3900/og.png)" = image/png
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3900/nothing-here)" = 404
+          port=3900
+          for site in family react vue nuxt solid svelte; do
+            port=$((port + 1))
+            for i in $(seq 1 60); do curl -fs http://127.0.0.1:$port/readyz > /dev/null && break; sleep 1; done
+            curl -fsS http://127.0.0.1:$port/readyz
+            if [ "$site" = family ]; then
+              pages="/ /react /vue /nuxt /solid /svelte /vanilla /docs /docs/getting-started /docs/one-memory /docs/api /docs/api/react /docs/api/svelte /migrate /changelog /llms/family.txt"
+              host=smart-state.luigimicca.com
+            else
+              pages="/ /docs /docs/getting-started /docs/api /examples /changelog /llms/$site.txt"
+              host=$site-smart-state.luigimicca.com
+              # an old address of each framework's site is still a page
+              case $site in
+                react) pages="$pages /migrate /docs/selectors /docs/outside-react" ;;
+                vue) pages="$pages /migrate /docs/reactive-key /docs/options-api" ;;
+                nuxt) pages="$pages /migrate /docs/no-flash-theme /docs/why-the-alias" ;;
+              esac
+              test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/vue)" = 301
+            fi
+            for p in $pages /sitemap.xml /robots.txt /changelog/feed.xml /og.png /counter.js; do page $port $p $site; done
+            curl -fsS http://127.0.0.1:$port/sitemap.xml | grep -q "https://$host/" || { echo "::error::SITE=$site: the sitemap is not under $host"; exit 1; }
+            curl -fsS http://127.0.0.1:$port/ | grep -q "rel=\"canonical\" href=\"https://$host/\"" || { echo "::error::SITE=$site: no canonical on $host"; exit 1; }
+            test "$(curl -fsS -o /dev/null -w '%{content_type}' http://127.0.0.1:$port/og.png)" = image/png
+            test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/nothing-here)" = 404
+          done
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
       - if: failure()
-        run: docker logs site 2>&1 | tail -n 100 || true
+        run: for c in $(docker ps -aq); do docker logs $c 2>&1 | tail -n 60; done || true
 
       - name: push
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

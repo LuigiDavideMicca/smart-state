@@ -12,7 +12,7 @@
 //
 //   node scripts/layout.ts http://127.0.0.1:47613
 import { chromium, type Page } from "playwright";
-import { PAGES } from "./pages.ts";
+import { target } from "./target.ts";
 
 const [origin = "http://127.0.0.1:47613"] = process.argv.slice(2);
 const FRAMEWORKS = ["react", "vue", "nuxt", "solid", "svelte", "vanilla"];
@@ -90,6 +90,11 @@ const pick = (page: Page, fw: string) =>
     document.documentElement.dataset.fw = fw;
   }, fw);
 
+// a framework's own site: its own pages, in its own framework only
+const t = await target(origin);
+const PAGES = t.pages;
+console.log(`site: ${t.site}, ${PAGES.length} pages`);
+
 const browser = await chromium.launch();
 for (const width of [360, 393, 430]) {
   for (const theme of ["light", "dark"] as const) {
@@ -112,7 +117,7 @@ for (const width of [360, 393, 430]) {
       // every section revealed and its motion over: then every framework
       await page.waitForTimeout(800);
       const own = path.split("/")[1];
-      for (const fw of FRAMEWORKS.includes(own) ? [own] : FRAMEWORKS) {
+      for (const fw of !t.family ? [t.site] : FRAMEWORKS.includes(own) ? [own] : FRAMEWORKS) {
         await pick(page, fw);
         await page.waitForTimeout(100);
         const over = await overflow(page);
