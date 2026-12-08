@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/react@0.4.1...@smart-state/react@0.5.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **react:** the package is named @smart-state/react; smart-state 0.5.0 re-exports it.
+
+### Features
+
+* **react:** @smart-state/react, a thin binding over @smart-state/core ([369f74f](https://github.com/LuigiDavideMicca/smart-state/commit/369f74ff8e958b7c96d8a48b427759de2116ec47))
+
 ## [0.4.1](https://github.com/LuigiDavideMicca/smart-state/compare/v0.4.0...v0.4.1) (2026-12-08)
 
 
