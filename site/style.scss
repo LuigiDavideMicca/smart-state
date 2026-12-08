@@ -1,7 +1,7 @@
 // vue-smart-state — "afterglow", the family's design: state that stays lit
 // after the moment that made it. A night ground, one phosphor that persists,
 // an amber for time, and layers that trail behind what changed. The React
-// site glows mint; this one glows teal, with Vue's indigo beside it, and its
+// site glows azure; this one glows Vue's green, with its slate beside it, and its
 // mark is a V. Hand-made; no framework.
 
 // ───────────────────────────────────────────── tokens
@@ -16,16 +16,16 @@
   --text: #0b0e17;
   --text-2: #363d4d;
   --muted: #5d6578;
-  --accent: #0a6c63;
-  --glow: #35d7c4;
-  --glow-rgb: 53, 215, 196;
+  --accent: #17704a;
+  --glow: #42d392;
+  --glow-rgb: 66, 211, 146;
   --glow-soft: rgba(var(--glow-rgb), 0.16);
-  --indigo: #4b55c8;
-  --indigo-fill: #7c8cff;
+  --slate: #3c5a80;
+  --slate-fill: #6b8ab3;
   --amber: #8f5300;
   --amber-fill: #ffb547;
   --rose: #c0264e;
-  --on-glow: #03130f;
+  --on-glow: #04180f;
   --shadow: 0 1px 2px rgba(12, 16, 28, 0.05), 0 12px 32px -12px rgba(12, 16, 28, 0.16);
   --shadow-lg: 0 2px 4px rgba(12, 16, 28, 0.04), 0 30px 70px -24px rgba(12, 16, 28, 0.28);
   --grid-dot: rgba(12, 16, 28, 0.07);
@@ -58,9 +58,9 @@
   --text: #edeff5;
   --text-2: #bcc2cf;
   --muted: #8f96aa;
-  --accent: #6eeedd;
+  --accent: #6ee0a8;
   --glow-soft: rgba(var(--glow-rgb), 0.13);
-  --indigo: #a9b3ff;
+  --slate: #9db8dc;
   --amber: #ffbe5c;
   --rose: #ff7a9c;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
@@ -664,7 +664,7 @@ h2 em {
   height: 900px;
   background:
     radial-gradient(closest-side, rgba(var(--glow-rgb), 0.22), transparent 70%),
-    radial-gradient(closest-side at 20% 80%, rgba(124, 140, 255, 0.22), transparent 70%);
+    radial-gradient(closest-side at 20% 80%, rgba(107, 138, 179, 0.24), transparent 70%);
   pointer-events: none;
 }
 
@@ -1788,8 +1788,8 @@ $hues: (
   display: inline-block;
   margin-left: 10px;
   vertical-align: 0.3em;
-  background: color-mix(in srgb, var(--indigo-fill) 18%, transparent);
-  color: var(--indigo);
+  background: color-mix(in srgb, var(--slate-fill) 18%, transparent);
+  color: var(--slate);
   font-weight: 600;
   letter-spacing: 0;
 }
