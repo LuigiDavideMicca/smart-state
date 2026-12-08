@@ -4,7 +4,7 @@ import { Socket } from 'node:net'
 import { createEvent, type H3Event } from 'h3'
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { useState } from 'vue-smart-state'
+import { useState } from '@smart-state/vue'
 import { resetNuxtApp } from './nuxt-app'
 import { useSmartState } from '../src/runtime/useSmartState'
 

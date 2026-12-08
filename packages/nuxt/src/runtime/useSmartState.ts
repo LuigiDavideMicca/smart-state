@@ -18,10 +18,11 @@ import {
   type UseStateControls,
   type UseStateOptions,
   type UseStateReturn
-} from 'vue-smart-state'
+} from '@smart-state/vue'
+import { encodeEnvelope } from '@smart-state/core'
 import { configOf, isServer, isServerReadable, type SmartStateDefaults } from './shared'
 
-export { cookieStorage } from 'vue-smart-state'
+export { cookieStorage } from '@smart-state/vue'
 export type {
   CookieStorageOptions,
   Serializer,
@@ -32,7 +33,7 @@ export type {
   UseStateControls,
   UseStateOptions,
   UseStateReturn
-} from 'vue-smart-state'
+} from '@smart-state/vue'
 
 export type { SmartStateConfig, SmartStateDefaults } from './shared'
 
@@ -93,17 +94,11 @@ const resolveStorage = <T>(options: UseStateOptions<T>): StorageLike | undefined
   }
 }
 
-/** The string vue-smart-state persists for a value: plain, or an envelope with a ttl/version. */
+/** The string @smart-state/vue persists for a value: plain, or an envelope with a ttl/version. */
 const encodeFor = <T>(value: T, options: UseStateOptions<T>): string => {
   const written = options.serializer ? options.serializer.write(value) : JSON.stringify(value)
   const { ttl, version } = options
-  if (ttl === undefined && version === undefined) return written
-  return JSON.stringify({
-    __vss: 1,
-    value: written,
-    ...(ttl !== undefined && { expires: Date.now() + ttl }),
-    ...(version !== undefined && { v: version })
-  })
+  return encodeEnvelope(written, ttl === undefined ? undefined : Date.now() + ttl, version)
 }
 
 /**
@@ -119,12 +114,12 @@ const validatePayload = <T>(value: T, options: UseStateOptions<T>): T | undefine
       const result = schema['~standard'].validate(value)
       if (result instanceof Promise) {
         console.error(
-          `[nuxt-smart-state] async schema validation is not supported for key "${storageKey}" — keeping the initial value`
+          `[smart-state] async schema validation is not supported for key "${storageKey}" — keeping the initial value`
         )
         return undefined
       }
       if (result.issues) {
-        // reported like vue-smart-state reports a stored value its schema rejects
+        // reported like @smart-state/vue reports a stored value its schema rejects
         const issues = result.issues.map((issue) => issue.message).join('; ')
         throw new Error(`schema validation failed for key "${storageKey}": ${issues}`)
       }
@@ -133,7 +128,7 @@ const validatePayload = <T>(value: T, options: UseStateOptions<T>): T | undefine
     return parse ? parse(value) : value
   } catch (error) {
     if (onError) onError(error, 'read')
-    else console.warn(`[nuxt-smart-state] read failed for key "${storageKey}"`, error)
+    else console.warn(`[smart-state] read failed for key "${storageKey}"`, error)
     return undefined
   }
 }
@@ -173,9 +168,9 @@ function useServerState<T>(
 
   const writeFailed = (error: unknown) => {
     if (options.onError) options.onError(error, 'write')
-    else console.warn(`[nuxt-smart-state] write failed for key "${storageKey}"`, error)
+    else console.warn(`[smart-state] write failed for key "${storageKey}"`, error)
   }
-  // like vue-smart-state on the client, a write that changes nothing is
+  // like @smart-state/vue on the client, a write that changes nothing is
   // skipped (no Set-Cookie); with a ttl it still goes out, to renew it
   const remove = () => {
     if (!storage) return
@@ -231,7 +226,7 @@ const afterHydration = (nuxtApp: NuxtApp, callback: () => void) => {
 }
 
 /**
- * Client: vue-smart-state owns the state, with the real initial value (reset,
+ * Client: @smart-state/vue owns the state, with the real initial value (reset,
  * clear, expiry and removals elsewhere go back to it). The payload seeds it
  * when storage holds nothing usable. While the page hydrates, a storage the
  * server could not read is applied only after mount, so the first client
@@ -248,7 +243,7 @@ function useClientState<T>(
   const prerendered = Boolean((nuxtApp.payload as { prerenderedAt?: unknown } | undefined)?.prerenderedAt)
   // hydrate: 'mounted' asked for explicitly takes the same path: seeding the
   // payload value into the state during setup would only be overwritten at
-  // mount, with vue-smart-state warning about a set during setup
+  // mount, with @smart-state/vue warning about a set during setup
   const defer =
     storage !== undefined &&
     ((nuxtApp.isHydrating === true &&

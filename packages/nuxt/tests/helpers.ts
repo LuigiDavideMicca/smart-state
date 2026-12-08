@@ -1,4 +1,4 @@
-import type { StandardSchemaV1, StorageLike } from 'vue-smart-state'
+import type { StandardSchemaV1, StorageLike } from '@smart-state/vue'
 
 export const stringSchema: StandardSchemaV1<unknown, string> = {
   '~standard': {

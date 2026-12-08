@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
-import { cookieStorage, useState } from 'vue-smart-state'
+import { cookieStorage, useState } from '@smart-state/vue'
 
 import { useCookieStorage } from '../src/runtime/useCookieStorage'
 

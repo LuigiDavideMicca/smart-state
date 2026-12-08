@@ -1,5 +1,5 @@
 import { tryUseNuxtApp, useRequestEvent } from '#app'
-import { cookieStorage, type CookieStorageOptions, type StorageLike } from 'vue-smart-state'
+import { cookieStorage, type CookieStorageOptions, type StorageLike } from '@smart-state/vue'
 import { configOf, isServer, markServerReadable } from './shared'
 
 /** The request cookies by encoded name, values decoded; the first of a repeated name wins, as browsers send the most specific path first. */
@@ -124,7 +124,7 @@ const requestCookies = (event: RequestEvent): Map<string, string | null> => {
 /**
  * A `StorageLike` over cookies, readable by the server: on the server it reads
  * the request cookies and answers writes with `Set-Cookie`; on the client it is
- * vue-smart-state's `cookieStorage` (`document.cookie`). Same name and value
+ * @smart-state/vue's `cookieStorage` (`document.cookie`). Same name and value
  * encoding on both sides, so either can read what the other wrote.
  * Call it during setup (or anywhere with the Nuxt context) on the server.
  * Options not given come from the module's `cookie` options in nuxt.config.

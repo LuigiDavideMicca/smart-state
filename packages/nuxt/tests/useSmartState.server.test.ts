@@ -2,14 +2,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { useState } from 'vue-smart-state'
+import { useState } from '@smart-state/vue'
 import { payload, resetNuxtApp } from './nuxt-app'
 import { memoryStorage, stringSchema } from './helpers'
 
 import { useSmartState } from '../src/runtime/useSmartState'
 
-vi.mock('vue-smart-state', async (importOriginal) => {
-  const original = await importOriginal<typeof import('vue-smart-state')>()
+vi.mock('@smart-state/vue', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@smart-state/vue')>()
   return { ...original, useState: vi.fn(original.useState) }
 })
 

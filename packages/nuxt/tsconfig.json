@@ -1,4 +1,7 @@
 {
+  // TypeScript 6 here, not 7: @nuxt/module-builder drives the TS compiler API,
+  // which TypeScript 7 (native) does not ship. Kept out of the shared base on
+  // purpose: this package pins its own typescript in devDependencies.
   "compilerOptions": {
     "target": "ES2020",
     "lib": ["ES2020", "DOM"],
@@ -8,8 +11,11 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "types": ["node"],
     "paths": {
-      "#app": ["./node_modules/nuxt/dist/app"]
+      "#app": ["./node_modules/nuxt/dist/app"],
+      "@smart-state/core": ["../core/src/index.ts"],
+      "@smart-state/vue": ["../vue/src/index.ts"]
     }
   },
   "include": ["src", "tests", "vitest.config.ts"]

@@ -1,4 +1,4 @@
-import type { CookieStorageOptions, StorageLike, UseStateOptions } from 'vue-smart-state'
+import type { CookieStorageOptions, StorageLike, UseStateOptions } from '@smart-state/vue'
 
 export const isServer = import.meta.server ?? typeof window === 'undefined'
 

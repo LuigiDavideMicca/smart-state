@@ -1,11 +1,12 @@
 import { addImports, createResolver, defineNuxtModule } from '@nuxt/kit'
+import type { NuxtModule } from '@nuxt/schema'
 import type { SmartStateConfig } from './runtime/shared'
 
 export type ModuleOptions = SmartStateConfig
 
-export default defineNuxtModule<ModuleOptions>({
+const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
   meta: {
-    name: 'nuxt-smart-state',
+    name: '@smart-state/nuxt',
     configKey: 'smartState',
     compatibility: {
       nuxt: '>=3.15.0'
@@ -41,3 +42,5 @@ export default defineNuxtModule<ModuleOptions>({
     ])
   }
 })
+
+export default module

@@ -1,26 +1,26 @@
 {
-  "name": "nuxt-smart-state",
-  "version": "0.4.0",
-  "description": "Nuxt 3/4 module for vue-smart-state: auto-imported, SSR-safe useSmartState composable with persistence, cookie storage without hydration flash, schema validation, versioned migrations, cross-tab sync, TTL and debounced writes, plus app-wide defaults in nuxt.config. Nitro 2 and 3.",
+  "name": "@smart-state/nuxt",
+  "version": "0.5.0",
+  "description": "Nuxt 3/4 module for @smart-state/vue: auto-imported, SSR-safe useSmartState composable with persistence, cookie storage without hydration flash, schema validation, versioned migrations, cross-tab sync, TTL and debounced writes, plus app-wide defaults in nuxt.config. Nitro 2 and 3. Part of the smart-state family.",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/types.d.mts",
       "import": "./dist/module.mjs"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "main": "./dist/module.mjs",
   "types": "./dist/types.d.mts",
   "files": [
     "dist"
   ],
+  "sideEffects": false,
   "scripts": {
     "build": "nuxt-module-build build",
     "dev:prepare": "nuxt-module-build build --stub",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run build"
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [
     "nuxt",
@@ -52,28 +52,31 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LuigiDavideMicca/nuxt-smart-state.git"
+    "url": "git+https://github.com/LuigiDavideMicca/smart-state.git",
+    "directory": "packages/nuxt"
   },
-  "homepage": "https://nuxt-smart-state.luigimicca.com",
+  "homepage": "https://smart-state.luigimicca.com/nuxt",
   "bugs": {
-    "url": "https://github.com/LuigiDavideMicca/nuxt-smart-state/issues"
+    "url": "https://github.com/LuigiDavideMicca/smart-state/issues"
   },
+  "funding": "https://github.com/sponsors/LuigiDavideMicca",
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^3.15.0 || ^4.0.0",
+    "@smart-state/core": "workspace:^",
+    "@smart-state/vue": "workspace:^"
   },
   "peerDependencies": {
     "nuxt": "^3.15.0 || ^4.0.0"
   },
-  "dependencies": {
-    "@nuxt/kit": "^3.15.0 || ^4.0.0",
-    "vue-smart-state": "^0.4.0"
-  },
   "devDependencies": {
     "@nuxt/module-builder": "^1.0.4",
+    "@nuxt/schema": "^4.7.1",
     "h3": "^1.15.11",
-    "happy-dom": "^21.0.4",
     "nuxt": "^4.7.1",
     "typescript": "^6",
-    "vitest": "^5.1.2"
+    "vue": "^3.5.47"
   }
 }
