@@ -1,0 +1,63 @@
+{
+  "name": "@smart-state/core",
+  "version": "0.5.0",
+  "description": "The framework-free heart of the smart-state family: persistent, cross-tab, keyed state with TTL, versioned migrations, Standard Schema validation, cookie storage readable on the server and debounced writes. Zero dependencies.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsdown",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "state",
+    "state-management",
+    "persistent",
+    "persisted-state",
+    "localStorage",
+    "sessionStorage",
+    "cookie",
+    "cross-tab",
+    "broadcast-channel",
+    "ttl",
+    "migration",
+    "standard-schema",
+    "framework-agnostic",
+    "vanilla",
+    "typescript"
+  ],
+  "author": "Luigi Davide Micca <luigimicca94@gmail.com> (https://luigimicca.com)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LuigiDavideMicca/smart-state.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://smart-state.luigimicca.com",
+  "bugs": {
+    "url": "https://github.com/LuigiDavideMicca/smart-state/issues"
+  },
+  "funding": "https://github.com/sponsors/LuigiDavideMicca",
+  "engines": {
+    "node": ">=18"
+  }
+}

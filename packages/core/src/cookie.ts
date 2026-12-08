@@ -1,0 +1,91 @@
+import { decodeStored, type DecodeOptions, type StorageLike } from './envelope'
+
+export interface CookieStorageOptions {
+  /** Days until the cookie expires. Default: 365. */
+  days?: number
+  /** Cookie path. Default: `/`. */
+  path?: string
+  /** Cookie domain, e.g. `.example.com` to share it with subdomains. Default: the current host. */
+  domain?: string
+  /** SameSite attribute. Default: `lax`. */
+  sameSite?: 'lax' | 'strict' | 'none'
+  /** Secure attribute. Default: false, and always on with `sameSite: 'none'`. */
+  secure?: boolean
+}
+
+/** What browsers keep at most for a cookie's name and value together. */
+export const COOKIE_LIMIT = 4096
+
+/** The value of one cookie in a `Cookie` header or `document.cookie`, URI-decoded. */
+export const cookieValue = (cookies: string, key: string): string | null => {
+  const prefix = `${encodeURIComponent(key)}=`
+  for (const part of cookies.split(';')) {
+    const cookie = part.trim()
+    if (!cookie.startsWith(prefix)) continue
+    try {
+      return decodeURIComponent(cookie.slice(prefix.length))
+    } catch {
+      // a cookie someone else wrote with a bare % is not ours to read
+      return null
+    }
+  }
+  return null
+}
+
+// One storage per set of options: same-tab instances of a key find each other
+// through their storage object, and two `cookieStorage()` calls (say, in a
+// composable used by two components) must give the same one.
+const storages = new Map<string, StorageLike>()
+
+/**
+ * A `StorageLike` over `document.cookie`, so the server can read the value too
+ * (see `readSmartCookie`). SSR-safe: without a `document`, reads return null
+ * and writes no-op. A value over the 4 KB cookie limit throws, so `onError`
+ * reports it instead of the browser dropping it without a word.
+ */
+export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
+  const { days = 365, path = '/', domain, sameSite = 'lax', secure = false } = options
+  const id = JSON.stringify([days, path, domain, sameSite, secure])
+  const existing = storages.get(id)
+  if (existing) return existing
+
+  const write = (key: string, value: string, expires: Date): void => {
+    if (typeof document === 'undefined') return
+    const pair = `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+    if (pair.length > COOKIE_LIMIT) {
+      throw new Error(`cookie "${key}" is ${pair.length} bytes, over the ${COOKIE_LIMIT}-byte limit`)
+    }
+    document.cookie =
+      `${pair}; expires=${expires.toUTCString()}; path=${path}` +
+      `${domain ? `; domain=${domain}` : ''}; samesite=${sameSite}` +
+      `${secure || sameSite === 'none' ? '; secure' : ''}`
+  }
+
+  const storage: StorageLike = {
+    getItem: (key) => (typeof document === 'undefined' ? null : cookieValue(document.cookie, key)),
+    setItem: (key, value) => write(key, value, new Date(Date.now() + days * 86_400_000)),
+    removeItem: (key) => write(key, '', new Date(0))
+  }
+  storages.set(id, storage)
+  return storage
+}
+
+/**
+ * Read a value written by `cookieStorage`, on the server, from a raw `Cookie`
+ * request header. Understands the ttl/version envelope and runs the same
+ * `serializer`/`version`/`migrate`/`schema`/`parse` pipeline as the stores.
+ * Returns undefined when the cookie is missing, expired or invalid.
+ */
+export function readCookie<T>(
+  cookieHeader: string | null | undefined,
+  storageKey: string,
+  options: DecodeOptions<T> = {}
+): T | undefined {
+  const raw = cookieHeader ? cookieValue(cookieHeader, storageKey) : null
+  if (raw === null) return undefined
+  try {
+    return decodeStored(raw, options, storageKey).value
+  } catch {
+    return undefined
+  }
+}

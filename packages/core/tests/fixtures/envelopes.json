@@ -1,0 +1,38 @@
+[
+  {
+    "name": "a plain JSON value, no ttl or version",
+    "options": {},
+    "value": { "n": 1, "tags": ["a", "b"] },
+    "raw": "{\"n\":1,\"tags\":[\"a\",\"b\"]}"
+  },
+  {
+    "name": "a unicode string",
+    "options": {},
+    "value": "café ☕ — 日本",
+    "raw": "\"café ☕ — 日本\""
+  },
+  {
+    "name": "a ttl envelope",
+    "options": { "ttl": 1000 },
+    "value": [1, 2],
+    "raw": "{\"__vss\":1,\"value\":\"[1,2]\",\"expires\":1000}"
+  },
+  {
+    "name": "a version envelope",
+    "options": { "version": 3 },
+    "value": "b",
+    "raw": "{\"__vss\":1,\"value\":\"\\\"b\\\"\",\"v\":3}"
+  },
+  {
+    "name": "a ttl + version envelope",
+    "options": { "ttl": 60000, "version": 2 },
+    "value": { "theme": "dark" },
+    "raw": "{\"__vss\":1,\"value\":\"{\\\"theme\\\":\\\"dark\\\"}\",\"expires\":60000,\"v\":2}"
+  },
+  {
+    "name": "null, which is a value and not a removal",
+    "options": { "version": 1 },
+    "value": null,
+    "raw": "{\"__vss\":1,\"value\":\"null\",\"v\":1}"
+  }
+]

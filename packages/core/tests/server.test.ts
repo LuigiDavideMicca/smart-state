@@ -1,0 +1,32 @@
+// On the server (no window): stores are plain in-memory values, never shared.
+import { describe, expect, it } from 'bun:test'
+import { cookieStorage, createSmartState, getSmartState, setSmartState, subscribeSmartState } from '../src/index'
+
+describe('core on the server', () => {
+  it('has no window here', () => {
+    expect(typeof window).toBe('undefined')
+  })
+
+  it('createSmartState starts from the initial value and shares nothing between requests', () => {
+    const options = { persist: true, storageKey: 'server', ttl: 1000, syncTabs: 'broadcast' } as const
+    const first = createSmartState(() => ({ n: 1 }), options)
+    first.set({ n: 2 })
+    expect(first.get()).toEqual({ n: 2 })
+    expect(createSmartState(() => ({ n: 1 }), options).get()).toEqual({ n: 1 })
+  })
+
+  it('by-key functions are no-ops', () => {
+    setSmartState('server', 5)
+    expect(getSmartState('server')).toBeUndefined()
+    const stop = subscribeSmartState('server', () => {})
+    stop()
+  })
+
+  it('cookieStorage reads null and writes nothing', () => {
+    const storage = cookieStorage({ days: 1 })
+    expect(storage.getItem('a')).toBeNull()
+    storage.setItem('a', '1')
+    storage.removeItem('a')
+    expect(cookieStorage({ days: 1 })).toBe(storage)
+  })
+})
