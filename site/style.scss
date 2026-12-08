@@ -1895,7 +1895,12 @@ pre.code {
   }
 }
 
+// on a touch screen the button is always shown, so the code starts below it
+// rather than under it
 @media (hover: none) {
+  pre.code {
+    padding-top: 3.25rem;
+  }
   pre.code .copy {
     opacity: 1;
   }
@@ -2752,5 +2757,8 @@ pre.code {
   pre.code {
     font-size: 0.8rem;
     padding: 16px;
+    @media (hover: none) {
+      padding-top: 3.25rem;
+    }
   }
 }
