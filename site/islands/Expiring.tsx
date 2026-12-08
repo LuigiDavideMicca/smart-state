@@ -71,10 +71,10 @@ export default function Expiring() {
         <div className="ttl-side">
           <p className="ttl-say">
             {code !== null
-              ? "A one-time code, stored with a 15-second ttl. Every write renews it; when the time is up the state goes back to null, here and in every other tab, without a reload."
+              ? "A one-time code, stored with a 15-second ttl. Every write renews it; when the time is up, the state goes back to null, here and in every other tab, without a reload."
               : expired
                 ? "Expired: the state fell back to its initial value on time. The stale entry is deleted from storage the next time it is read."
-                : "Generate a code and watch it expire. Open a second tab: it counts down too, and lets go at the same moment."}
+                : "Generate a code and watch it expire. Open a second tab: it counts down too, and clears at the same moment."}
           </p>
           <div className="demo-actions">
             <button type="button" className="btn small primary" onClick={() => setCode(String(Math.floor(100000 + Math.random() * 900000)))}>

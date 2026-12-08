@@ -1,4 +1,4 @@
-`smart-state` is safe in server rendering by design, App Router and Pages Router alike, with no `typeof window` guards in your code. And with its cookie adapter, the server can read the stored value and render it in the first byte: nothing to flash, nothing to mismatch.
+`smart-state` is safe for server rendering by design, App Router and Pages Router alike, with no `typeof window` guards in your code. And with its cookie adapter, the server can read the stored value and render it from the first byte: nothing to flash, nothing to mismatch.
 
 ## What happens on the server
 
@@ -12,7 +12,7 @@ The one gap is the first paint of a server-rendered page: the server cannot read
 
 ## The no-flash cookie recipe
 
-`cookieStorage()` is a storage backend over `document.cookie`, which means the server receives the value with every request. Read it there with `readSmartCookie` and pass it to the hook as the initial value: server and client render the same thing. Next.js App Router shown:
+`cookieStorage()` is a storage backend over `document.cookie`, which means the server receives the value with every request. Read it there with `readSmartCookie` and pass it to the hook as the initial value: server and client render the same thing. Shown here with the Next.js App Router:
 
 ```tsx
 // theme.tsx
@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 }
 ```
 
-The server renders the right class and the right toggle in the first byte, and hydration starts from the same value. Without the server-provided initial value the page is still correct, but hydration renders `'light'` first and switches to the stored theme right after, so anything that syncs the theme from an effect would flicker.
+The server renders the right class and the right toggle from the first byte, and hydration starts from the same value. Without the server-provided initial value the page is still correct, but hydration renders `'light'` first and switches to the stored theme right after, so anything that syncs the theme from an effect would flicker.
 
 Only the *first* component to use a key sets its initial value, so pass the server value to the component that renders first, or to all of them.
 

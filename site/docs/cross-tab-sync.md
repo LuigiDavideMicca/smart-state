@@ -11,7 +11,7 @@ useSmartState(0, { persist: true, storageKey: 'count', syncTabs: true })
 | `true` or `'storage'` | The browser's `storage` event | `localStorage` only. Zero setup. |
 | `'broadcast'` | A `BroadcastChannel` named after the key | `localStorage`, `sessionStorage` and custom storage. |
 
-The `storage` event is fired by the browser in the *other* tabs when one writes `localStorage`, so it needs nothing from you, and it does not exist for `sessionStorage` or a custom backend. `'broadcast'` sends every write over a channel instead:
+The `storage` event is fired by the browser in the *other* tabs when one writes `localStorage`, so it needs nothing from you, but it isn't available for `sessionStorage` or a custom backend. `'broadcast'` sends every write over a channel instead:
 
 ```tsx
 useSmartState('', {
@@ -34,7 +34,7 @@ The channel is `vss:<key>` for `localStorage` and custom storage, and `vss:sessi
 
 ## Coming and going
 
-The channel opens when the first component using the key mounts, and closes cleanly when the last subscriber unmounts. Storage is read again when the first one mounts again, so messages missed in between are not lost.
+The channel opens when the first component using the key mounts, and closes cleanly when the last subscriber unmounts. When a component mounts again, storage is read afresh, so messages missed in between are not lost.
 
 A pending [debounced write](/docs/debounce-and-flush) never lands on top of a newer value: when another tab clears or replaces the entry, the write waiting in this tab is dropped.
 

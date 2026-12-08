@@ -27,7 +27,7 @@ export default function Changelog({ releases }: Props) {
         <h1>
           What changed, <em>release by release</em>.
         </h1>
-        <p className="lede">Newest first, from the package's own CHANGELOG.md. smart-state follows semantic versioning; before 1.0, a minor release can break.</p>
+        <p className="lede">Newest first, from the package's own CHANGELOG.md. smart-state follows semantic versioning; before 1.0, a minor release may include breaking changes.</p>
         <div className="page-tools">
           <a className="btn" href={RELEASES} rel="noopener">
             Releases on GitHub

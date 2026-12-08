@@ -2,7 +2,7 @@ Storage data is user-editable, and it survives your releases. Treat it as untrus
 
 ## Standard Schema
 
-Hand `schema` any [Standard Schema](https://standardschema.dev) validator — Zod 4, Valibot, ArkType, or your own — and anything invalid falls back to the initial value, and reaches `onError`:
+Hand `schema` any [Standard Schema](https://standardschema.dev) validator — Zod 4, Valibot, ArkType, or your own — and anything invalid falls back to the initial value and is reported to `onError`:
 
 ```tsx
 import { z } from 'zod'
@@ -39,7 +39,7 @@ When both are given, `schema` wins and `parse` is ignored.
 
 ## Versions and migrations
 
-`version` is the shape of the persisted value. Bump it when the shape changes, and `migrate` upgrades what earlier releases stored:
+`version` labels the shape of the persisted value. Bump it when the shape changes, and `migrate` upgrades what earlier releases stored:
 
 ```tsx
 const [user, setUser] = useSmartState(guest, {

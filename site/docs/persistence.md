@@ -43,7 +43,7 @@ function Header() {
 }
 ```
 
-Stores are shared per key *and* per backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores. All custom backends share one store per key: an inline `cookieStorage()` is a new object on every render, so the store cannot key on the instance. `getSmartState`, `useSmartSelector` and the other keyed functions address the first store created for a key, among those in use.
+Stores are shared per key *and* per backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores. All custom backends share one store per key: an inline `cookieStorage()` is a new object on every render, so the store cannot key on the instance. `getSmartState`, `useSmartSelector` and the other keyed functions address the first store created for a key among those still in use.
 
 Components sharing a store should pass the same options and initial value:
 
@@ -72,7 +72,7 @@ useSmartState(new Set<string>(), {
 
 ## When something fails
 
-Storage can be full, unreachable or hold garbage. A read, write or sync that fails does not throw into your render: it reaches `onError(error, context)`, with `context` one of `'read'`, `'write'` or `'sync'`. A value that cannot be read falls back to the initial value; a storage that cannot be reached at all leaves the state working in memory. Without `onError` the failure is logged with `console.warn`.
+Storage can be full or unreachable, or it can hold garbage. A read, write or sync that fails does not throw into your render: it reaches `onError(error, context)`, with `context` one of `'read'`, `'write'` or `'sync'`. A value that cannot be read falls back to the initial value; if storage cannot be reached at all, the state keeps working in memory. Without `onError` the failure is logged with `console.warn`.
 
 ```tsx
 useSmartState([], {

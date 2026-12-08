@@ -35,8 +35,8 @@ export default function DocsIndex({ version, groups }: Props) {
           One hook, <em>every page of it</em>.
         </h1>
         <p className="lede">
-          Start with the first two pages; the rest is one option each, read when you need it. Every behaviour here is the published package's, checked against its
-          source.
+          Start with the first two pages; each of the rest covers one option, so read it when you need it. Every behaviour described here is the published
+          package's, checked against its source.
         </p>
       </header>
       {groups.map((g) => (

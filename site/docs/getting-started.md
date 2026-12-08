@@ -20,11 +20,11 @@ function Counter() {
 }
 ```
 
-Without options it is `useState`: the same initial value, the same updater functions, a lazy initializer included (`useSmartState(() => expensive())`). The state is local to the component.
+Without options it behaves exactly like `useState`: same initial value, same updater functions, lazy initializer included (`useSmartState(() => expensive())`). The state is local to the component.
 
 ## What it returns
 
-A tuple of three:
+A three-element tuple:
 
 ```tsx
 const [value, setValue, { reset, clear, flush }] = useSmartState(initial, options)
@@ -59,5 +59,5 @@ That one call restores the value on load, writes it on change, keeps other tabs 
 - [Persistence and storage](/docs/persistence): keys, `localStorage` and `sessionStorage`, custom backends, serializers.
 - [TTL](/docs/ttl): values that expire on their own.
 - [Validation and migrations](/docs/validation-and-migrations): treat storage as untrusted input.
-- [Cookies, SSR and Next.js](/docs/cookies-and-ssr): render the stored value in the first byte.
+- [Cookies, SSR and Next.js](/docs/cookies-and-ssr): render the stored value from the first byte.
 - [API reference](/docs/api): every export and every option.

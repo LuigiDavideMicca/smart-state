@@ -15,7 +15,7 @@ The clock starts at the last *write*: every update renews it, reading doesn't. I
 
 ## What expiry does
 
-- **In memory, on time.** When the time elapses the state falls back to the initial value in every open tab, and the components using it re-render. There is no need to reload for an expired value to disappear.
+- **In memory, on time.** When the time runs out, the state falls back to the initial value in every open tab, and the components using it re-render. There is no need to reload for an expired value to disappear.
 - **In storage, on the next read.** An expired entry is deleted from storage the next time it is read, and that read gets the initial value.
 
 A `ttl` longer than the 24.8 days `setTimeout` can wait in one go is handled too: an open tab still resets on time.

@@ -18,7 +18,7 @@ useSmartSelector<T, S>(
 ): S
 ```
 
-Pass `isEqual` when the selector builds a new object or array on every call, so an equal result is not a change:
+Pass `isEqual` when the selector builds a new object or array on every call, so that an equal result does not count as a change:
 
 ```tsx
 const ids = useSmartSelector<Cart, string[]>(

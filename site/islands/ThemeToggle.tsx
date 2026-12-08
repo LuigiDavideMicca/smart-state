@@ -27,7 +27,7 @@ export default function ThemeToggle() {
     <button
       type="button"
       className="theme"
-      aria-label="Dark theme"
+      aria-label="Toggle dark theme"
       data-theme-toggle=""
       onClick={() => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark")}
     >

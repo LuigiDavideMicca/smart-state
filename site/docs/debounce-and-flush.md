@@ -21,7 +21,7 @@ A pending write is flushed, so the last value reaches storage:
 
 ## `flush()`
 
-The third element of the tuple has `flush()`, which writes a pending value right now and does nothing when there is none. Call it before anything that reads storage, such as a navigation or a submit:
+The third element of the tuple includes `flush()`, which writes a pending value right now and does nothing when there is none. Call it before anything that reads storage, such as a navigation or a submit:
 
 ```tsx
 const [draft, setDraft, { flush }] = useSmartState('', {
@@ -38,7 +38,7 @@ const send = () => {
 
 ## With other tabs
 
-The write is what other tabs hear, over the `storage` event or a broadcast channel, so they receive the value once the typing pauses. And a pending write never overwrites a newer value: when another tab clears or replaces the entry meanwhile, the write waiting here is dropped.
+The write is what other tabs hear, over the `storage` event or a broadcast channel, so they receive the value once the typing pauses. And a pending write never overwrites a newer value: when another tab clears or replaces the entry in the meantime, the write waiting here is dropped.
 
 ## Outside React
 

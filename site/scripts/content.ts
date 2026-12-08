@@ -23,7 +23,7 @@ export const DOCS: Array<{ slug: string; title: string; description: string; gro
   { slug: "persistence", group: "Start", title: "Persistence and storage", description: "Storage keys, localStorage and sessionStorage, custom backends, serializers and state shared by key." },
   { slug: "ttl", group: "Features", title: "TTL and expiry", description: "Values that expire on their own, in every open tab and in storage, counted from the last write." },
   { slug: "validation-and-migrations", group: "Features", title: "Validation and migrations", description: "Standard Schema validation, versioned migrations and defaults for new fields: storage is untrusted input." },
-  { slug: "cookies-and-ssr", group: "Features", title: "Cookies, SSR and Next.js", description: "Server rendering without mismatches, and the cookie recipe that renders the stored value in the first byte." },
+  { slug: "cookies-and-ssr", group: "Features", title: "Cookies, SSR and Next.js", description: "Server rendering without mismatches, and the cookie recipe that renders the stored value from the first byte." },
   { slug: "cross-tab-sync", group: "Features", title: "Cross-tab sync", description: "Keep a state the same in every tab, over the storage event or a BroadcastChannel." },
   { slug: "debounce-and-flush", group: "Features", title: "Debounce and flush", description: "Write storage once the typing pauses, and never lose the last keystroke." },
   { slug: "selectors", group: "Features", title: "Selectors", description: "Subscribe to a slice of a keyed state and re-render only when it changes." },

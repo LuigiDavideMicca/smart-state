@@ -43,7 +43,7 @@ A slice of a keyed state; re-renders only when the slice changes. [Selectors](/d
 function getSmartState<T>(storageKey: string): T | undefined
 ```
 
-The current value of a key a `useSmartState` has used; `undefined` before that, and always on the server. [Outside React](/docs/outside-react).
+The current value of a key that a `useSmartState` call has used; `undefined` before that, and always on the server. [Outside React](/docs/outside-react).
 
 ### setSmartState
 
@@ -67,7 +67,7 @@ function resetSmartState(storageKey: string): void
 function clearSmartState(storageKey: string): void
 ```
 
-`clear()` from outside React: the entry is removed, the state is back to the initial value.
+`clear()` from outside React: the entry is removed and the state goes back to the initial value.
 
 ### subscribeSmartState
 

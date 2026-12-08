@@ -22,12 +22,12 @@ const FEATURES: Array<{ tag: string; title: string; say: string; href: string }>
   { tag: "persist", title: "Persistence", say: "localStorage, sessionStorage, a cookie or any sync backend. Restored on load, written on change.", href: "/docs/persistence" },
   { tag: "storageKey", title: "Shared by key", say: "Every component using a key sees the same value at once. No provider, no store to create.", href: "/docs/persistence#shared-by-key" },
   { tag: "syncTabs", title: "Cross-tab sync", say: "Over the storage event or a BroadcastChannel, sessionStorage included.", href: "/docs/cross-tab-sync" },
-  { tag: "ttl", title: "TTL", say: "A sliding expiry on writes. Open tabs reset on time, stale entries are deleted.", href: "/docs/ttl" },
-  { tag: "version · migrate", title: "Versioned migrations", say: "Upgrade the shapes older releases stored, written back once. Values from a newer release are left alone.", href: "/docs/validation-and-migrations#versions-and-migrations" },
+  { tag: "ttl", title: "TTL", say: "A sliding expiry on writes. Open tabs reset on time; stale entries are deleted.", href: "/docs/ttl" },
+  { tag: "version · migrate", title: "Versioned migrations", say: "Upgrade shapes stored by older releases, and write them back once. Values from a newer release are left alone.", href: "/docs/validation-and-migrations#versions-and-migrations" },
   { tag: "schema", title: "Standard Schema", say: "Zod 4, Valibot, ArkType or a parse function. Invalid data falls back to the initial value.", href: "/docs/validation-and-migrations" },
   { tag: "writeDebounce", title: "Debounced writes", say: "One write when the typing pauses, flushed on page hide, on unmount and with flush().", href: "/docs/debounce-and-flush" },
-  { tag: "cookieStorage", title: "No-flash SSR", say: "A cookie the server reads with readSmartCookie: the stored value in the first byte.", href: "/docs/cookies-and-ssr" },
-  { tag: "'use client'", title: "Next.js safe", say: "No state shared between requests, no hydration mismatch, no typeof window in your code.", href: "/docs/cookies-and-ssr#what-happens-on-the-server" },
+  { tag: "cookieStorage", title: "No-flash SSR", say: "A cookie the server reads with readSmartCookie: the stored value from the first byte.", href: "/docs/cookies-and-ssr" },
+  { tag: "'use client'", title: "Next.js-safe", say: "No state shared between requests, no hydration mismatch, no typeof window in your code.", href: "/docs/cookies-and-ssr#what-happens-on-the-server" },
   { tag: "useSmartSelector", title: "Selectors", say: "Re-render only when the slice you read changes.", href: "/docs/selectors" },
   { tag: "getSmartState", title: "Outside React", say: "Get, set, reset, clear and subscribe from an API client, a router guard, anywhere.", href: "/docs/outside-react" },
   { tag: "SmartStateRegistry", title: "Typed keys", say: "Declare your keys once, and keyed reads, selectors and updaters are typed.", href: "/docs/typescript#typed-keys" },
@@ -80,7 +80,7 @@ const DEMOS: Array<{ id: string; island: string; n: string; title: string; say: 
     title: "Type freely. Write once.",
     say: "Every keystroke updates the state at once; storage is written when the typing pauses. Count the changes against the writes, then reload: nothing is lost.",
     snippet: "draft",
-    note: "To count the writes, the demo passes a storage that wraps localStorage and counts each setItem. The hook is the one in the sample.",
+    note: "To count the writes, the demo passes a storage backend that wraps localStorage and counts each setItem. Otherwise, the hook is the one in the sample.",
   },
   {
     id: "demo-migrate",
@@ -303,7 +303,7 @@ export default function Home({ version, snippets }: Props) {
             <p>
               zustand's persist middleware is excellent: it has custom and async storage, <code>partialize</code>, and versioned <code>migrate</code>.{" "}
               <strong>If you need async adapters or partial persistence of a large store, use it.</strong> smart-state trades those for a drop-in{" "}
-              <code>useState</code> API with TTL, schema validation, debounce and a cookie recipe included in one call.
+              <code>useState</code> API with TTL, schema validation, debounced writes and a cookie recipe built in.
             </p>
             <p>
               Built on <code>useSyncExternalStore</code>: concurrent-mode correct, tearing-safe, and it re-renders only the components that use the key.

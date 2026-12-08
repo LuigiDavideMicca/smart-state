@@ -41,7 +41,7 @@ setSmartState('theme', (current) => (current === 'dark' ? 'light' : 'dark')) // 
 useSmartSelector('cart', (cart) => cart?.items.length ?? 0) // cart: Cart | undefined
 ```
 
-Keys that are not in the registry still work, with a generic, so the registry can grow one key at a time. That same fallback means a registered key written with a plain value of the wrong type is not rejected yet in 0.4.0: `setSmartState('theme', 'blue')` resolves to the generic overload and compiles. Reads, selectors and updater functions are checked against the registry.
+Keys that are not in the registry still work, with a generic, so the registry can grow one key at a time. That same fallback means a registered key written with a plain value of the wrong type is not yet rejected in 0.4.0: `setSmartState('theme', 'blue')` resolves to the generic overload and compiles. Reads, selectors and updater functions are checked against the registry.
 
 ## The exported types
 
