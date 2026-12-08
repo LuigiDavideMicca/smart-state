@@ -36,6 +36,9 @@ smart-state.luigimicca.com {
 			}
 		}
 	}
+	# the visit counter, Umami, at this site's own /_u/ (the snippet is
+	# defined in the machine's Caddyfile)
+	import umami_counter
 	reverse_proxy smart-state-site:3000 {
 		# written from the peer, never from what the client sent
 		header_up X-Real-IP {remote_host}
