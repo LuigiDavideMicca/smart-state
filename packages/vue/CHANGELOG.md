@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/vue@0.4.0...@smart-state/vue@0.5.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **vue:** the package is named @smart-state/vue; vue-smart-state 0.5.0 re-exports it.
+
+### Features
+
+* **vue:** @smart-state/vue, decoding, cookies and channels from @smart-state/core ([3dc171c](https://github.com/LuigiDavideMicca/smart-state/commit/3dc171c876eacf859bcc24cab96c6be81da5d90a))
+
 ## [0.4.0](https://github.com/LuigiDavideMicca/vue-smart-state/compare/v0.3.0...v0.4.0) (2026-12-07)
 
 
