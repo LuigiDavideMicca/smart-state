@@ -1,4 +1,4 @@
-import { Island } from "borgo-framework";
+import type { ReactNode } from "react";
 import { AUTHOR, AUTHOR_SITE, BLOG_POST, BORGO, ISSUES, NPM, NUXT_REPO, RELEASES, REPO, SOURCE_OF_SITE, VUE_REPO } from "@/lib/site";
 
 export function Mark({ size = 28 }: { size?: number }) {
@@ -18,7 +18,7 @@ export const GitHubMark = () => (
   </svg>
 );
 
-export function Nav({ version, here }: { version: string; here: string }) {
+export function Nav({ version, here, toggle }: { version: string; here: string; toggle: ReactNode }) {
   const at = (path: string) => (here === path || (path !== "/" && here.startsWith(path)) ? "page" : undefined);
   return (
     <header className="nav">
@@ -52,7 +52,7 @@ export function Nav({ version, here }: { version: string; here: string }) {
             <span className="only-menu">GitHub</span>
           </a>
         </nav>
-        <Island name="ThemeToggle" />
+        {toggle}
         <button type="button" className="burger" data-menu-toggle aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
           <span />
           <span />
