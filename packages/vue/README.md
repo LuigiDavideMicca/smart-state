@@ -1,28 +1,26 @@
-# vue-smart-state
+# @smart-state/vue
 
-A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3 — derived from React's `useState`, grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included, readable on the server), SSR safety, zero dependencies and ~3.8 kB min+gzip.
+A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3, derived from React's `useState` and grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included, readable on the server), a reactive storage key, SSR safety, zero third-party dependencies and ~3.7 kB min+gzip (engine included).
 
-[![npm](https://img.shields.io/npm/v/vue-smart-state)](https://www.npmjs.com/package/vue-smart-state)
-[![ci](https://github.com/LuigiDavideMicca/vue-smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/vue-smart-state/actions/workflows/ci.yml)
-[![bundle size](https://img.shields.io/bundlephobia/minzip/vue-smart-state)](https://bundlephobia.com/package/vue-smart-state)
-[![license](https://img.shields.io/npm/l/vue-smart-state)](./LICENSE)
+[![npm](https://img.shields.io/npm/v/@smart-state/vue)](https://www.npmjs.com/package/@smart-state/vue)
+[![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/@smart-state/vue)](./LICENSE)
 
-**Docs and live demos: [vue-smart-state.luigimicca.com](https://vue-smart-state.luigimicca.com)** — try persistence, tab sync, TTL, migrations and a reactive key in your browser.
+**Docs and live demos: [smart-state.luigimicca.com/vue](https://smart-state.luigimicca.com/vue)**: try persistence, tab sync, TTL, migrations and a reactive key in your browser.
 
-If you searched for *"React useState for Vue"*, *"Vue localStorage composable"*, *"Vue persistent state with expiry"* or *"sync Vue state across tabs"* — this is that package, in one dependency-free call.
+Part of the [smart-state family](https://github.com/LuigiDavideMicca/smart-state): one stored format for React, Vue, [Nuxt](../nuxt), Solid, Svelte and plain TypeScript. **Coming from `vue-smart-state`?** It is this package, renamed: see [Migrating](#migrating-from-vue-smart-state).
+
+If you searched for *"React useState for Vue"*, *"Vue localStorage composable"*, *"Vue persistent state with expiry"* or *"sync Vue state across tabs"*, this is that package, in one call.
 
 ## Why
 
-Vue gives you `ref`. Real apps also need the boring parts around it: persisting to storage, restoring on load, staying in sync across tabs, expiring stale values, migrating old shapes, validating what comes back, surviving SSR. `vue-smart-state` packs all of that behind one call, with full TypeScript inference.
+Vue gives you `ref`. Real apps also need the boring parts around it: persisting to storage, restoring on load, staying in sync across tabs, expiring stale values, migrating old shapes, validating what comes back, surviving SSR. `@smart-state/vue` packs all of that behind one call, with full TypeScript inference.
 
 ## Installation
 
 ```bash
-npm install vue-smart-state
-# or
-pnpm add vue-smart-state
-# or
-bun add vue-smart-state
+npm install @smart-state/vue
+# or: pnpm add / bun add / yarn add
 ```
 
 Requires Vue `>= 3.2`.
@@ -30,7 +28,7 @@ Requires Vue `>= 3.2`.
 ## Quick start
 
 ```ts
-import { useState } from 'vue-smart-state'
+import { useState } from '@smart-state/vue'
 
 const [counter, setCounter] = useState(0)
 
@@ -156,7 +154,7 @@ The merge is **shallow** and only happens when both the stored and the initial v
 Anything with `getItem`/`setItem`/`removeItem` (synchronous) works as a backend via the `storage` option — it takes precedence over `storageType`:
 
 ```ts
-import { useState, cookieStorage } from 'vue-smart-state'
+import { useState, cookieStorage } from '@smart-state/vue'
 
 const [theme, setTheme] = useState('light', {
   persist: true,
@@ -165,7 +163,7 @@ const [theme, setTheme] = useState('light', {
 })
 ```
 
-Options: `days` (365), `path` (`/`), `domain` (the current host), `sameSite` (`'lax'`) and `secure` (always on with `sameSite: 'none'`). Share a value with your subdomains by setting `domain`:
+Options: `days` (365), `path` (`/`), `domain` (the current host), `sameSite` (`'lax'`) and `secure` (always on with `sameSite: 'none'`). The same options return the same storage object, so instances find each other. Share a value with your subdomains by setting `domain`:
 
 ```ts
 const [consent, setConsent] = useState(false, {
@@ -179,11 +177,11 @@ const [consent, setConsent] = useState(false, {
 
 ### SSR without the flash (Nuxt recipe)
 
-Cookies travel with the request, so the server can render the *persisted* value instead of the initial one — no flash on hydration:
+In Nuxt, [`@smart-state/nuxt`](../nuxt) does all of this for you (`useCookieStorage`, the payload, hydration). By hand: cookies travel with the request, so the server can render the *persisted* value instead of the initial one, with no flash on hydration:
 
 ```ts
 // composables/useTheme.ts
-import { useState as useSmartState, cookieStorage } from 'vue-smart-state'
+import { useState as useSmartState, cookieStorage } from '@smart-state/vue'
 
 export const useTheme = () => {
   // Server & client both start from the cookie Nuxt already parsed for us.
@@ -199,7 +197,7 @@ export const useTheme = () => {
 Plain Vue SSR works the same way: read the cookie from the incoming request on the server with `readSmartCookie`, pass it as the initial value, and let `cookieStorage()` take over on the client:
 
 ```ts
-import { useState, cookieStorage, readSmartCookie } from 'vue-smart-state'
+import { useState, cookieStorage, readSmartCookie } from '@smart-state/vue'
 
 // server: cookieHeader is the request's `Cookie` header (req.headers.cookie);
 // client: pass document.cookie, or skip it and let storage hydrate
@@ -326,7 +324,7 @@ A pending write is flushed when the component unmounts and when the page is hidd
 
 ## How it compares
 
-| Capability                          | `vue-smart-state` | `@vueuse/core` `useStorage` | `pinia-plugin-persistedstate` |
+| Capability                          | `@smart-state/vue` | `@vueuse/core` `useStorage` | `pinia-plugin-persistedstate` |
 | ----------------------------------- | :---------------: | :-------------------------: | :---------------------------: |
 | Bundle size (min+gzip)              | ~3.8 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
 | React-style tuple + functional updater | ✅             | ❌ (single ref)             | ❌ (store plugin)             |
@@ -340,16 +338,18 @@ A pending write is flushed when the component unmounts and when the page is hidd
 | Cookie storage / SSR no-flash recipe | ✅ `cookieStorage()` | ❌ in core (Nuxt `useCookie` separately) | ✅ via its Nuxt module |
 | `mergeDefaults`                     | ✅                | ✅                          | ❌ (hydration hooks instead)  |
 
-`@vueuse/core` is a great toolbelt and `pinia-plugin-persistedstate` is the natural pick when your state already lives in Pinia stores. `vue-smart-state`'s edge is the combination: TTL, migrations, validation and debounced writes behind one React-style call, tiny and typed.
+`@vueuse/core` is a great toolbelt and `pinia-plugin-persistedstate` is the natural pick when your state already lives in Pinia stores. `@smart-state/vue`'s edge is the combination: TTL, migrations, validation and debounced writes behind one React-style call, tiny and typed.
 
 ## Cross-framework interop
 
-`vue-smart-state` shares its persisted format with its siblings [`smart-state`](https://github.com/LuigiDavideMicca/smart-state) (React) and [`nuxt-smart-state`](https://github.com/LuigiDavideMicca/nuxt-smart-state): plain JSON when no TTL/version is set, and the envelope `{ "__vss": 1, "value": "...", "expires": …, "v": … }` otherwise. That envelope is a hard invariant across the family — a React app and a Vue app on the same origin (say, during an incremental migration) can share persisted state, TTLs and versions out of the box, in both directions.
+Every package of the family shares one persisted format: plain JSON when no TTL/version is set, and the envelope `{ "__vss": 1, "value": "...", "expires": …, "v": … }` otherwise, locked by byte-level fixture tests shared by all of them. A React, Solid or Svelte widget and a Vue app on the same origin (say, during an incremental migration) share persisted state, TTLs and versions out of the box, in both directions, across tabs (`syncTabs`) and live in one page: a Vue `useState` and a [`@smart-state/core`](../core) store on the same key tell each other about every write.
+
+Differences from the React binding that are on purpose: the state is a Vue `Ref` you can also assign and mutate (`deepWatch` persists nested edits), the storage key can be reactive, `hydrate: 'mounted'` exists for SSR without a mismatch, each instance keeps its own initial value (React shares the first one), there is no lazy initializer, and the by-key functions (`getSmartState` & co.) belong to the core stores, so they are not exported here.
 
 ## As a plugin
 
 ```ts
-import { SmartStatePlugin } from 'vue-smart-state'
+import { SmartStatePlugin } from '@smart-state/vue'
 import { createApp } from 'vue'
 
 const app = createApp(App)
@@ -358,17 +358,26 @@ app.use(SmartStatePlugin)
 
 Components can then call `this.$useSmartState(...)` (Options API). With `<script setup>`, importing `useState` directly is the recommended path.
 
-## Development
+## Migrating from `vue-smart-state`
 
-Any package manager works:
+`vue-smart-state` is this package under its old name. Its last release, 0.5.0, re-exports `@smart-state/vue`, so nothing breaks; to move:
 
 ```bash
-bun install && bun run test        # or: npm / pnpm / yarn
-bun run typecheck
-bun run build                      # tsdown → dist (ESM + CJS + d.ts)
+npm uninstall vue-smart-state
+npm install @smart-state/vue
 ```
 
-Pull requests welcome — every PR runs typecheck, tests and build in CI.
+Then replace `from 'vue-smart-state'` with `from '@smart-state/vue'`. The API, the options and the stored data are the same. Log messages now start with `[smart-state]`. The full guide: [MIGRATING.md](../../MIGRATING.md).
+
+## Development
+
+In the [monorepo](https://github.com/LuigiDavideMicca/smart-state), with Bun ≥ 1.4.5:
+
+```bash
+bun install
+bun run --filter @smart-state/vue test
+bun run typecheck && bun run build
+```
 
 ## Background
 

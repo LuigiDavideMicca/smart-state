@@ -1,20 +1,21 @@
-# smart-state
+# @smart-state/react
 
-React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe** — with no provider, zero dependencies and **~3.5 kB** min+gzip.
+React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe**, with no provider, zero third-party dependencies and **~3.8 kB** min+gzip (engine included).
 
-[![npm](https://img.shields.io/npm/v/smart-state)](https://www.npmjs.com/package/smart-state)
+[![npm](https://img.shields.io/npm/v/@smart-state/react)](https://www.npmjs.com/package/@smart-state/react)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
-[![bundle size](https://img.shields.io/bundlephobia/minzip/smart-state)](https://bundlephobia.com/package/smart-state)
-[![license](https://img.shields.io/npm/l/smart-state)](./LICENSE)
+[![license](https://img.shields.io/npm/l/@smart-state/react)](./LICENSE)
 
-**Docs and live demos: [smart-state.luigimicca.com](https://smart-state.luigimicca.com)** — try persistence, tab sync, TTL and migrations in your browser.
+**Docs and live demos: [smart-state.luigimicca.com/react](https://smart-state.luigimicca.com/react)**: try persistence, tab sync, TTL and migrations in your browser.
 
-If you searched for *"React useState with localStorage"*, *"persist state Next.js"*, *"share state between components without context"* or *"sync React state across tabs"* — this is that package, in one call.
+Part of the [smart-state family](https://github.com/LuigiDavideMicca/smart-state): the same engine ([`@smart-state/core`](../core)) and the same stored format for React, [Vue](../vue), [Nuxt](../nuxt), [Solid](../solid), [Svelte](../svelte) and plain TypeScript. **Coming from `smart-state`?** It is this package, renamed: see [Migrating](#migrating-from-smart-state).
+
+If you searched for *"React useState with localStorage"*, *"persist state Next.js"*, *"share state between components without context"* or *"sync React state across tabs"*, this is that package, in one call.
 
 ## Installation
 
 ```bash
-npm install smart-state
+npm install @smart-state/react
 # or: pnpm add / bun add / yarn add
 ```
 
@@ -23,7 +24,7 @@ Requires React `>= 18`.
 ## Quick start
 
 ```tsx
-import { useSmartState } from 'smart-state'
+import { useSmartState } from '@smart-state/react'
 
 function Counter() {
   const [count, setCount] = useSmartState(0)
@@ -45,7 +46,7 @@ const [theme, setTheme] = useSmartState<'light' | 'dark'>('light', {
 
 One call gives you: restore on load, write on change, cross-tab sync, and — because keyed state lives in a shared store — **every component using `storageKey: 'theme'` sees the same value instantly, with no Context provider**.
 
-Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores (all custom backends share one store per key: an inline `cookieStorage()` is a new object on every render, so the store cannot key on the instance) (`getSmartState`, `useSmartSelector` & co. address the first one created for that key, among those in use). Components sharing a store should pass the same options and initial value: the first initial value wins while the key is in use (it is what `reset()`/`clear()` go back to), options from later components are merged in (so are options that change on a re-render, such as a new `onError` closure or a toggled `syncTabs`), and in development a `console.warn` flags the mismatch.
+Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores (all custom backends share one store per key, so an inline `storage` object created on every render is fine; `cookieStorage()` itself returns the same object for the same options) (`getSmartState`, `useSmartSelector` & co. address the first one created for that key, among those in use). Components sharing a store should pass the same options and initial value: the first initial value wins while the key is in use (it is what `reset()`/`clear()` go back to), options from later components are merged in (so are options that change on a re-render, such as a new `onError` closure or a toggled `syncTabs`), and in development a `console.warn` flags the mismatch.
 
 ```tsx
 // A session that expires on its own
@@ -115,12 +116,12 @@ useSmartState({ theme: 'light', density: 'normal' }, {
 
 ## Custom storage and the no-flash cookie recipe
 
-`storage` accepts anything with `getItem`/`setItem`/`removeItem` and takes precedence over `storageType`. Adapters are synchronous by design — async storage is out of scope. The built-in `cookieStorage()` writes to `document.cookie`, which means **the server can read the value too**. Read it with `readSmartCookie` from `smart-state/server` and hand it to the hook as the initial value: server and client then render the same thing, so there is nothing to flash and nothing to mismatch (Next.js App Router shown):
+`storage` accepts anything with `getItem`/`setItem`/`removeItem` and takes precedence over `storageType`. Adapters are synchronous by design — async storage is out of scope. The built-in `cookieStorage()` writes to `document.cookie`, which means **the server can read the value too**. Read it with `readSmartCookie` from `@smart-state/react/server` and hand it to the hook as the initial value: server and client then render the same thing, so there is nothing to flash and nothing to mismatch (Next.js App Router shown):
 
 ```tsx
 // theme.tsx
 'use client'
-import { useSmartState, cookieStorage } from 'smart-state'
+import { useSmartState, cookieStorage } from '@smart-state/react'
 
 export type Theme = 'light' | 'dark'
 
@@ -140,7 +141,7 @@ export function ThemeToggle({ initial }: { initial: Theme }) {
 ```tsx
 // app/layout.tsx — Server Component
 import { headers } from 'next/headers'
-import { readSmartCookie } from 'smart-state/server'
+import { readSmartCookie } from '@smart-state/react/server'
 import { ThemeToggle, type Theme } from './theme'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -160,13 +161,13 @@ The server renders the right class and the right toggle in the first byte, and h
 
 `readSmartCookie(cookieHeader, key, options?)` takes the raw `Cookie` request header (`headers().get('cookie')`, `request.headers.get('cookie')`, `req.headers.cookie`), URI-decodes the value, understands the TTL/version envelope and runs the same `serializer`/`version`/`migrate`/`schema`/`parse` options as the hook; it returns `undefined` when the cookie is missing, expired or invalid.
 
-In a Server Component, import it from **`smart-state/server`**. The main `smart-state` entry ships with a `'use client'` directive (it holds the hooks), so in the Next.js App Router everything a Server Component imports from it is a client reference: calling `readSmartCookie` from there throws *"Attempted to call readSmartCookie() from the server but readSmartCookie is on the client"*. `smart-state/server` has no directive and no React: it exports `readSmartCookie`, `cookieStorage` and the types (`DecodeOptions`, `Serializer`, `StandardSchemaV1`, `StorageLike`, `CookieStorageOptions`, `SmartStateRegistry`), and registry augmentation on `'smart-state'` types its keys too. Outside React Server Components (route handlers, middleware, Pages Router `getServerSideProps`, any Node server, client code) the root export works as well.
+In a Server Component, import it from **`@smart-state/react/server`**. The main `@smart-state/react` entry ships with a `'use client'` directive (it holds the hooks), so in the Next.js App Router everything a Server Component imports from it is a client reference: calling `readSmartCookie` from there throws *"Attempted to call readSmartCookie() from the server but readSmartCookie is on the client"*. `@smart-state/react/server` has no directive and no React: it exports `readSmartCookie`, `cookieStorage` and the types (`DecodeOptions`, `Serializer`, `StandardSchemaV1`, `StorageLike`, `CookieStorageOptions`, `SmartStateRegistry`), and registry augmentation on `'@smart-state/react'` types its keys too. Outside React Server Components (route handlers, middleware, Pages Router `getServerSideProps`, any Node server, client code) the root export works as well.
 
-`cookieStorage` is SSR-safe on its own: without a `document`, reads return `null` and writes no-op. A malformed cookie value reads as `null`, and a value over the browser's 4 KB cookie limit throws, so it reaches `onError` instead of being dropped silently. Options: `days` (365), `path` (`/`), `domain` (current host), `sameSite` (`lax`), `secure` (`true` when `sameSite: 'none'`).
+`cookieStorage` is SSR-safe on its own: without a `document`, reads return `null` and writes no-op. A malformed cookie value reads as `null`, and a value over the browser's 4 KB cookie limit throws, so it reaches `onError` instead of being dropped silently. Options: `days` (365), `path` (`/`), `domain` (current host), `sameSite` (`lax`), `secure` (`false`, and always on with `sameSite: 'none'`). The same options return the same storage object.
 
 ## Cross-tab sync, two transports
 
-`syncTabs: true` (or `'storage'`) uses the `storage` event: zero setup, `localStorage` only. `syncTabs: 'broadcast'` uses a `BroadcastChannel` named after the key — `vss:<key>` for `localStorage` and custom storage, `vss:session:<key>` for `sessionStorage`, so a `localStorage` and a `sessionStorage` state on the same key stay apart (the names match `vue-smart-state`, so React and Vue tabs sync with each other) — which also covers `sessionStorage` and custom storage backends:
+`syncTabs: true` (or `'storage'`) uses the `storage` event: zero setup, `localStorage` only. `syncTabs: 'broadcast'` uses a `BroadcastChannel` named after the key — `vss:<key>` for `localStorage` and custom storage, `vss:session:<key>` for `sessionStorage`, so a `localStorage` and a `sessionStorage` state on the same key stay apart (every adapter of the family uses these names, so React, Vue, Solid and Svelte tabs sync with each other) — which also covers `sessionStorage` and custom storage backends:
 
 ```tsx
 useSmartState('draft', { persist: true, storageKey: 'draft', storageType: 'session', syncTabs: 'broadcast' })
@@ -196,7 +197,7 @@ const unsubscribe = subscribeSmartState<Cart>('cart', (cart) => analytics.track(
 - **Typed keys via declaration merging**: augment the registry once and every keyed API becomes fully typed:
 
 ```ts
-declare module 'smart-state' {
+declare module '@smart-state/react' {
   interface SmartStateRegistry {
     theme: 'light' | 'dark'
     cart: Cart
@@ -219,12 +220,12 @@ Safe by design, App Router and Pages Router alike, with no `typeof window` guard
 - **The server never shares state between requests.** On the server each component renders the initial value it was given in that render; `setState` during a server render only affects that render, and nothing is kept in module-level memory. `getSmartState` returns `undefined` and `setSmartState` is a no-op on the server; `useSmartSelector` renders `selector(undefined)`.
 - **Hydration renders the initial value**, exactly like the server, and switches to the stored value right after: no hydration mismatch. Pass a server-provided initial value (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)) to start from the right value.
 - **Client-only renders read storage synchronously**: a Vite SPA, a client-side navigation or anything mounted after hydration shows the stored value in its first frame, with no flash.
-- The main entry ships with a `'use client'` directive, so Server Components can import it as a client boundary — but they cannot *call* anything from it. To read a cookie in a Server Component, import `readSmartCookie` from `smart-state/server` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)).
+- The main entry ships with a `'use client'` directive, so Server Components can import it as a client boundary — but they cannot *call* anything from it. To read a cookie in a Server Component, import `readSmartCookie` from `@smart-state/react/server` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)).
 
 ## Outside React
 
 ```ts
-import { getSmartState, setSmartState, resetSmartState, clearSmartState } from 'smart-state'
+import { getSmartState, setSmartState, resetSmartState, clearSmartState } from '@smart-state/react'
 
 setSmartState('theme', 'dark') // every subscribed component re-renders
 
@@ -245,15 +246,15 @@ A key's store lives only while something uses it: a mounted component, a `useSma
 
 ## Sharing state across frameworks
 
-`smart-state` writes the exact same storage envelope (`{"__vss":1,…}`, TTL and version included) as its siblings [`vue-smart-state`](https://github.com/LuigiDavideMicca/vue-smart-state) and [`nuxt-smart-state`](https://github.com/LuigiDavideMicca/nuxt-smart-state): a React island and a Vue app on the same origin read each other's persisted state out of the box. The format is a hard invariant, locked by byte-level fixture tests.
+Every package of the family writes the exact same storage envelope (`{"__vss":1,…}`, TTL and version included), locked by byte-level fixture tests shared by all of them: a React island and a Vue, Solid or Svelte widget on the same origin read each other's persisted state out of the box. In one page they also follow each other live: the stores of [`@smart-state/core`](../core) (React, Solid, Svelte, vanilla) are one store per key, and a Vue `useState` on the same key is told about every write directly. To read or write a key from plain TypeScript, use `createSmartState` from `@smart-state/core`.
 
 ## How it compares
 
 Sizes are the tree-shaken import, min+gzip, measured with esbuild.
 
-| | `smart-state` | `zustand` + `persist` | `use-local-storage-state` | hand-rolled hook |
+| | `@smart-state/react` | `zustand` + `persist` | `use-local-storage-state` | hand-rolled hook |
 | --- | :-: | :-: | :-: | :-: |
-| Bundle size | ~3.5 kB, zero deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
+| Bundle size | ~3.8 kB, zero third-party deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
 | TTL / expiry | ✅ | ❌ | ❌ | you write it |
 | Versioned migrations | ✅ | ✅ | ❌ | you write it |
 | Validation (Standard Schema / `parse`) | ✅ | ❌ (bring your own) | ❌ | you write it |
@@ -263,7 +264,7 @@ Sizes are the tree-shaken import, min+gzip, measured with esbuild.
 | Custom storage | ✅ sync | ✅ sync + async | ❌ | you write it |
 | Cookie/SSR no-flash recipe | ✅ built-in `cookieStorage` | possible via custom storage | ❌ | you write it |
 
-To be fair: zustand's persist middleware is excellent — it has custom and async storage, `partialize`, and versioned `migrate`. If you need async adapters or partial persistence of a large store, use it. `smart-state` trades those for a drop-in `useState` API with TTL, schema validation, debounce and a cookie recipe included in one call.
+To be fair: zustand's persist middleware is excellent — it has custom and async storage, `partialize`, and versioned `migrate`. If you need async adapters or partial persistence of a large store, use it. `@smart-state/react` trades those for a drop-in `useState` API with TTL, schema validation, debounce and a cookie recipe included in one call.
 
 Built on `useSyncExternalStore`: concurrent-mode correct, tearing-safe, and re-renders only the components that use the key.
 
@@ -286,12 +287,32 @@ Built on `useSyncExternalStore`: concurrent-mode correct, tearing-safe, and re-r
 | `version`       | `number`                                 | —              | Schema version of the persisted value.                             |
 | `migrate`       | `(value, fromVersion) => T \| undefined` | —              | Upgrade older persisted values; undefined discards them.           |
 
-Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe); in Server Components import them from `smart-state/server`), plus `useSmartSelector`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState`.
+Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe); in Server Components import them from `@smart-state/react/server`), plus `useSmartSelector`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState`.
+
+## Migrating from `smart-state`
+
+`smart-state` is this package under its old name. Its last release, 0.5.0, re-exports `@smart-state/react`, so nothing breaks; to move:
+
+```bash
+npm uninstall smart-state
+npm install @smart-state/react
+```
+
+| Before | After |
+| --- | --- |
+| `from 'smart-state'` | `from '@smart-state/react'` |
+| `from 'smart-state/server'` | `from '@smart-state/react/server'` |
+| `declare module 'smart-state' { interface SmartStateRegistry … }` | `declare module '@smart-state/react' { … }` |
+
+The API, the options and the stored data are the same: values persisted by `smart-state` read as before. The full guide, for every framework: [MIGRATING.md](../../MIGRATING.md).
 
 ## Development
 
+In the [monorepo](https://github.com/LuigiDavideMicca/smart-state), with Bun ≥ 1.4.5:
+
 ```bash
-bun install && bun run test   # or npm / pnpm / yarn
+bun install
+bun run --filter @smart-state/react test
 bun run typecheck && bun run build && bun run size
 ```
 
