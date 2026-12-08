@@ -65,6 +65,18 @@ async function noSideScroll(page: Page, where: string) {
   check(scroll <= client, `${where}: no sideways scroll (${scroll} > ${client})`);
 }
 
+/** Scroll the whole page in steps, so every reveal-on-scroll section has shown, then back to the top. */
+async function scrollThrough(page: Page) {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const step = await page.evaluate(() => window.innerHeight * 0.7);
+  for (let y = 0; y < height; y += step) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(120);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(400);
+}
+
 const browser = await chromium.launch();
 for (const viewport of VIEWPORTS) {
   for (const theme of ["light", "dark"] as const) {
@@ -94,8 +106,7 @@ for (const viewport of VIEWPORTS) {
         check(errors.length === 0, `${where}: console clean${errors.length ? `: ${errors.join(" | ")}` : ""}`);
         if (shots && (fw === "react" || fw === "svelte")) {
           const name = path === "/" ? `home${fw === "react" ? "" : `-${fw}`}` : fw;
-          await page.evaluate(() => window.scrollTo(0, 0));
-          await page.waitForTimeout(300);
+          await scrollThrough(page);
           await page.screenshot({ path: `${shots}/${name}-${viewport.name}-${theme}-full.png`, fullPage: true });
         }
         await page.close();

@@ -1,6 +1,19 @@
 // Screenshots of the site, for a look at the design: desktop 1440 and phone
 // 402, light and dark. Usage: bun scripts/shots.ts <origin> <outdir> [paths…]
-import { chromium } from "playwright";
+import { chromium, type Page } from "playwright";
+
+/** Scroll the whole page in steps, so every reveal-on-scroll section has shown, then back to the top. */
+async function scrollThrough(page: Page) {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const step = await page.evaluate(() => window.innerHeight * 0.7);
+  for (let y = 0; y < height; y += step) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(120);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(400);
+}
+
 
 const [origin = "http://127.0.0.1:47613", out = ".", ...paths] = process.argv.slice(2);
 const pages = paths.length ? paths : ["/"];
@@ -24,8 +37,7 @@ for (const [w, h, label] of [
         await runs.nth(i).scrollIntoViewIfNeeded();
         await runs.nth(i).locator("xpath=self::*[@data-ready]").waitFor({ timeout: 15_000 });
       }
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.waitForTimeout(300);
+      await scrollThrough(page);
       await page.screenshot({ path: `${name}-full.png`, fullPage: true });
     }
     await ctx.close();
