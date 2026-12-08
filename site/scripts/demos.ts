@@ -1,0 +1,109 @@
+// Every live demo mounts, in every framework the reader can pick, on the home
+// page and on the framework's own page: desktop and phone, light and dark,
+// with no console error. The demos hydrate when scrolled into view, so each
+// one is scrolled to and waited for. Then full-page screenshots, taken once
+// every demo on the page is up. Usage (with the site running on 127.0.0.1):
+//
+//   node scripts/demos.ts http://127.0.0.1:47613 [screenshot dir]
+import { chromium, type Page } from "playwright";
+
+const [origin = "http://127.0.0.1:47613", shots] = process.argv.slice(2);
+const FRAMEWORKS = ["react", "vue", "nuxt", "solid", "svelte", "vanilla"] as const;
+const RUNTIME: Record<(typeof FRAMEWORKS)[number], string> = {
+  react: "react",
+  vue: "vue",
+  nuxt: "vue",
+  solid: "solid",
+  svelte: "svelte",
+  vanilla: "vanilla",
+};
+const VIEWPORTS = [
+  { name: "desktop-1440", width: 1440, height: 900, scale: 1 },
+  { name: "mobile-402", width: 402, height: 874, scale: 2 },
+] as const;
+
+let failures = 0;
+let checks = 0;
+const check = (ok: boolean, what: string) => {
+  checks++;
+  if (!ok) {
+    failures++;
+    console.log(`FAIL  ${what}`);
+  }
+};
+
+/** Scroll every demo into view and wait for each to mount; returns how many there were. */
+async function mountAll(page: Page, fw: (typeof FRAMEWORKS)[number], where: string): Promise<number> {
+  const runs = page.locator(".run");
+  const count = await runs.count();
+  for (let i = 0; i < count; i++) {
+    const run = runs.nth(i);
+    await run.scrollIntoViewIfNeeded();
+    const what = `${where}: demo ${i + 1}/${count}`;
+    try {
+      await run.locator("xpath=self::*[@data-ready]").waitFor({ timeout: 15_000 });
+    } catch {
+      check(false, `${what} never mounted`);
+      continue;
+    }
+    check((await run.getAttribute("data-runtime")) === RUNTIME[fw], `${what} runs ${RUNTIME[fw]}`);
+    const controls = await run.locator(".run-stage").locator("button, input, select, textarea").count();
+    check(controls > 0, `${what} has controls (${controls})`);
+    const text = (await run.locator(".run-stage").innerText()).trim();
+    check(text.length > 0 && !/loading/i.test(text), `${what} shows its content`);
+    check(!(await run.innerText()).includes("Loading the demo"), `${what} left its loading state`);
+  }
+  return count;
+}
+
+/** The page must not scroll sideways: nothing wider than the viewport. */
+async function noSideScroll(page: Page, where: string) {
+  const { scroll, client } = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    client: document.documentElement.clientWidth,
+  }));
+  check(scroll <= client, `${where}: no sideways scroll (${scroll} > ${client})`);
+}
+
+const browser = await chromium.launch();
+for (const viewport of VIEWPORTS) {
+  for (const theme of ["light", "dark"] as const) {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      deviceScaleFactor: viewport.scale,
+      colorScheme: theme,
+      hasTouch: viewport.name.startsWith("mobile"),
+      isMobile: viewport.name.startsWith("mobile"),
+    });
+    for (const fw of FRAMEWORKS) {
+      for (const path of ["/", `/${fw}`]) {
+        const page = await context.newPage();
+        const errors: string[] = [];
+        page.on("console", (m) => {
+          if (m.type() === "error" && !m.text().includes("/_u/") && !m.location().url.includes("/_u/")) errors.push(m.text());
+        });
+        page.on("pageerror", (e) => errors.push(String(e)));
+        const url = `${origin}${path}${path === "/" ? `?fw=${fw}` : ""}`;
+        const where = `${viewport.name} ${theme} ${fw} ${path}`;
+        const response = await page.goto(url, { waitUntil: "networkidle" });
+        check(response?.status() === 200, `${where}: 200`);
+        const count = await mountAll(page, fw, where);
+        check(count > 0, `${where}: has demos`);
+        await page.waitForTimeout(300);
+        await noSideScroll(page, where);
+        check(errors.length === 0, `${where}: console clean${errors.length ? `: ${errors.join(" | ")}` : ""}`);
+        if (shots && (fw === "react" || fw === "svelte")) {
+          const name = path === "/" ? `home${fw === "react" ? "" : `-${fw}`}` : fw;
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: `${shots}/${name}-${viewport.name}-${theme}-full.png`, fullPage: true });
+        }
+        await page.close();
+      }
+    }
+    await context.close();
+  }
+}
+await browser.close();
+console.log(`${checks - failures}/${checks} demo checks passed`);
+if (failures) process.exit(1);

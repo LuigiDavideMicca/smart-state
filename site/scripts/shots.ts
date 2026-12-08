@@ -17,6 +17,15 @@ for (const [w, h, label] of [
       await page.waitForTimeout(600);
       const name = `${out}/${(path === "/" ? "home" : path.slice(1).replace(/\//g, "-"))}-${label}-${theme}`;
       await page.screenshot({ path: `${name}-fold.png` });
+      // the demos hydrate when they come into view: bring each in and wait
+      // for it, so the full-page shot shows them running
+      const runs = page.locator(".run");
+      for (let i = 0; i < (await runs.count()); i++) {
+        await runs.nth(i).scrollIntoViewIfNeeded();
+        await runs.nth(i).locator("xpath=self::*[@data-ready]").waitFor({ timeout: 15_000 });
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(300);
       await page.screenshot({ path: `${name}-full.png`, fullPage: true });
     }
     await ctx.close();

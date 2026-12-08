@@ -7,38 +7,10 @@
 //
 //   node scripts/e2e.ts http://127.0.0.1:47613 <screenshot dir>
 import { chromium, type Page } from "playwright";
+import { PAGES } from "./pages.ts";
 
 const [origin = "http://127.0.0.1:47613", shots] = process.argv.slice(2);
-const PAGES = [
-  "/",
-  "/react",
-  "/vue",
-  "/nuxt",
-  "/solid",
-  "/svelte",
-  "/vanilla",
-  "/docs",
-  "/docs/getting-started",
-  "/docs/persistence",
-  "/docs/one-memory",
-  "/docs/ttl",
-  "/docs/validation-and-migrations",
-  "/docs/cookies-and-ssr",
-  "/docs/cross-tab-sync",
-  "/docs/debounce-and-flush",
-  "/docs/selectors",
-  "/docs/outside-react",
-  "/docs/typescript",
-  "/docs/api",
-  "/docs/api/core",
-  "/docs/api/react",
-  "/docs/api/vue",
-  "/docs/api/nuxt",
-  "/docs/api/solid",
-  "/docs/api/svelte",
-  "/migrate",
-  "/changelog",
-];
+
 const FILES = ["/sitemap.xml", "/robots.txt", "/changelog/feed.xml", "/og.png", "/favicon.svg"];
 
 let failures = 0;

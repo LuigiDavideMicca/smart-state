@@ -9,7 +9,9 @@
     "start": "borgo start",
     "doctor": "borgo doctor",
     "typecheck": "bun run prepare:site && tsc --noEmit",
-    "test:e2e": "node scripts/e2e.ts"
+    "test:e2e": "node scripts/e2e.ts",
+    "test:demos": "node scripts/demos.ts",
+    "test:layout": "node scripts/layout.ts"
   },
   "dependencies": {
     "@resvg/resvg-wasm": "^2.6.2",
