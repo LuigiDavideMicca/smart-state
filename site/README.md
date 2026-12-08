@@ -1,30 +1,31 @@
-# The site of smart-state
+# The site of the smart-state family
 
-[smart-state.luigimicca.com](https://smart-state.luigimicca.com) is a [borgo](https://borgo.luigimicca.com) app. Its demos run the published `smart-state` from npm, the way anybody's app would, and not the source in `../src`.
+[smart-state.luigimicca.com](https://smart-state.luigimicca.com) is a [borgo](https://borgo.luigimicca.com) app: one site for `@smart-state/react`, `/vue`, `/nuxt`, `/solid`, `/svelte` and `/core`. Its demos run the packages of this repository, in the framework the reader picks.
 
-- **Pages** (`pages/`): every one exports `hydrate = false`, so there is no page bundle, and every page but the error pages is rendered once and shared (`revalidate`). Two small scripts in `public/` settle the theme before the first paint (`theme.js`) and do the copy buttons, the menu and the reveal on scroll (`site.js`).
-- **Islands** (`islands/`) are what moves: the visit counter in the hero, the five demos, and the theme toggle, which is itself a `useSmartState` synced across tabs.
-- **The guide** is written in `docs/`, one Markdown file per page, from the package's README and source. `scripts/content.ts` renders it, the package's `../CHANGELOG.md` and version, and the code samples of the demos (`lib/snippets.ts`) into `content.gen.ts`, and fails the build on a link inside the site that leads nowhere.
-- **borgo 1.3**: self-hosted fonts (`fonts.ts`, `fonts/`), a social card per page (`lib/card.tsx`, drawn with satori and resvg), `sitemap.ts`, `robots.ts`, and an Atom feed of the releases (`feeds.ts`, at `/changelog/feed.xml`).
-- **The address** is one constant, `ORIGIN` in `lib/site.ts`: the canonical links, the sitemap, robots.txt, the feed and the cards are all written under it. `deploy/Caddyfile.snippet` names the host too.
-
-There is no Go code of its own: `main.go` only starts borgo's front.
+- **The reader's framework** is a smart-state (`smart-state-site:framework`), held by the picker in the nav and the switcher on the home page. Every sample and table exists once per framework in the HTML; CSS shows the reader's from `<html data-fw>`, which `public/theme.js` sets before the first paint (from storage, from a framework's own page `/vue`, or from `?fw=vue`). The site takes that framework's colour.
+- **Pages** (`pages/`) export `hydrate = false` and `revalidate`: no page bundle, rendered once an hour. `[fw].tsx` is a page per framework; `docs/[slug].tsx` and `docs/api/[pkg].tsx` the guide and the API reference; `migrate.tsx`, `changelog.tsx`.
+- **Islands** (`islands/`) are what moves: `Orbit` (the hero: five frameworks on one key), `Demo` (a demo in the reader's framework), `Switcher`, `FwPick` and `ThemeToggle` (both named in the layout, so every page gets the islands script), and `Visit` (a framework's page picks it).
+- **The demos** (`widgets/`) exist once per framework, with the same keys and options (`widgets/shared.ts`): React components rendered by the islands; Vue render functions, Solid with `solid-js/h`, Svelte components compiled ahead of time by `scripts/svelte.ts`, and plain DOM for vanilla, each a chunk loaded on demand (`widgets/mount.ts`). They share the page's one `@smart-state/core`, so all of them read and write the same stores. No template compiler, no `eval`: they run under borgo's strict CSP.
+- **The packages** are the repository's own sources: `scripts/vendor.ts` copies `../packages/*/src` into `pkg/` before every build, and `tsconfig.json` maps `@smart-state/*` there, so each framework resolves once, from the site's `node_modules`.
+- **Content**: `scripts/content.ts` renders the guide in `docs/` (a run of ` ```lang fw=react ` blocks becomes one set with a tab per framework), the packages' `CHANGELOG.md`, the samples in `lib/snippets.ts`, and measures each package's size, into `content.gen.ts`. A link inside the site that leads nowhere fails the build.
+- **borgo 1.3**: self-hosted fonts, a social card per page (`lib/card.tsx`), `sitemap.ts`, `robots.ts`, the releases feed (`feeds.ts`). The address is one constant, `ORIGIN` in `lib/site.ts`.
 
 ```bash
 bun install
 go mod tidy
-bun run dev          # http://localhost:3000
+bun run dev              # http://localhost:3000
 bun run typecheck
 bun run build && bun run start
+node scripts/e2e.ts http://127.0.0.1:3000   # every page, the switcher, two tabs, the hero, a ttl
 ```
 
-The image is built from the root of the repository, because the changelog page and the version come from the package's own files:
+The image is built from the root of the repository, because the site reads the packages:
 
 ```bash
 docker build -f site/Dockerfile -t smart-state-site .
-docker run --rm -p 3000:3000 smart-state-site
+docker run --rm -p 127.0.0.1:3000:3000 smart-state-site
 ```
 
-`deploy/` holds what runs it in production: a compose file with one container on the network piazza's caddy already serves, and the block that caddy needs.
+`deploy/` holds what runs it in production: a compose file with one container on the `sites` network, the block piazza's caddy needs (`Caddyfile.snippet`), and the redirects of the old `vue-smart-state.luigimicca.com` and `nuxt-smart-state.luigimicca.com` names (`Caddyfile.redirects.snippet`), prepared but not applied.
 
-The site is not part of the npm package (`files` in `../package.json` is `dist` alone), and the package's typecheck, tests and build leave `site/` out.
+The site is no package and no workspace: the packages' builds, tests and releases leave `site/` out.

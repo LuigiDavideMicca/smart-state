@@ -1,0 +1,38 @@
+# Prepared, not applied: the two old sites' names, sent for good to the
+# family site. Add these blocks to the Caddyfile of the caddy in front once
+# smart-state.luigimicca.com serves the family site, and stop the
+# vue-smart-state-site and nuxt-smart-state-site containers after.
+#
+# Every page lands on its counterpart, and ?fw= picks the framework there
+# (public/theme.js reads it before the first paint, and remembers it). A
+# route block keeps the order as written: the first match answers.
+
+vue-smart-state.luigimicca.com {
+	route {
+		@same path /docs/getting-started /docs/persistence /docs/ttl /docs/validation-and-migrations /docs/cookies-and-ssr /docs/cross-tab-sync /docs/debounce-and-flush /docs/typescript
+		redir @same https://smart-state.luigimicca.com{path}?fw=vue 301
+		@api path /docs/api /docs/options-api /docs/reactive-key
+		redir @api https://smart-state.luigimicca.com/docs/api/vue?fw=vue 301
+		redir /docs https://smart-state.luigimicca.com/docs?fw=vue 301
+		redir /changelog/feed.xml https://smart-state.luigimicca.com/changelog/feed.xml 301
+		redir /changelog https://smart-state.luigimicca.com/changelog?fw=vue 301
+		redir * https://smart-state.luigimicca.com/vue 301
+	}
+	header -Server
+}
+
+nuxt-smart-state.luigimicca.com {
+	route {
+		@same path /docs/getting-started /docs/typescript
+		redir @same https://smart-state.luigimicca.com{path}?fw=nuxt 301
+		@cookies path /docs/cookies /docs/no-flash-theme
+		redir @cookies https://smart-state.luigimicca.com/docs/cookies-and-ssr?fw=nuxt 301
+		@api path /docs/api /docs/options /docs/module-options /docs/payload-and-hydration /docs/server-writes /docs/why-the-alias
+		redir @api https://smart-state.luigimicca.com/docs/api/nuxt?fw=nuxt 301
+		redir /docs https://smart-state.luigimicca.com/docs?fw=nuxt 301
+		redir /changelog/feed.xml https://smart-state.luigimicca.com/changelog/feed.xml 301
+		redir /changelog https://smart-state.luigimicca.com/changelog?fw=nuxt 301
+		redir * https://smart-state.luigimicca.com/nuxt 301
+	}
+	header -Server
+}

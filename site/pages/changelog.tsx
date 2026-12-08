@@ -1,7 +1,7 @@
 import { pageCard } from "@/lib/card";
 import { RELEASES, seo } from "@/lib/site";
 
-const WORDS = "What changed in each release of smart-state, newest first, generated from the package's CHANGELOG.md.";
+const WORDS = "What changed in each release of the smart-state family, newest first, generated from every package's CHANGELOG.md.";
 
 export const head = () => seo("/changelog", "Changelog", WORDS);
 export const hydrate = false;
@@ -9,17 +9,18 @@ export const hydrate = false;
 export const revalidate = 3600;
 
 export async function loader() {
-  const { releases } = await import("@/content.gen");
-  return { releases };
+  const { releases, version, released } = await import("@/content.gen");
+  return { releases, version, released };
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
 
-export const card = pageCard<Props>(({ releases }) => ({ kicker: "changelog", title: `What changed, up to ${releases[0]?.version ?? ""}` }));
+export const card = pageCard<Props>(({ version }) => ({ kicker: "changelog", title: `What changed, up to ${version}` }));
 
 const nice = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const short = (pkg: string) => pkg.replace("@smart-state/", "");
 
-export default function Changelog({ releases }: Props) {
+export default function Changelog({ releases, version, released }: Props) {
   return (
     <main className="changelog">
       <header className="page-head">
@@ -27,7 +28,10 @@ export default function Changelog({ releases }: Props) {
         <h1>
           What changed, <em>release by release</em>.
         </h1>
-        <p className="lede">Newest first, from the package's own CHANGELOG.md. smart-state follows semantic versioning; before 1.0, a minor release may include breaking changes.</p>
+        <p className="lede">
+          Newest first, from each package's own CHANGELOG.md. Every package of the family shares one version number from 0.5.0 on. Before 1.0, a minor
+          release may include breaking changes.
+        </p>
         <div className="page-tools">
           <a className="btn" href={RELEASES} rel="noopener">
             Releases on GitHub
@@ -38,15 +42,44 @@ export default function Changelog({ releases }: Props) {
         </div>
       </header>
       <ol className="releases">
-        {releases.map((r, i) => (
-          <li key={r.version} id={`v${r.version}`}>
+        {!released && (
+          <li id={`v${version}`} className="release-next">
             <div className="release-head">
               <h2>
-                <a href={`#v${r.version}`}>{r.version}</a>
+                <a href={`#v${version}`}>{version}</a>
               </h2>
-              {i === 0 && <span className="pill">latest</span>}
+              <span className="pill">next</span>
+              <span className="release-pkg">every package</span>
+            </div>
+            <div className="prose small">
+              <h4>One family</h4>
+              <ul>
+                <li>
+                  <code>smart-state</code>, <code>vue-smart-state</code> and <code>nuxt-smart-state</code> become <code>@smart-state/react</code>,{" "}
+                  <code>@smart-state/vue</code> and <code>@smart-state/nuxt</code>, in one repository, with one version. The old names get a last release
+                  that re-exports the new ones, so nothing breaks; <a href="/migrate">moving takes two lines</a>.
+                </li>
+                <li>
+                  <code>@smart-state/core</code>: the framework-free engine every binding runs on, with a vanilla <code>createSmartState</code>.
+                </li>
+                <li>
+                  New: <code>@smart-state/solid</code> for Solid 1.8+ and 2, and <code>@smart-state/svelte</code> for Svelte 5.
+                </li>
+                <li>One behaviour suite runs against every binding, and byte-level fixtures lock the format they share.</li>
+              </ul>
+            </div>
+          </li>
+        )}
+        {releases.map((r, i) => (
+          <li key={`${r.pkg}@${r.version}`} id={`${short(r.pkg)}-v${r.version}`}>
+            <div className="release-head">
+              <h2>
+                <a href={`#${short(r.pkg)}-v${r.version}`}>{r.version}</a>
+              </h2>
+              <span className="release-pkg">{r.pkg}</span>
+              {i === 0 && released && <span className="pill">latest</span>}
               <time dateTime={r.date}>{nice(r.date)}</time>
-              <a href={r.url} rel="noopener" className="release-diff" aria-label={`The diff for ${r.version}`}>
+              <a href={r.url} rel="noopener" className="release-diff" aria-label={`The diff for ${r.pkg} ${r.version}`}>
                 diff ↗
               </a>
             </div>

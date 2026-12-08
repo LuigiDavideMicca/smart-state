@@ -1,4 +1,4 @@
-# smart-state.luigimicca.com on the machine it shares with piazza and the
+# smart-state.luigimicca.com, the family's site, on the machine it shares with piazza and the
 # borgo site: one container with no port of its own on the host. piazza's
 # caddy already holds 80 and 443 there, and reaches this one by name over the
 # "sites" network, which has nothing of piazza on it; the block it needs is in Caddyfile.snippet, beside

@@ -4,35 +4,36 @@ Storage data is user-editable, and it survives your releases. Treat it as untrus
 
 Hand `schema` any [Standard Schema](https://standardschema.dev) validator — Zod 4, Valibot, ArkType, or your own — and anything invalid falls back to the initial value and is reported to `onError`:
 
-```tsx
+```ts
 import { z } from 'zod'
 
 const User = z.object({ name: z.string(), plan: z.enum(['free', 'pro']) })
 
-const [user, setUser] = useSmartState(guest, {
+// the same options object in every package
+const options = {
   persist: true,
   storageKey: 'user',
-  schema: User // T is inferred from the schema output
-})
+  schema: User, // the value's type follows the schema's output
+} as const
 ```
 
-The schema runs on every read and on every message from another tab, after `migrate`. Validation is synchronous by design: an async schema is rejected at runtime with a `console.error`, and the initial value is used.
+The schema runs on every read and on every message from another tab, after `migrate`. Validation is synchronous by design: an async schema is rejected at runtime and the initial value is used. The React, Solid, Svelte and vanilla packages say so with a `console.error`; the Vue packages report it to `onError`.
 
-`smart-state` does not depend on any schema library: it vendors the few lines of the Standard Schema interface it needs.
+No package depends on a schema library: it vendors the few lines of the Standard Schema interface it needs.
 
 ## Or a plain function
 
 No schema library? `parse` does the same job with any `(value: unknown) => T` that throws on bad data:
 
-```tsx
-useSmartState(0, {
+```ts
+{
   persist: true,
   storageKey: 'volume',
-  parse: (v) => {
+  parse: (v: unknown) => {
     if (typeof v !== 'number' || v < 0 || v > 100) throw new Error('bad volume')
     return v
-  }
-})
+  },
+}
 ```
 
 When both are given, `schema` wins and `parse` is ignored.
@@ -41,15 +42,15 @@ When both are given, `schema` wins and `parse` is ignored.
 
 `version` labels the shape of the persisted value. Bump it when the shape changes, and `migrate` upgrades what earlier releases stored:
 
-```tsx
-const [user, setUser] = useSmartState(guest, {
+```ts
+{
   persist: true,
   storageKey: 'user',
   schema: User,
   version: 2,
-  migrate: (old, fromVersion) =>
-    fromVersion === 1 ? upgradeV1(old) : undefined // undefined = discard
-})
+  migrate: (old: unknown, fromVersion: number) =>
+    fromVersion === 1 ? upgradeV1(old) : undefined, // undefined = discard
+}
 ```
 
 - `migrate(value, fromVersion)` gets the stored value and the version it was written with (`0` for a value written without a version). Return the upgraded value, or `undefined` to discard it and use the initial value.
@@ -74,12 +75,13 @@ For every value read from storage or received from another tab:
 
 Shipped a new field? Old stored objects don't have it. `mergeDefaults: true` shallow-merges the stored object over your defaults — `{ ...defaults, ...stored }`, top level only — or pass `(stored, defaults) => T` for anything deeper:
 
-```tsx
-useSmartState({ theme: 'light', density: 'normal' }, {
+```ts
+// initial value: { theme: 'light', density: 'normal' }
+{
   persist: true,
   storageKey: 'prefs',
-  mergeDefaults: true // stored { theme: 'dark' } hydrates as { theme: 'dark', density: 'normal' }
-})
+  mergeDefaults: true, // stored { theme: 'dark' } reads as { theme: 'dark', density: 'normal' }
+}
 ```
 
 It applies only when both sides are plain objects, and runs after `parse`, `schema` and `migrate`.

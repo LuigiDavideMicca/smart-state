@@ -1,99 +1,96 @@
 import { Island } from "borgo-framework";
+import { FwCode, FwText } from "@/components/Fw";
+import { Logo } from "@/components/Logos";
 import { SponsorBand } from "@/components/Sponsor";
 import { pageCard } from "@/lib/card";
-import { AUTHOR, AUTHOR_GITHUB, AUTHOR_SITE, BLOG_POST, DESCRIPTION, INSTALL, NPM, NUXT_REPO, ORIGIN, REPO, VUE_REPO, ld, seo } from "@/lib/site";
+import { FRAMEWORKS, type Cell } from "@/lib/frameworks";
+import { AUTHOR, AUTHOR_GITHUB, AUTHOR_SITE, BLOG_POST, DESCRIPTION, ISSUES, ORIGIN, REPO, ld, npm, seo } from "@/lib/site";
+import { stats } from "@/lib/stats";
+import { FWS, NAMES } from "@/widgets/shared";
 
 export const head = () => seo("/", "smart-state");
-// not one byte of page JavaScript: what moves on this page is islands, and
-// each demo is one, running the published package
+// not one byte of page JavaScript: what moves on this page is islands
 export const hydrate = false;
-// the same for every reader until the next deploy
+// the same for every reader for an hour, numbers included
 export const revalidate = 3600;
 
 export async function loader() {
-  const { version, snippets } = await import("@/content.gen");
-  return { version, snippets };
+  const { version, samples, sizes, released } = await import("@/content.gen");
+  return { version, samples, sizes, released, numbers: await stats() };
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
 
-export const card = pageCard<Props>(({ version }) => ({ kicker: `smart-state ${version}`, title: "React's useState, grown up.", foot: "persist · share · sync · expire · migrate" }));
+export const card = pageCard<Props>(({ version }) => ({
+  kicker: `smart-state ${version}`,
+  title: "State that remembers. In every framework.",
+  foot: "persist · share · sync · expire · migrate",
+}));
 
 const FEATURES: Array<{ tag: string; title: string; say: string; href: string }> = [
   { tag: "persist", title: "Persistence", say: "localStorage, sessionStorage, a cookie or any sync backend. Restored on load, written on change.", href: "/docs/persistence" },
-  { tag: "storageKey", title: "Shared by key", say: "Every component using a key sees the same value at once. No provider, no store to create.", href: "/docs/persistence#shared-by-key" },
+  { tag: "storageKey", title: "Shared by key", say: "Everything using a key sees the same value at once: components, islands, frameworks. No provider, no store to wire.", href: "/docs/persistence#shared-by-key" },
   { tag: "syncTabs", title: "Cross-tab sync", say: "Over the storage event or a BroadcastChannel, sessionStorage included.", href: "/docs/cross-tab-sync" },
   { tag: "ttl", title: "TTL", say: "A sliding expiry on writes. Open tabs reset on time; stale entries are deleted.", href: "/docs/ttl" },
-  { tag: "version · migrate", title: "Versioned migrations", say: "Upgrade shapes stored by older releases, and write them back once. Values from a newer release are left alone.", href: "/docs/validation-and-migrations#versions-and-migrations" },
-  { tag: "schema", title: "Standard Schema", say: "Zod 4, Valibot, ArkType or a parse function. Invalid data falls back to the initial value.", href: "/docs/validation-and-migrations" },
-  { tag: "writeDebounce", title: "Debounced writes", say: "One write when the typing pauses, flushed on page hide, on unmount and with flush().", href: "/docs/debounce-and-flush" },
+  { tag: "version · migrate", title: "Versioned migrations", say: "Upgrade shapes stored by older releases, once. Values from a newer release are left alone.", href: "/docs/validation-and-migrations#versions-and-migrations" },
+  { tag: "schema", title: "Standard Schema", say: "Zod, Valibot, ArkType or a parse function. Invalid data falls back to the initial value.", href: "/docs/validation-and-migrations" },
+  { tag: "writeDebounce", title: "Debounced writes", say: "One write when the typing pauses, flushed on page hide, when the last user leaves, and with flush().", href: "/docs/debounce-and-flush" },
   { tag: "cookieStorage", title: "No-flash SSR", say: "A cookie the server reads with readSmartCookie: the stored value from the first byte.", href: "/docs/cookies-and-ssr" },
-  { tag: "'use client'", title: "Next.js-safe", say: "No state shared between requests, no hydration mismatch, no typeof window in your code.", href: "/docs/cookies-and-ssr#what-happens-on-the-server" },
-  { tag: "useSmartSelector", title: "Selectors", say: "Re-render only when the slice you read changes.", href: "/docs/selectors" },
-  { tag: "getSmartState", title: "Outside React", say: "Get, set, reset, clear and subscribe from an API client, a router guard, anywhere.", href: "/docs/outside-react" },
-  { tag: "SmartStateRegistry", title: "Typed keys", say: "Declare your keys once, and keyed reads, selectors and updaters are typed.", href: "/docs/typescript#typed-keys" },
+  { tag: "SSR", title: "Server-safe", say: "No state shared between requests, no hydration mismatch, no typeof window in your code.", href: "/docs/cookies-and-ssr#what-happens-on-the-server" },
+  { tag: "getSmartState", title: "By key, from anywhere", say: "Get, set, reset, clear and subscribe from an API client, a router guard, anywhere.", href: "/docs/outside-react" },
+  { tag: "SmartStateRegistry", title: "Typed keys", say: "Declare your keys once, and every keyed read, write and cookie is typed.", href: "/docs/typescript#typed-keys" },
+  { tag: "{\"__vss\":1}", title: "One format", say: "Every package reads what the others write, byte for byte. Move a page from Vue to React and keep your users' data.", href: "/docs/one-memory" },
 ];
 
-type Cell = "yes" | "no" | "partial" | "you";
-const COMPARE: Array<{ what: string; cells: Array<[Cell, string]> }> = [
-  { what: "Bundle size", cells: [["partial", "~3.5 kB, zero deps"], ["yes", "~1.3 kB"], ["yes", "~0.7 kB"], ["you", "0 kB — you maintain it"]] },
-  { what: "TTL / expiry", cells: [["yes", ""], ["no", ""], ["no", ""], ["you", "you write it"]] },
-  { what: "Versioned migrations", cells: [["yes", ""], ["yes", ""], ["no", ""], ["you", "you write it"]] },
-  { what: "Validation (Standard Schema / parse)", cells: [["yes", ""], ["no", "bring your own"], ["no", ""], ["you", "you write it"]] },
-  { what: "Debounced writes + flush on page hide", cells: [["yes", ""], ["no", ""], ["no", ""], ["you", "you write it"]] },
-  { what: "Shared state, no provider", cells: [["yes", ""], ["yes", "store API"], ["yes", ""], ["you", "you write it"]] },
-  { what: "Cross-tab sync", cells: [["yes", "storage + broadcast"], ["partial", "third-party middleware"], ["yes", "storage event"], ["you", "you write it"]] },
-  { what: "Custom storage", cells: [["yes", "sync"], ["yes", "sync + async"], ["no", ""], ["you", "you write it"]] },
-  { what: "Cookie / SSR no-flash recipe", cells: [["yes", "built-in cookieStorage"], ["partial", "possible via custom storage"], ["no", ""], ["you", "you write it"]] },
-];
-const SIGN: Record<Cell, string> = { yes: "✓", no: "✕", partial: "◐", you: "…" };
-const SAY: Record<Cell, string> = { yes: "Yes", no: "No", partial: "Partly", you: "By hand" };
-
-const DEMOS: Array<{ id: string; island: string; n: string; title: string; say: string; snippet: "prefs" | "sync" | "ttl" | "draft" | "migrate"; note?: string }> = [
+const DEMOS: Array<{ id: string; kind: "prefs" | "tabs" | "otp"; n: string; title: string; say: string }> = [
   {
     id: "demo-prefs",
-    island: "Prefs",
+    kind: "prefs",
     n: "01",
-    title: "It survives a reload. And it is shared.",
-    say: "Pick an accent and a radius, then reload: the choice is restored. The preview is a second component that reads the same key, with no provider between them.",
-    snippet: "prefs",
+    title: "It survives a reload. And a framework.",
+    say: "Pick a colour, type your name, reload: it is all still there. Now switch framework at the top of the page: the same state, in another framework. Storage is written once the typing pauses.",
   },
   {
-    id: "demo-sync",
-    island: "TabSync",
+    id: "demo-tabs",
+    kind: "tabs",
     n: "02",
     title: "Every tab, the same number.",
-    say: "Open this page in a second tab and press the buttons in either. The change crosses over a BroadcastChannel, and the number lights up where it lands.",
-    snippet: "sync",
+    say: "Open this page in a second tab, pick another framework there, and press the buttons in either. The change crosses over a BroadcastChannel, from one framework to the other.",
   },
   {
-    id: "demo-ttl",
-    island: "Expiring",
+    id: "demo-otp",
+    kind: "otp",
     n: "03",
     title: "Values that let go on time.",
     say: "A code with a 15-second ttl. The ring reads the deadline smart-state wrote into storage. At zero the state goes back to its initial value, in this tab and every other, without a reload.",
-    snippet: "ttl",
-  },
-  {
-    id: "demo-draft",
-    island: "Draft",
-    n: "04",
-    title: "Type freely. Write once.",
-    say: "Every keystroke updates the state at once; storage is written when the typing pauses. Count the changes against the writes, then reload: nothing is lost.",
-    snippet: "draft",
-    note: "To count the writes, the demo passes a storage backend that wraps localStorage and counts each setItem. Otherwise, the hook is the one in the sample.",
-  },
-  {
-    id: "demo-migrate",
-    island: "Migrate",
-    n: "05",
-    title: "Old shapes, bad data, the future.",
-    say: "Plant something in storage the way an older release, a curious user or a newer release would have left it, and watch the component read it: migrated, rejected, or left alone.",
-    snippet: "migrate",
   },
 ];
 
-export default function Home({ version, snippets }: Props) {
+const SIGN: Record<Cell, string> = { yes: "✓", no: "✕", partial: "◐" };
+const SAY: Record<Cell, string> = { yes: "Yes", no: "No", partial: "Partly" };
+
+const kb = (bytes: number) => (bytes / 1024).toFixed(1);
+const fmt = (n: number) => new Intl.NumberFormat("en").format(n);
+
+function Install() {
+  return (
+    <>
+      {FRAMEWORKS.map((f) => (
+        <button key={f.id} type="button" className="cmd fwx-i" data-fw={f.id} data-copy={f.install} aria-label={`Copy: ${f.install}`}>
+          <span className="cmd-sign" aria-hidden="true">
+            $
+          </span>
+          <code>{f.install}</code>
+          <span className="cmd-copy" data-copy-label>
+            Copy
+          </span>
+        </button>
+      ))}
+    </>
+  );
+}
+
+export default function Home({ version, samples, sizes, released, numbers }: Props) {
   const graph = {
     "@context": "https://schema.org",
     "@graph": [
@@ -105,7 +102,7 @@ export default function Home({ version, snippets }: Props) {
         url: ORIGIN,
         codeRepository: REPO,
         programmingLanguage: "TypeScript",
-        runtimePlatform: "React",
+        runtimePlatform: ["React", "Vue", "Nuxt", "Solid", "Svelte", "JavaScript"],
         license: "https://opensource.org/licenses/MIT",
         version,
         author: { "@id": `${AUTHOR_SITE}/#person` },
@@ -114,78 +111,164 @@ export default function Home({ version, snippets }: Props) {
       { "@type": "WebSite", "@id": `${ORIGIN}/#website`, url: ORIGIN, name: "smart-state", description: DESCRIPTION, inLanguage: "en" },
     ],
   };
+  const sizeOf = (fw: (typeof FWS)[number]) => sizes[fw === "nuxt" ? "vue" : fw === "vanilla" ? "core" : fw];
 
   return (
     <main className="home">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld(graph) }} />
 
-      <section className="hero">
-        <div className="hero-glow" aria-hidden="true" />
+      <section className="hero" aria-labelledby="hero-h">
+        <div className="hero-aura" aria-hidden="true" />
         <div className="hero-in">
           <div className="hero-text">
             <p className="eyebrow">
               <span className="eyebrow-dot" aria-hidden="true" />
-              v{version} · MIT · zero dependencies
+              v{version}
+              {!released && " · coming soon"} · MIT · zero dependencies
             </p>
-            <h1>
-              React's <code className="h1-code">useState</code>,<br />
-              <em data-text="grown up.">grown up.</em>
+            <h1 id="hero-h">
+              State that <em data-text="remembers.">remembers.</em>
+              <span className="h1-2">In every framework.</span>
             </h1>
             <p className="lede">
-              Persistent, shared across components and tabs, with TTL, versioned migrations, schema validation and debounced writes. One hook, no provider,
-              about 3.5 kB.
+              Persist it, share it across components, tabs and frameworks, let it expire, migrate it, validate it. One small engine, one storage format, and
+              the API your framework already speaks.
             </p>
+            <div className="hero-fws" aria-label="Frameworks">
+              {FWS.map((fw) => (
+                <a key={fw} href={`/${fw}`} className="hero-fw" data-fw={fw}>
+                  <Logo fw={fw} size={16} />
+                  {fw === "vanilla" ? "JS" : NAMES[fw]}
+                </a>
+              ))}
+            </div>
             <div className="actions">
               <a className="btn primary big" href="/docs/getting-started">
                 Get started
                 <span aria-hidden="true">→</span>
               </a>
-              <button type="button" className="cmd" data-copy={INSTALL} aria-label={`Copy: ${INSTALL}`}>
-                <span className="cmd-sign" aria-hidden="true">
-                  $
-                </span>
-                <code>{INSTALL}</code>
-                <span className="cmd-copy" data-copy-label>
-                  Copy
-                </span>
-              </button>
-            </div>
-            <div className="quick" data-copy-root>
-              <div className="quick-bar">
-                <span className="quick-dots" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span className="quick-name">Theme.tsx</span>
-                <button type="button" className="copy" data-copy="" aria-label="Copy the quick start">
-                  <span data-copy-label>Copy</span>
-                </button>
-              </div>
-              <div dangerouslySetInnerHTML={{ __html: snippets.quickstart }} />
+              <Install />
             </div>
           </div>
           <div className="hero-side">
-            <Island name="Visits" />
+            <Island name="Orbit" />
           </div>
         </div>
-        <ul className="facts" aria-label="At a glance">
-          <li>
-            <b>1</b> hook
-          </li>
-          <li>
-            <b>0</b> providers
-          </li>
-          <li>
-            <b>0</b> dependencies
-          </li>
-          <li>
-            <b>~3.5</b> kB min+gzip
-          </li>
-          <li>
-            React <b>18+</b>
-          </li>
-        </ul>
+        <p className="hero-hint">
+          <span className="hint-dot" aria-hidden="true" />
+          This is live: React, Vue, Svelte, Solid and plain JavaScript on one key. Press +1 on any of them, then reload the page.
+        </p>
+      </section>
+
+      <section className="band pick-band" id="pick" aria-labelledby="pick-h">
+        <div className="wrap pick">
+          <div className="pick-text">
+            <p className="eyebrow" data-reveal>
+              Your framework
+            </p>
+            <h2 id="pick-h" data-reveal>
+              Pick one. <em>The whole site follows.</em>
+            </h2>
+            <p className="sub" data-reveal>
+              Every sample and every demo below switches to it, and the choice is remembered, with smart-state itself: the nav and this switcher are two
+              components on one key. Each tab keeps its own, so two tabs can show two frameworks side by side.
+            </p>
+            <div data-reveal>
+              <Island name="Switcher" />
+            </div>
+          </div>
+          <div className="pick-code" data-reveal>
+            <FwCode panes={samples.quickstart} label="Quick start" />
+          </div>
+        </div>
+      </section>
+
+      <section className="band demos-band" id="demos" aria-labelledby="demos-h">
+        <div className="wrap">
+          <p className="eyebrow" data-reveal>
+            Live
+          </p>
+          <h2 id="demos-h" data-reveal>
+            Don't take our word for it. <em>Reload.</em>
+          </h2>
+          <p className="sub" data-reveal>
+            Three demos, running the packages in your browser, in the framework you picked. Each shows what is in your storage right now, and the few lines
+            that put it there.
+          </p>
+          <div className="demos">
+            {DEMOS.map((d) => (
+              <article className="demo" id={d.id} key={d.id} aria-labelledby={`${d.id}-h`}>
+                <header className="demo-head" data-reveal>
+                  <span className="demo-n">{d.n}</span>
+                  <div>
+                    <h3 id={`${d.id}-h`}>{d.title}</h3>
+                    <p>{d.say}</p>
+                  </div>
+                </header>
+                <div className="demo-body" data-reveal>
+                  <div className="demo-live">
+                    <Island name="Demo" props={{ kind: d.kind }} client="visible" />
+                  </div>
+                  <div className="demo-code">
+                    <FwCode panes={samples[d.kind]} label={`Demo ${d.n}`} />
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="band memory-band" id="one-memory" aria-labelledby="memory-h">
+        <div className="wrap memory-in">
+          <div>
+            <p className="eyebrow" data-reveal>
+              One memory
+            </p>
+            <h2 id="memory-h" data-reveal>
+              Six packages. <em>One format</em>, byte for byte.
+            </h2>
+            <p className="sub" data-reveal>
+              Every package writes the same plain value, or the same small envelope once a ttl or a version is set, and talks on the same channel names. A
+              React shell and a Vue widget on one page, a Svelte app replacing a Vue one: your users' state comes along. Byte-level fixtures in the
+              repository keep it that way.
+            </p>
+            <p data-reveal>
+              <a className="btn ghost" href="/docs/one-memory">
+                How the frameworks share it <span aria-hidden="true">→</span>
+              </a>
+            </p>
+          </div>
+          <div className="wire" data-reveal aria-label="What every package writes and listens to">
+            <div className="wire-row">
+              <span className="wire-k">localStorage["theme"]</span>
+              <code>"dark"</code>
+              <span className="wire-say">no ttl, no version: the plain value</span>
+            </div>
+            <div className="wire-row">
+              <span className="wire-k">localStorage["cart"]</span>
+              <code>
+                {"{"}
+                <b>"__vss":1</b>,"value":"[…]","expires":1767225600000,"v":2{"}"}
+              </code>
+              <span className="wire-say">with a ttl and a version: the envelope</span>
+            </div>
+            <div className="wire-row">
+              <span className="wire-k">BroadcastChannel</span>
+              <code>
+                <b>vss:</b>cart · <b>vss:session:</b>cart
+              </code>
+              <span className="wire-say">one name per key, sessionStorage apart</span>
+            </div>
+            <div className="wire-fws" aria-hidden="true">
+              {(["react", "vue", "solid", "svelte", "vanilla"] as const).map((fw) => (
+                <span key={fw} data-fw={fw}>
+                  <Logo fw={fw} size={18} />
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="band" id="features" aria-labelledby="features-h">
@@ -197,7 +280,7 @@ export default function Home({ version, snippets }: Props) {
             Everything you end up writing around <code>localStorage</code>, already written.
           </h2>
           <p className="sub" data-reveal>
-            Drop-in <code>useState</code> semantics, lazy initializer included. Each feature below is one key of the same options object.
+            Each feature is one key of the same options object, with the same name in every framework.
           </p>
           <ul className="features">
             {FEATURES.map((f) => (
@@ -213,46 +296,91 @@ export default function Home({ version, snippets }: Props) {
         </div>
       </section>
 
-      <section className="band demos-band" id="demos" aria-labelledby="demos-h">
+      <section className="band fws-band" id="frameworks" aria-labelledby="fws-h">
         <div className="wrap">
           <p className="eyebrow" data-reveal>
-            Live
+            The family
           </p>
-          <h2 id="demos-h" data-reveal>
-            Don't take our word for it. <em>Reload.</em>
+          <h2 id="fws-h" data-reveal>
+            The package for <em>your</em> framework.
           </h2>
           <p className="sub" data-reveal>
-            Five demos, running the published <code>smart-state@{version}</code> in your browser. Each shows what is in your storage right now, and the few lines
-            that put it there.
+            Each one is a thin binding over the same engine. Sizes are each package as an app ships it, the engine included and the framework left out,
+            minified and gzipped, measured when this site was built.
           </p>
-          <div className="demos">
-            {DEMOS.map((d) => (
-              <article className="demo" id={d.id} key={d.id} aria-labelledby={`${d.id}-h`}>
-                <header className="demo-head" data-reveal>
-                  <span className="demo-n">{d.n}</span>
-                  <div>
-                    <h3 id={`${d.id}-h`}>{d.title}</h3>
-                    <p>{d.say}</p>
-                  </div>
-                </header>
-                <div className="demo-body" data-reveal>
-                  <div className="demo-live">
-                    <Island name={d.island} client="visible" />
-                  </div>
-                  <div className="demo-code" data-copy-root>
-                    <div className="quick-bar">
-                      <span className="quick-name">the code</span>
-                      <button type="button" className="copy" data-copy="" aria-label={`Copy the code of demo ${d.n}`}>
-                        <span data-copy-label>Copy</span>
-                      </button>
-                    </div>
-                    <div dangerouslySetInnerHTML={{ __html: snippets[d.snippet] }} />
-                    {d.note && <p className="demo-note">{d.note}</p>}
-                  </div>
-                </div>
-              </article>
+          <ul className="fws">
+            {FRAMEWORKS.map((f) => (
+              <li key={f.id} data-reveal>
+                <a className="fwcard" href={`/${f.id}`} data-fw={f.id}>
+                  <span className="fwcard-top">
+                    <span className="fwcard-logo">
+                      <Logo fw={f.id} size={22} />
+                    </span>
+                    <span className="fwcard-size">{kb(sizeOf(f.id))} kB</span>
+                  </span>
+                  <span className="fwcard-name">{f.name}</span>
+                  <code className="fwcard-pkg">{f.pkg}</code>
+                  <span className="fwcard-pitch">{f.pitch}</span>
+                  <span className="fwcard-foot">
+                    {f.peer}
+                    {f.old && <span className="fwcard-old">was {f.old}</span>}
+                  </span>
+                </a>
+              </li>
             ))}
-          </div>
+          </ul>
+        </div>
+      </section>
+
+      <section className="band proof-band" aria-labelledby="proof-h">
+        <div className="wrap">
+          <p className="eyebrow" data-reveal>
+            In numbers
+          </p>
+          <h2 id="proof-h" data-reveal>
+            Numbers we can stand behind.
+          </h2>
+          <ul className="proof" data-reveal>
+            <li>
+              <b>{kb(Math.max(sizes.react, sizes.vue, sizes.solid, sizes.svelte))} kB</b>
+              <span>the largest framework package, engine included, min+gzip</span>
+            </li>
+            <li>
+              <b>0</b>
+              <span>dependencies, in every package</span>
+            </li>
+            <li>
+              <b>6</b>
+              <span>ways in: React, Vue, Nuxt, Solid, Svelte and plain JavaScript</span>
+            </li>
+            {numbers.downloads !== null && (
+              <li>
+                <b>{fmt(numbers.downloads)}</b>
+                <span>npm downloads last week, every package of the family together</span>
+              </li>
+            )}
+            {numbers.stars !== null && (
+              <li>
+                <b>{fmt(numbers.stars)}</b>
+                <span>
+                  stars on{" "}
+                  <a href={REPO} rel="noopener">
+                    GitHub
+                  </a>
+                </span>
+              </li>
+            )}
+            <li className="proof-you">
+              <b>You?</b>
+              <span>
+                Using it in production?{" "}
+                <a href={ISSUES} rel="noopener">
+                  Tell us
+                </a>
+                , and your project goes here.
+              </span>
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -262,106 +390,57 @@ export default function Home({ version, snippets }: Props) {
             Honestly
           </p>
           <h2 id="compare-h" data-reveal>
-            How it compares, including where it doesn't win.
+            How it compares, <em>including where it doesn't win.</em>
           </h2>
           <p className="sub" data-reveal>
-            Sizes are the tree-shaken import, min+gzip, measured with esbuild.
+            Against what people use in <FwText text={(fw) => NAMES[fw]} /> today. Pick another framework to see its table.
           </p>
-          <div className="compare-wrap" data-reveal>
-            <table className="compare">
-              <thead>
-                <tr>
-                  <th scope="col">
-                    <span className="sr-only">Feature</span>
-                  </th>
-                  <th scope="col" className="us">
-                    smart-state
-                  </th>
-                  <th scope="col">zustand + persist</th>
-                  <th scope="col">use-local-storage-state</th>
-                  <th scope="col">hand-rolled hook</th>
-                </tr>
-              </thead>
-              <tbody>
-                {COMPARE.map((row) => (
-                  <tr key={row.what}>
-                    <th scope="row">{row.what}</th>
-                    {row.cells.map(([kind, note], i) => (
-                      <td key={i} className={i === 0 ? "us" : undefined} data-kind={kind}>
-                        <span className="sign" aria-hidden="true">
-                          {SIGN[kind]}
-                        </span>
-                        <span className={note ? "note" : "sr-only"}>{note || SAY[kind]}</span>
-                      </td>
+          {FRAMEWORKS.map((f) => (
+            <div key={f.id} className="fwx-i compare-set" data-fw={f.id}>
+              <div className="compare-wrap" data-reveal>
+                <table className="compare">
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        <span className="sr-only">Feature</span>
+                      </th>
+                      <th scope="col" className="us">
+                        {f.pkg}
+                      </th>
+                      {f.compare.against.map((a) => (
+                        <th scope="col" key={a}>
+                          {a}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {f.compare.rows.map((row) => (
+                      <tr key={row.what}>
+                        <th scope="row">{row.what}</th>
+                        {row.cells.map(([kind, note], i) => (
+                          <td key={i} className={i === 0 ? "us" : undefined} data-kind={kind}>
+                            <span className="sign" aria-hidden="true">
+                              {SIGN[kind]}
+                            </span>
+                            <span className={note ? "note" : "sr-only"}>{note || SAY[kind]}</span>
+                          </td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="fair" data-reveal>
-            <p className="fair-h">To be fair</p>
-            <p>
-              zustand's persist middleware is excellent: it has custom and async storage, <code>partialize</code>, and versioned <code>migrate</code>.{" "}
-              <strong>If you need async adapters or partial persistence of a large store, use it.</strong> smart-state trades those for a drop-in{" "}
-              <code>useState</code> API with TTL, schema validation, debounced writes and a cookie recipe built in.
-            </p>
-            <p>
-              Built on <code>useSyncExternalStore</code>: concurrent-mode correct, tearing-safe, and it re-renders only the components that use the key.
-            </p>
-          </div>
+                  </tbody>
+                </table>
+              </div>
+              <div className="fair" data-reveal>
+                <p className="fair-h">To be fair</p>
+                <p>{f.compare.fair}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
-      <section className="band family-band" id="family" aria-labelledby="family-h">
-        <div className="wrap">
-          <p className="eyebrow" data-reveal>
-            One family
-          </p>
-          <h2 id="family-h" data-reveal>
-            React and Vue, one origin, <em>one memory</em>.
-          </h2>
-          <p className="sub" data-reveal>
-            smart-state writes the exact same storage envelope as its siblings, TTL and version included, and syncs over the same channel names. A React island
-            and a Vue app on the same origin read each other's persisted state out of the box. The format is a hard invariant, locked by byte-level fixture
-            tests.
-          </p>
-          <div className="family" data-reveal>
-            <a className="kin us" href={REPO} rel="noopener">
-              <span className="kin-fw">React</span>
-              <span className="kin-name">smart-state</span>
-              <span className="kin-say">The hook. You are here.</span>
-            </a>
-            <a className="kin" href={VUE_REPO} rel="noopener">
-              <span className="kin-fw">Vue</span>
-              <span className="kin-name">vue-smart-state</span>
-              <span className="kin-say">The same envelope, for Vue.</span>
-            </a>
-            <a className="kin" href={NUXT_REPO} rel="noopener">
-              <span className="kin-fw">Nuxt</span>
-              <span className="kin-name">nuxt-smart-state</span>
-              <span className="kin-say">The same envelope, for Nuxt.</span>
-            </a>
-          </div>
-          <div className="envelope" data-reveal aria-label="What the three write and listen to">
-            <div>
-              <span className="env-k">localStorage["theme"]</span>
-              <code>
-                {"{"}
-                <b>"__vss":1</b>,"value":"\"dark\"","expires":1765200000000,"v":2{"}"}
-              </code>
-            </div>
-            <div>
-              <span className="env-k">BroadcastChannel</span>
-              <code>
-                <b>vss:</b>theme
-              </code>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <SponsorBand name="smart-state" siblings="Vue and Nuxt" />
+      <SponsorBand />
 
       <section className="band closing" aria-labelledby="closing-h">
         <div className="wrap closing-in">
@@ -369,27 +448,21 @@ export default function Home({ version, snippets }: Props) {
             Give your state a <em>memory</em>.
           </h2>
           <div className="actions center" data-reveal>
-            <button type="button" className="cmd" data-copy={INSTALL} aria-label={`Copy: ${INSTALL}`}>
-              <span className="cmd-sign" aria-hidden="true">
-                $
-              </span>
-              <code>{INSTALL}</code>
-              <span className="cmd-copy" data-copy-label>
-                Copy
-              </span>
-            </button>
+            <Install />
             <a className="btn primary big" href="/docs/getting-started">
               Read the guide
               <span aria-hidden="true">→</span>
             </a>
           </div>
           <p className="closing-more" data-reveal>
-            Why it exists, and what goes wrong with <code>localStorage</code> plus <code>useState</code> once server rendering, many tabs and stale data show up:{" "}
+            Coming from <code>smart-state</code>, <code>vue-smart-state</code> or <code>nuxt-smart-state</code>? They keep working, and{" "}
+            <a href="/migrate">moving takes two lines</a>. Why it exists, and what goes wrong with <code>localStorage</code> once server rendering, many tabs
+            and stale data show up:{" "}
             <a href={BLOG_POST} rel="noopener">
               Persistent state in React and Next.js
             </a>
-            . Also on{" "}
-            <a href={NPM} rel="noopener">
+            . On{" "}
+            <a href={npm("@smart-state/core")} rel="noopener">
               npm
             </a>{" "}
             and{" "}

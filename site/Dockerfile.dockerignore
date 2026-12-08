@@ -7,5 +7,7 @@
 **/public/assets
 **/*.exe
 site/content.gen.ts
-src
-tests
+site/pkg
+site/widgets/svelte/gen
+**/tests
+**/coverage

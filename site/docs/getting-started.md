@@ -1,63 +1,188 @@
-`smart-state` is one hook, `useSmartState`, that starts out as `useState` and grows the things real apps end up writing by hand: persistence, state shared by key, cross-tab sync, expiry, migrations, validation, debounced writes and a cookie that the server can read. No provider, no store to create, zero dependencies, about 3.5 kB min+gzip.
+smart-state is state that remembers. It starts out as your framework's own state (a `useState`, a ref, a signal, a rune) and grows the things real apps end up writing by hand: persistence, state shared by key, cross-tab sync, expiry, migrations, validation, debounced writes, and a cookie the server can read. No provider, no store to wire, zero dependencies, about 4 kB min+gzip with its engine.
+
+Every package is a thin binding over one engine, `@smart-state/core`, and writes one storage format: whichever framework wrote a value, any other reads it.
 
 ## Install
 
-```bash
-npm install smart-state
-# or: pnpm add / bun add / yarn add
+Pick the package for your framework. Each one brings `@smart-state/core` along.
+
+```bash fw=react
+npm install @smart-state/react
+# React 18+, Next.js App Router included
 ```
 
-It needs React `>= 18` as a peer dependency, and nothing else.
+```bash fw=vue
+npm install @smart-state/vue
+# Vue 3.2+
+```
+
+```bash fw=nuxt
+npm install @smart-state/nuxt
+# Nuxt 3.15+ and 4: then add '@smart-state/nuxt' to modules in nuxt.config
+```
+
+```bash fw=solid
+npm install @smart-state/solid
+# solid-js 1.8+ and 2
+```
+
+```bash fw=svelte
+npm install @smart-state/svelte
+# Svelte 5.7+
+```
+
+```bash fw=vanilla
+npm install @smart-state/core
+# no framework at all
+```
+
+pnpm, yarn and bun work the same. The packages are plain ESM (and CJS where the ecosystem expects it), with types included.
 
 ## Your first state
 
-```tsx
-import { useSmartState } from 'smart-state'
+Without options it is your framework's own local state, nothing more.
+
+```tsx fw=react title=Counter.tsx
+import { useSmartState } from '@smart-state/react'
 
 function Counter() {
   const [count, setCount] = useSmartState(0)
-  return <button onClick={() => setCount(c => c + 1)}>{count}</button>
+  return <button onClick={() => setCount((c) => c + 1)}>{count}</button>
 }
 ```
 
-Without options it behaves exactly like `useState`: same initial value, same updater functions, lazy initializer included (`useSmartState(() => expensive())`). The state is local to the component.
+```vue fw=vue title=Counter.vue
+<script setup lang="ts">
+import { useState } from '@smart-state/vue'
 
-## What it returns
+const [count, setCount] = useState(0)
+</script>
 
-A three-element tuple:
-
-```tsx
-const [value, setValue, { reset, clear, flush }] = useSmartState(initial, options)
+<template>
+  <button @click="count++">{{ count }}</button>
+</template>
 ```
+
+```vue fw=nuxt title=Counter.vue
+<script setup lang="ts">
+// useSmartState is auto-imported by the module
+const [count] = useSmartState(0)
+</script>
+
+<template>
+  <button @click="count++">{{ count }}</button>
+</template>
+```
+
+```tsx fw=solid title=Counter.tsx
+import { createSmartState } from '@smart-state/solid'
+
+function Counter() {
+  const [count, setCount] = createSmartState(0)
+  return <button onClick={() => setCount((c) => c + 1)}>{count()}</button>
+}
+```
+
+```svelte fw=svelte title=Counter.svelte
+<script lang="ts">
+  import { smartState } from '@smart-state/svelte'
+
+  const count = smartState(0)
+</script>
+
+<button onclick={() => count.current++}>{count.current}</button>
+```
+
+```ts fw=vanilla title=counter.ts
+import { createSmartState } from '@smart-state/core'
+
+const count = createSmartState(0)
+count.subscribe((n) => (button.textContent = String(n)))
+button.onclick = () => count.set((n) => n + 1)
+```
+
+## What you get back
+
+Every binding gives you the value, a setter that takes a value or an updater `(current) => next`, and three controls:
 
 | | What it does |
 | --- | --- |
-| `value` | The current value. |
-| `setValue(next)` | A value or an updater `(current) => next`, as with `useState`. |
 | `reset()` | Back to the initial value (persisted too, when persistence is on). |
 | `clear()` | Removes the persisted entry and goes back to the initial value. |
 | `flush()` | Writes a pending [debounced](/docs/debounce-and-flush) value to storage right now; a no-op without one. |
 
+How the value comes back is your framework's way:
+
+| Package | Call | Returns |
+| --- | --- | --- |
+| `@smart-state/react` | `useSmartState(initial, options)` | `[value, setValue, { reset, clear, flush }]` |
+| `@smart-state/vue` | `useState(initial, options)` | `[ref, setValue, { reset, clear, flush }]` |
+| `@smart-state/nuxt` | `useSmartState(initial, options)` | the same as Vue, SSR-aware |
+| `@smart-state/solid` | `createSmartState(initial, options)` | `[accessor, setValue, { reset, clear, flush }]` |
+| `@smart-state/svelte` | `smartState(initial, options)` | an object: `.current`, `set`, `update`, `subscribe`, `reset`, `clear`, `flush` |
+| `@smart-state/core` | `createSmartState(initial, options)` | an object: `get`, `set`, `subscribe`, `reset`, `clear`, `flush`, `destroy` |
+
 ## Make it remember
 
-Add `persist` and a `storageKey`, and the value survives a reload:
+Add `persist` and a `storageKey`, and the value survives a reload. The options are the same in every framework:
 
-```tsx
+```tsx fw=react
 const [theme, setTheme] = useSmartState<'light' | 'dark'>('light', {
   persist: true,
   storageKey: 'theme',
-  syncTabs: true
+  syncTabs: true,
 })
 ```
 
-That one call restores the value on load, writes it on change, keeps other tabs in step, and, because keyed state lives in a shared store, gives **every component using `storageKey: 'theme'` the same value instantly, with no Context provider**.
+```ts fw=vue
+const [theme, setTheme] = useState<'light' | 'dark'>('light', {
+  persist: true,
+  storageKey: 'theme',
+  syncTabs: true,
+})
+```
 
-`persist: true` *requires* `storageKey`, and the persistence options (`ttl`, `syncTabs`, `serializer`, `version`…) only exist next to `persist`: using them without it is a type error, not a surprise at runtime. See [TypeScript](/docs/typescript).
+```ts fw=nuxt
+const [theme, setTheme] = useSmartState<'light' | 'dark'>('light', {
+  persist: true,
+  storageKey: 'theme',
+  storage: useCookieStorage(), // the server renders the stored theme
+})
+```
+
+```tsx fw=solid
+const [theme, setTheme] = createSmartState<'light' | 'dark'>('light', {
+  persist: true,
+  storageKey: 'theme',
+  syncTabs: true,
+})
+```
+
+```ts fw=svelte
+const theme = smartState<'light' | 'dark'>('light', {
+  persist: true,
+  storageKey: 'theme',
+  syncTabs: true,
+})
+```
+
+```ts fw=vanilla
+const theme = createSmartState<'light' | 'dark'>('light', {
+  persist: true,
+  storageKey: 'theme',
+  syncTabs: true,
+})
+```
+
+That one call restores the value on load, writes it on change, keeps other tabs in step, and gives **everything using `storageKey: 'theme'` the same value at once**: other components, other islands, even [another framework on the same page](/docs/one-memory). No provider.
+
+In the React, Solid, Svelte and vanilla packages, `persist: true` *requires* `storageKey`, and the persistence options (`ttl`, `syncTabs`, `serializer`, `version`…) only exist next to `persist`: using them without it is a type error. See [TypeScript](/docs/typescript).
 
 ## Where to go next
 
 - [Persistence and storage](/docs/persistence): keys, `localStorage` and `sessionStorage`, custom backends, serializers.
+- [One memory, every framework](/docs/one-memory): the format, and frameworks sharing a key.
 - [TTL](/docs/ttl): values that expire on their own.
 - [Validation and migrations](/docs/validation-and-migrations): treat storage as untrusted input.
-- [Cookies, SSR and Next.js](/docs/cookies-and-ssr): render the stored value from the first byte.
-- [API reference](/docs/api): every export and every option.
+- [Cookies and SSR](/docs/cookies-and-ssr): render the stored value from the first byte.
+- [API reference](/docs/api): every package, every export, every option.

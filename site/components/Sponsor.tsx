@@ -11,7 +11,7 @@ export const Heart = ({ size = 16 }: { size?: number }) => (
 // the band before the closing one: what sponsoring pays for, how to do it,
 // and the seat the first sponsor takes, with the layers of the family's
 // design trailing behind it
-export function SponsorBand({ name, siblings }: { name: string; siblings: string }) {
+export function SponsorBand() {
   return (
     <section className="band sponsor-band" id="sponsor" aria-labelledby="sponsor-h">
       <div className="wrap sponsor">
@@ -23,8 +23,8 @@ export function SponsorBand({ name, siblings }: { name: string; siblings: string
             Free. If you build on it, help keep it <em>maintained</em>.
           </h2>
           <p className="sub" data-reveal>
-            {name} is free and MIT-licensed. If your app depends on it, sponsoring pays for the time that goes into it: the releases, the fixes, the docs,
-            and its sister packages for {siblings}.
+            Every package of the family is free and MIT-licensed. If your app depends on one, sponsoring pays for the time that goes into all of them:
+            the releases, the fixes, the docs, and the next framework.
           </p>
           <div className="actions" data-reveal>
             <a className="btn primary big" href={SPONSOR} rel="noopener">
@@ -50,7 +50,7 @@ export function SponsorBand({ name, siblings }: { name: string; siblings: string
               </span>
               <span>
                 <b>Nobody yet.</b> Be the first, and your name goes here.
-                <span className="sr-only"> Sponsor {name} on GitHub.</span>
+                <span className="sr-only"> Sponsor smart-state on GitHub.</span>
               </span>
             </a>
           </div>
@@ -61,12 +61,12 @@ export function SponsorBand({ name, siblings }: { name: string; siblings: string
 }
 
 // the line at the foot of the docs index: said once, and quietly
-export function SponsorNote({ name }: { name: string }) {
+export function SponsorNote() {
   return (
     <p className="docs-sponsor">
       <Heart size={14} />
       <span>
-        {name} is free and MIT-licensed. If it saves you time,{" "}
+        smart-state is free and MIT-licensed. If it saves you time,{" "}
         <a href={SPONSOR} rel="noopener">
           you can sponsor it on GitHub
         </a>

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useSmartState } from "smart-state";
+import { useSmartState } from "@smart-state/react";
 
 type Theme = "light" | "dark";
 
@@ -27,8 +27,10 @@ export default function ThemeToggle() {
     <button
       type="button"
       className="theme"
-      aria-label="Toggle dark theme"
+      aria-label="Dark theme"
       data-theme-toggle=""
+      // theme.js sets aria-pressed before hydration, from the stored theme
+      suppressHydrationWarning
       onClick={() => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark")}
     >
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
