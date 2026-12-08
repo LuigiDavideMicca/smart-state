@@ -16,7 +16,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "satori": "^0.64.3",
-    "smart-state": "^0.4.0"
+    "smart-state": "^0.4.1"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",

@@ -6,13 +6,13 @@
 - `getSmartState` returns `undefined` and `setSmartState` is a no-op on the server; `useSmartSelector` renders `selector(undefined)`.
 - **Hydration renders the initial value**, exactly like the server did, and switches to the stored value right after: no hydration mismatch.
 - **Client-only renders read storage synchronously**: a Vite SPA, a client-side navigation, or anything mounted after hydration shows the stored value in its first frame, with no flash.
-- The build ships with a `'use client'` directive, so Server Components can import it as a client boundary. `readSmartCookie` is a plain function and works there too.
+- The main entry ships with a `'use client'` directive, because it holds the hooks: Server Components can import it as a client boundary, but cannot *call* anything from it. To read a cookie in a Server Component, import `readSmartCookie` from **`smart-state/server`** (new in 0.4.1).
 
 The one gap is the first paint of a server-rendered page: the server cannot read `localStorage`, so it renders the initial value, and the stored one arrives right after hydration. The cookie recipe closes it.
 
 ## The no-flash cookie recipe
 
-`cookieStorage()` is a storage backend over `document.cookie`, which means the server receives the value with every request. Read it there with `readSmartCookie` and pass it to the hook as the initial value: server and client render the same thing. Shown here with the Next.js App Router:
+`cookieStorage()` is a storage backend over `document.cookie`, which means the server receives the value with every request. Read it there with `readSmartCookie` from `smart-state/server` and pass it to the hook as the initial value: server and client render the same thing. Shown here with the Next.js App Router:
 
 ```tsx
 // theme.tsx
@@ -37,7 +37,7 @@ export function ThemeToggle({ initial }: { initial: Theme }) {
 ```tsx
 // app/layout.tsx — Server Component
 import { headers } from 'next/headers'
-import { readSmartCookie } from 'smart-state'
+import { readSmartCookie } from 'smart-state/server'
 import { ThemeToggle, type Theme } from './theme'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -66,6 +66,7 @@ readSmartCookie<T>(cookieHeader, key, options?): T | undefined
 - `cookieHeader` is the raw `Cookie` request header: `headers().get('cookie')`, `request.headers.get('cookie')`, `req.headers.cookie`. `null` and `undefined` are accepted.
 - It URI-decodes the value, understands the TTL and version envelope, and runs the same `serializer`, `version`, `migrate`, `schema` and `parse` options as the hook. Pass the same ones.
 - It returns `undefined` when the cookie is missing, expired or invalid.
+- In a Server Component, import it from `smart-state/server`: that entry has no `'use client'` directive and no React, and exports `readSmartCookie`, `cookieStorage` and the types. Called from the main entry, a Server Component fails with *"Attempted to call readSmartCookie() from the server but readSmartCookie is on the client"*. Route handlers, middleware, `getServerSideProps` and any plain Node server can use either entry.
 
 ## `cookieStorage`
 

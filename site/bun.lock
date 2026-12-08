@@ -10,7 +10,7 @@
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
         "satori": "^0.64.3",
-        "smart-state": "^0.4.0",
+        "smart-state": "^0.4.1",
       },
       "devDependencies": {
         "@types/bun": "^1.4.5",
@@ -217,7 +217,7 @@
 
     "scheduler": ["scheduler@0.28.0", "", {}, "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="],
 
-    "smart-state": ["smart-state@0.4.0", "", { "peerDependencies": { "react": ">=18" } }, "sha512-E9fMUvLXnspfF4Ob0GAVwuwTfaToH1wQXmrsGgbG3AKZKqFZpcBWLl1bg5ugFHO7Vt2RJxcc9gWlA6k3jNte2w=="],
+    "smart-state": ["smart-state@0.4.1", "", { "peerDependencies": { "react": ">=18" } }, "sha512-PUBz18fZIHDhsMkGdv1OlfTF2OxXmVvsRk7c4dUa6mNdXlrUCXXPTR98rxmSMxDT4sSdkVDx5bEqe+/hdiiLew=="],
 
     "source-map-js": ["source-map-js@1.3.0", "", {}, "sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q=="],
 

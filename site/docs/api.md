@@ -12,7 +12,7 @@ Everything `smart-state` exports. One entry point: `import { … } from 'smart-s
 | [`clearSmartState`](#clearsmartstate) | Function |
 | [`subscribeSmartState`](#subscribesmartstate) | Function |
 | [`cookieStorage`](#cookiestorage) | Storage adapter |
-| [`readSmartCookie`](#readsmartcookie) | Function, server-safe |
+| [`readSmartCookie`](#readsmartcookie) | Function; from `smart-state/server` in Server Components |
 
 ### useSmartState
 
@@ -95,7 +95,7 @@ function readSmartCookie<T>(
 ): T | undefined
 ```
 
-Reads a value `cookieStorage` wrote, from a raw `Cookie` header, with the same decoding as the hook. `undefined` when missing, expired or invalid.
+Reads a value `cookieStorage` wrote, from a raw `Cookie` header, with the same decoding as the hook. `undefined` when missing, expired or invalid. In a Server Component, import it from `smart-state/server` (since 0.4.1), which exports it with `cookieStorage` and the types and carries no `'use client'` directive.
 
 The keyed functions also have an overload for the keys of [`SmartStateRegistry`](/docs/typescript#typed-keys), which types them without generics.
 

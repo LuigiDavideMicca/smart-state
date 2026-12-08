@@ -126,7 +126,7 @@ export function Footer({ version }: { version: string }) {
         <a href={SOURCE_OF_SITE} rel="noopener">
           Its source
         </a>{" "}
-        lives in the repository.
+        lives in the repository. Visits are counted by Umami on the same server: no cookie, and no IP address stored.
       </p>
     </footer>
   );
