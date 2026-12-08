@@ -23,6 +23,12 @@ Same auto-imports (`useSmartState`, `useCookieStorage`, `cookieStorage`), same `
 
 Docs and the full migration guide: [smart-state.luigimicca.com/migrate](https://smart-state.luigimicca.com/migrate).
 
+## Sponsors
+
+smart-state is free and MIT-licensed. If your team relies on it, [sponsoring it](https://github.com/sponsors/LuigiDavideMicca) pays for the time that keeps it maintained.
+
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/LuigiDavideMicca)
+
 ## License
 
 [MIT](./LICENSE) © [Luigi Davide Micca](https://luigimicca.com)
