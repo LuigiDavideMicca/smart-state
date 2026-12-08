@@ -1,0 +1,3 @@
+{ "name": "smoke-solid2", "private": true, "type": "module",
+  "scripts": { "build": "node --conditions=browser check.mjs" },
+  "dependencies": { "solid-js": "^2.0.5" } }
