@@ -1,4 +1,5 @@
-import { AUTHOR, AUTHOR_SITE, BLOG_POST, BORGO, ISSUES, NAME, NPM, NUXT_SITE, REACT_SITE, RELEASES, REPO, SOURCE_OF_SITE } from "@/lib/site";
+import { Heart } from "@/components/Sponsor";
+import { AUTHOR, AUTHOR_SITE, BLOG_POST, BORGO, ISSUES, NAME, NPM, NUXT_SITE, REACT_SITE, RELEASES, REPO, SOURCE_OF_SITE, SPONSOR } from "@/lib/site";
 
 // the family's mark, in Vue's shape: three layers of a V, the newest in
 // front, the older ones trailing behind it as the React mark's squares do, and the dot that stays
@@ -61,6 +62,10 @@ export function Nav({ version, here }: { version: string; here: string }) {
           <a href="/changelog" aria-current={at("/changelog")}>
             Changelog
           </a>
+          <a href="/#sponsor" className="nav-sponsor">
+            <Heart size={14} />
+            Sponsor
+          </a>
           <a href={NPM} rel="noopener" className="only-menu">
             npm
           </a>
@@ -119,6 +124,10 @@ export function Footer({ version }: { version: string }) {
           </a>
           <a href={ISSUES} rel="noopener">
             Issues
+          </a>
+          <a href={SPONSOR} rel="noopener" className="foot-sponsor">
+            <Heart size={13} />
+            Sponsor
           </a>
         </nav>
         <nav aria-label="The family">

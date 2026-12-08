@@ -11,6 +11,7 @@ export const NPM = "https://www.npmjs.com/package/vue-smart-state";
 export const RELEASES = `${REPO}/releases`;
 export const ISSUES = `${REPO}/issues`;
 export const SOURCE_OF_SITE = `${REPO}/tree/main/site`;
+export const SPONSOR = "https://github.com/sponsors/LuigiDavideMicca";
 
 // the family: one stored format, three frameworks, a site each
 export const REACT_SITE = "https://smart-state.luigimicca.com";
