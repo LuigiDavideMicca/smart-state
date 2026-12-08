@@ -1,13 +1,17 @@
 name: publish
 
+# Never automatic: run it by hand once a release tag exists. It publishes
+# every package of the family at that tag, engine first, the old names last.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to publish (e.g. v0.2.0)'
+        description: 'Release tag to publish from (e.g. @smart-state/core@0.5.0)'
         required: true
+      dry-run:
+        description: 'Pack and check only, publish nothing'
+        type: boolean
+        default: true
 
 # npm Trusted Publishing (OIDC): no tokens, provenance attached.
 permissions:
@@ -20,13 +24,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+          ref: ${{ inputs.tag }}
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run build
+      - run: bun run test
+      - run: bun run size
+      # bun pm pack turns workspace:^ into real ranges; npm publishes the tarballs
+      - run: bun run pack
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm >= 11.5 for the OIDC exchange.
       - run: npm install -g npm@latest
-      - run: npm publish --provenance --access public
+      - name: Publish, in dependency order
+        env:
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: |
+          for name in smart-state-core smart-state-react smart-state-vue smart-state-solid smart-state-svelte smart-state-nuxt smart-state vue-smart-state nuxt-smart-state; do
+            tarball=$(ls .pack/${name}-[0-9]*.tgz)
+            echo "::group::$tarball"
+            npm publish "$tarball" --provenance --access public $DRY_RUN
+            echo "::endgroup::"
+          done

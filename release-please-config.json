@@ -1,0 +1,70 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "3ab6ab24f5aa650a0d1fc13579baf0704e53660a",
+  "release-type": "node",
+  "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": false,
+  "include-component-in-tag": true,
+  "tag-separator": "@",
+  "separate-pull-requests": false,
+  "exclude-paths": [
+    "site",
+    ".github/workflows/site.yml"
+  ],
+  "packages": {
+    "packages/core": {
+      "component": "@smart-state/core",
+      "package-name": "@smart-state/core"
+    },
+    "packages/react": {
+      "component": "@smart-state/react",
+      "package-name": "@smart-state/react"
+    },
+    "packages/vue": {
+      "component": "@smart-state/vue",
+      "package-name": "@smart-state/vue"
+    },
+    "packages/nuxt": {
+      "component": "@smart-state/nuxt",
+      "package-name": "@smart-state/nuxt"
+    },
+    "packages/solid": {
+      "component": "@smart-state/solid",
+      "package-name": "@smart-state/solid"
+    },
+    "packages/svelte": {
+      "component": "@smart-state/svelte",
+      "package-name": "@smart-state/svelte"
+    },
+    "packages/legacy/smart-state": {
+      "component": "smart-state",
+      "package-name": "smart-state"
+    },
+    "packages/legacy/vue-smart-state": {
+      "component": "vue-smart-state",
+      "package-name": "vue-smart-state"
+    },
+    "packages/legacy/nuxt-smart-state": {
+      "component": "nuxt-smart-state",
+      "package-name": "nuxt-smart-state"
+    }
+  },
+  "plugins": [
+    {
+      "type": "linked-versions",
+      "groupName": "smart-state",
+      "components": [
+        "@smart-state/core",
+        "@smart-state/react",
+        "@smart-state/vue",
+        "@smart-state/nuxt",
+        "@smart-state/solid",
+        "@smart-state/svelte",
+        "smart-state",
+        "vue-smart-state",
+        "nuxt-smart-state"
+      ]
+    }
+  ],
+  "include-v-in-tag": false
+}

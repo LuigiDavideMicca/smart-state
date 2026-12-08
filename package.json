@@ -13,11 +13,13 @@
     "packages/conformance"
   ],
   "scripts": {
-    "build": "bun run --filter @smart-state/core build && bun run --filter '@smart-state/react' --filter '@smart-state/vue' --filter '@smart-state/solid' --filter '@smart-state/svelte' build && bun run --filter @smart-state/nuxt build && bun run --filter './packages/legacy/*' build",
+    "build": "bun run --filter '*' build",
     "test": "bun run --filter '*' test",
     "typecheck": "bun run --filter '*' typecheck",
     "size": "bun scripts/size.ts",
-    "pack:check": "bun scripts/pack-check.ts"
+    "pack": "bun scripts/pack.ts",
+    "smoke": "bun scripts/smoke.ts",
+    "verify": "bun run typecheck && bun run test && bun run build && bun run size && bun run pack"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",

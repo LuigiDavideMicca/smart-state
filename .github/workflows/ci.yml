@@ -5,13 +5,46 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun install
-      - run: bun run typecheck
-      - run: bun run test
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Typecheck (type tests included)
+        run: bun run typecheck
+      - name: Build
+        run: bun run build
+      - name: Test (each package + the conformance suite)
+        run: bun run test
+      - name: Size budget (4 kB min+gzip per binding, engine included)
+        run: bun run size
+      - name: Pack every package and check the tarballs
+        run: bun run pack
+      - name: npm pack --dry-run, as npm sees each package
+        run: |
+          for dir in packages/core packages/react packages/vue packages/solid packages/svelte packages/nuxt packages/legacy/*; do
+            (cd "$dir" && npm pack --dry-run)
+          done
+
+  smoke:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Install the tarballs in fresh apps (React, Next.js, Vue, Nuxt, Solid, Svelte) and build them
+        run: bun run smoke
