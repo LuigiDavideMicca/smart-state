@@ -19,6 +19,16 @@ bun run build && bun run start
 node scripts/e2e.ts http://127.0.0.1:3000   # every page, the switcher, two tabs, the hero, a ttl
 ```
 
+Checks in a real browser, against a running build on 127.0.0.1:
+
+```bash
+node scripts/e2e.ts http://127.0.0.1:3000      # every page, the switcher, two tabs, the hero, a ttl
+node scripts/demos.ts http://127.0.0.1:3000    # every demo mounts in every framework, phone and desktop, light and dark
+node scripts/layout.ts http://127.0.0.1:3000   # phones: no sideways scroll, copy buttons clear of the code
+```
+
+**Launch day**, once 0.5.0 is on npm: apply the commit on the `family/site-npm` branch (the demos move from the repository's sources to the published packages; it also sets `LAUNCHED` in `lib/site.ts` to `true`, which drops "coming soon"), then run `bun install` in `site/` and commit the updated `bun.lock`: until the packages are published it cannot list them.
+
 The image is built from the root of the repository, because the site reads the packages:
 
 ```bash
