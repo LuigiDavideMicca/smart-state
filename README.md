@@ -7,6 +7,8 @@ A type-safe, reactive, persistent and cross-tab synced `useState` composable for
 [![bundle size](https://img.shields.io/bundlephobia/minzip/vue-smart-state)](https://bundlephobia.com/package/vue-smart-state)
 [![license](https://img.shields.io/npm/l/vue-smart-state)](./LICENSE)
 
+**Docs and live demos: [vue-smart-state.luigimicca.com](https://vue-smart-state.luigimicca.com)** — try persistence, tab sync, TTL, migrations and a reactive key in your browser.
+
 If you searched for *"React useState for Vue"*, *"Vue localStorage composable"*, *"Vue persistent state with expiry"* or *"sync Vue state across tabs"* — this is that package, in one dependency-free call.
 
 ## Why
