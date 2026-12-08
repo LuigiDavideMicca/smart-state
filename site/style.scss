@@ -1,5 +1,5 @@
 // smart-state — "afterglow": state that stays lit after the moment that
-// made it. A night ground, one phosphor green that persists, an amber for
+// made it. A night ground, one azure phosphor that persists, an amber for
 // time, and layers that trail behind what changed. Hand-made; no framework.
 
 // ───────────────────────────────────────────── tokens
@@ -14,13 +14,13 @@
   --text: #0b0e17;
   --text-2: #363d4d;
   --muted: #5d6578;
-  --accent: #06764f;
-  --glow: #2bd99b;
-  --glow-soft: rgba(43, 217, 155, 0.16);
+  --accent: #0a6e96;
+  --glow: #5cc8f5;
+  --glow-soft: rgba(92, 200, 245, 0.16);
   --amber: #8f5300;
   --amber-fill: #ffb547;
   --rose: #c0264e;
-  --on-glow: #04140d;
+  --on-glow: #031621;
   --shadow: 0 1px 2px rgba(12, 16, 28, 0.05), 0 12px 32px -12px rgba(12, 16, 28, 0.16);
   --shadow-lg: 0 2px 4px rgba(12, 16, 28, 0.04), 0 30px 70px -24px rgba(12, 16, 28, 0.28);
   --grid-dot: rgba(12, 16, 28, 0.07);
@@ -53,8 +53,8 @@
   --text: #edeff5;
   --text-2: #bcc2cf;
   --muted: #8f96aa;
-  --accent: #5ff0b9;
-  --glow-soft: rgba(43, 217, 155, 0.13);
+  --accent: #7fd8ff;
+  --glow-soft: rgba(92, 200, 245, 0.13);
   --amber: #ffbe5c;
   --rose: #ff7a9c;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
@@ -242,12 +242,12 @@ h2 em {
     border-color: transparent;
     color: var(--on-glow);
     box-shadow:
-      0 0 0 1px rgba(43, 217, 155, 0.4),
-      0 10px 30px -10px rgba(43, 217, 155, 0.65);
+      0 0 0 1px rgba(92, 200, 245, 0.4),
+      0 10px 30px -10px rgba(92, 200, 245, 0.65);
     &:hover:not(:disabled) {
       box-shadow:
-        0 0 0 1px rgba(43, 217, 155, 0.6),
-        0 14px 40px -10px rgba(43, 217, 155, 0.85);
+        0 0 0 1px rgba(92, 200, 245, 0.6),
+        0 14px 40px -10px rgba(92, 200, 245, 0.85);
       transform: translateY(-1px);
     }
   }
@@ -659,7 +659,7 @@ h2 em {
   width: 900px;
   height: 900px;
   background:
-    radial-gradient(closest-side, rgba(43, 217, 155, 0.22), transparent 70%),
+    radial-gradient(closest-side, rgba(92, 200, 245, 0.22), transparent 70%),
     radial-gradient(closest-side at 20% 80%, rgba(255, 181, 71, 0.1), transparent 70%);
   pointer-events: none;
 }
@@ -686,7 +686,7 @@ h2 em {
     line-height: 0.9;
     padding-right: 0.06em;
     color: var(--accent);
-    text-shadow: 0 0 36px rgba(43, 217, 155, 0.35);
+    text-shadow: 0 0 36px rgba(92, 200, 245, 0.35);
     // the afterglow: the words leave two fading copies of themselves behind
     &::before,
     &::after {
@@ -825,8 +825,8 @@ h2 em {
   position: absolute;
   inset: 36px 36px 0 0;
   border-radius: 26px;
-  border: 1px solid rgba(43, 217, 155, 0.35);
-  background: linear-gradient(160deg, rgba(43, 217, 155, 0.1), rgba(43, 217, 155, 0.02));
+  border: 1px solid rgba(92, 200, 245, 0.35);
+  background: linear-gradient(160deg, rgba(92, 200, 245, 0.1), rgba(92, 200, 245, 0.02));
   transition:
     transform 0.9s var(--ease),
     opacity 0.9s;
@@ -858,7 +858,7 @@ h2 em {
   border: 1px solid var(--line-2);
   box-shadow:
     var(--shadow-lg),
-    0 0 80px -20px rgba(43, 217, 155, 0.35);
+    0 0 80px -20px rgba(92, 200, 245, 0.35);
 }
 
 .memory-kicker {
@@ -994,7 +994,7 @@ h2 em {
       transform 0.3s var(--ease),
       box-shadow 0.3s;
     &:hover {
-      border-color: rgba(43, 217, 155, 0.55);
+      border-color: rgba(92, 200, 245, 0.55);
       transform: translateY(-3px);
       box-shadow:
         var(--shadow),
@@ -1055,7 +1055,7 @@ h2 em {
   color: var(--accent);
   padding: 6px 10px;
   border-radius: 10px;
-  border: 1px solid rgba(43, 217, 155, 0.4);
+  border: 1px solid rgba(92, 200, 245, 0.4);
   background: var(--glow-soft);
   margin-top: 4px;
 }
@@ -1781,8 +1781,8 @@ $hues: (
     border-color: var(--glow);
   }
   &.us {
-    border-color: rgba(43, 217, 155, 0.6);
-    box-shadow: 0 0 60px -20px rgba(43, 217, 155, 0.55);
+    border-color: rgba(92, 200, 245, 0.6);
+    box-shadow: 0 0 60px -20px rgba(92, 200, 245, 0.55);
   }
 }
 
@@ -2688,7 +2688,7 @@ pre.code {
   span {
     color: transparent;
     -webkit-text-stroke: 2px var(--glow);
-    text-shadow: 0 0 60px rgba(43, 217, 155, 0.25);
+    text-shadow: 0 0 60px rgba(92, 200, 245, 0.25);
   }
 }
 
