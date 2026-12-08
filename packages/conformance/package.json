@@ -1,0 +1,28 @@
+{
+  "name": "@smart-state/conformance",
+  "version": "0.5.0",
+  "private": true,
+  "description": "One behaviour suite for every smart-state adapter (react, vue, solid, svelte, vanilla core) and the byte-level envelope fixtures they all share. Not published.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@smart-state/core": "workspace:*",
+    "@smart-state/react": "workspace:*",
+    "@smart-state/solid": "workspace:*",
+    "@smart-state/svelte": "workspace:*",
+    "@smart-state/vue": "workspace:*",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vue/server-renderer": "^3.5.47",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "solid-js": "^1.9.20",
+    "svelte": "^5.60.2",
+    "vue": "^3.5.47"
+  }
+}

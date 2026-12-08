@@ -1,0 +1,35 @@
+import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vitest/config'
+
+const source = (path: string): string => fileURLToPath(new URL(path, import.meta.url))
+
+// Every adapter from its sources, sharing one @smart-state/core module, as in
+// an app that uses several frameworks.
+const alias = {
+  '@smart-state/core': source('../core/src/index.ts'),
+  '@smart-state/react/server': source('../react/src/server.ts'),
+  '@smart-state/react': source('../react/src/index.ts'),
+  '@smart-state/vue': source('../vue/src/index.ts'),
+  '@smart-state/solid': source('../solid/src/index.ts'),
+  '@smart-state/svelte': source('../svelte/src/index.ts')
+}
+
+export default defineConfig({
+  plugins: [svelte()],
+  resolve: { alias },
+  test: {
+    projects: [
+      {
+        extends: true,
+        // the browser builds of Solid and Svelte
+        resolve: { conditions: ['browser', 'development'] },
+        test: { name: 'browser', environment: 'happy-dom', include: ['tests/*.test.ts'] }
+      },
+      {
+        extends: true,
+        test: { name: 'server', environment: 'node', include: ['tests/server/*.test.{ts,tsx}'] }
+      }
+    ]
+  }
+})
