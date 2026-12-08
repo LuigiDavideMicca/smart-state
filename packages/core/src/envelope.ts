@@ -141,7 +141,7 @@ export function decodeStored<T>(raw: string, options: DecodeOptions<T>, key: str
         value: undefined,
         expires,
         rejected: new Error(
-          `stored version ${fromVersion} of key "${key}" is newer than version ${version} — keeping the initial value`
+          `stored version ${fromVersion} of key "${key}" is newer than version ${version}`
         )
       }
     }
@@ -157,7 +157,7 @@ export function decodeStored<T>(raw: string, options: DecodeOptions<T>, key: str
         value: undefined,
         expires,
         unsupported: new Error(
-          `async schema validation is not supported for key "${key}" — keeping the initial value`
+          `async schema validation is not supported for key "${key}"`
         )
       }
     }

@@ -7,6 +7,7 @@ import type { RegistryKey, SmartStateRegistry } from './store'
 
 export {
   createSmartState,
+  bindSmartState,
   getSmartState,
   setSmartState,
   resetSmartState,

@@ -759,20 +759,45 @@ export interface SmartState<T> extends SmartStateControls {
    * and in sync with other tabs.
    */
   subscribe: (listener: (value: T) => void) => () => void
-  /** Remove every listener added through this object, freeing the state if nothing else uses it. */
+  /**
+   * Let go of the state: remove every listener added through this object,
+   * flush a pending write, and free the key if nothing else uses it.
+   */
   destroy: () => void
 }
 
 /**
  * The framework-free smart state: persistent, shared by key with every other
- * user in this tab (React, Solid, Svelte or vanilla), synced across tabs,
- * with TTL, versioned migrations, validation and debounced writes. On the
+ * user in this tab (React, Solid, Svelte, Vue or vanilla), synced across
+ * tabs, with TTL, versioned migrations, validation and debounced writes.
+ *
+ * It stays alive until `destroy()`: debounced writes, the TTL timer and tab
+ * sync work with or without subscribers. `destroy()` lets go of it (a
+ * pending write is flushed, and if nothing else uses the key it is freed);
+ * it can still be read and set afterwards, straight from storage. On the
  * server it is a plain in-memory value that starts from `initialValue`.
  */
 export function createSmartState<T>(
   initialValue: T | (() => T),
   options: SmartStateOptions<T> = {}
 ): SmartState<T> {
+  return handle(initialValue, options, true)
+}
+
+/**
+ * `createSmartState` for framework bindings: the same object, but alive only
+ * while something subscribes, so a key nobody reads any more is freed (a
+ * Svelte `.current` no template reads, a Solid owner disposed). Without a
+ * subscriber, each write goes straight to storage.
+ */
+export function bindSmartState<T>(
+  initialValue: T | (() => T),
+  options: SmartStateOptions<T> = {}
+): SmartState<T> {
+  return handle(initialValue, options, false)
+}
+
+function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, hold: boolean): SmartState<T> {
   let store = (smartStore(initialValue, options) ?? localStore(initialValue)) as Store<T>
   const removers = new Set<() => void>()
   /** Run `fn` on the live store, freeing it again when nothing listens. */
@@ -784,7 +809,29 @@ export function createSmartState<T>(
       release(store as Store<unknown>)
     }
   }
-  release(store as Store<unknown>)
+  const subscribe = (listener: (value: T) => void): (() => void) => {
+    let last = using((live) => live.get())
+    const unsubscribe = store.subscribe(() => {
+      const value = store.get()
+      if (Object.is(value, last)) return
+      last = value
+      listener(value)
+    })
+    // adopt() inside subscribe may have moved on to the live store
+    while (store.forward) store = store.forward
+    let active = true
+    const remove = (): void => {
+      if (!active) return
+      active = false
+      removers.delete(remove)
+      unsubscribe()
+    }
+    removers.add(remove)
+    return remove
+  }
+  // held: one listener of its own keeps the store (its timers, its channel) alive until destroy()
+  if (hold) subscribe(() => {})
+  else release(store as Store<unknown>)
   return {
     initial: store.initial,
     get: () => using((live) => live.get()),
@@ -792,26 +839,7 @@ export function createSmartState<T>(
     reset: () => using((live) => live.controls.reset()),
     clear: () => using((live) => live.controls.clear()),
     flush: () => using((live) => live.flush()),
-    subscribe: (listener) => {
-      let last = using((live) => live.get())
-      const unsubscribe = store.subscribe(() => {
-        const value = store.get()
-        if (Object.is(value, last)) return
-        last = value
-        listener(value)
-      })
-      // adopt() inside subscribe may have moved on to the live store
-      while (store.forward) store = store.forward
-      let active = true
-      const remove = (): void => {
-        if (!active) return
-        active = false
-        removers.delete(remove)
-        unsubscribe()
-      }
-      removers.add(remove)
-      return remove
-    },
+    subscribe,
     destroy: () => removers.forEach((remove) => remove())
   }
 }

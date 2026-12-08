@@ -114,7 +114,7 @@ const validatePayload = <T>(value: T, options: UseStateOptions<T>): T | undefine
       const result = schema['~standard'].validate(value)
       if (result instanceof Promise) {
         console.error(
-          `[smart-state] async schema validation is not supported for key "${storageKey}" — keeping the initial value`
+          `[smart-state] async schema validation is not supported for key "${storageKey}"`
         )
         return undefined
       }

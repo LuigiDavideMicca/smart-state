@@ -9,7 +9,7 @@
 // `.svelte` components, `.svelte.js/.ts` modules and on the server alike.
 import { createSubscriber } from 'svelte/reactivity'
 import {
-  createSmartState,
+  bindSmartState,
   type SetSmartState,
   type SmartState as CoreSmartState,
   type SmartStateControls,
@@ -50,7 +50,7 @@ export class SmartState<T> implements SmartStateControls {
   readonly #track: () => void
 
   constructor(initialValue: T | (() => T), options: SmartStateOptions<T> = {}) {
-    const state = (this.#state = createSmartState(initialValue, options))
+    const state = (this.#state = bindSmartState(initialValue, options))
     this.#track = createSubscriber((update) => state.subscribe(update))
   }
 

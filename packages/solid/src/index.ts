@@ -4,7 +4,7 @@
 import * as solid from 'solid-js'
 import { createSignal, getOwner, onCleanup, type Accessor } from 'solid-js'
 import {
-  createSmartState as createStore,
+  bindSmartState as createStore,
   isClient,
   type SetSmartState,
   type SmartStateControls,

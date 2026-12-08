@@ -67,7 +67,7 @@ The auto-imports (`useSmartState`, `useCookieStorage`, `cookieStorage` and the t
 - **`@smart-state/core`**: `createSmartState(initial, options)` for plain TypeScript (`get`, `set`, `subscribe`, `reset`, `clear`, `flush`, `destroy`), and the by-key functions.
 - **`@smart-state/solid`** and **`@smart-state/svelte`**.
 - **`cookieStorage()` returns the same object for the same options** in React too (it already did in Vue).
-- **Error messages are the same in every package**: a value stored by a newer version reports `stored version 3 of key "k" is newer than version 2 — keeping the initial value`, and a schema failure reports `schema validation failed for key "k": <issues>`. If you matched on the old React wording (`stored value has version…`, `schema rejected stored value…`), update the match.
+- **Error messages are the same in every package**: a value stored by a newer version reports `stored version 3 of key "k" is newer than version 2`, and a schema failure reports `schema validation failed for key "k": <issues>`. If you matched on the old React wording (`stored value has version…`, `schema rejected stored value…`), update the match.
 
 ## Typed keys and the old names
 

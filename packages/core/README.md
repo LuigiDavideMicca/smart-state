@@ -46,12 +46,14 @@ theme.get() // 'dark', also after a reload, and in every other tab
 | `reset()` | Back to the initial value, persisted. |
 | `clear()` | Remove the stored entry and go back to the initial value. |
 | `flush()` | Write a pending debounced value now. |
-| `destroy()` | Remove every listener added through this object. |
+| `destroy()` | Let go: remove its listeners, flush a pending write, free the key if nothing else uses it. |
 | `initial` | The initial value (a lazy initializer has run). |
 
 ## One store per key
 
-Every `createSmartState`, React `useSmartState`, Solid `createSmartState` and Svelte `smartState` persisting under the same key (and storage) in one page is **one store**: they see each other's writes at once, with no provider. A store lives while something subscribes to it; when the last listener leaves, a pending debounced write is flushed and the store is freed, so ever-changing keys (`draft-${id}`) do not pile up. The next use reads storage afresh. Without a subscriber, a write goes straight to storage (there is nothing to debounce for).
+Every `createSmartState`, React `useSmartState`, Solid `createSmartState` and Svelte `smartState` persisting under the same key (and storage) in one page is **one store**: they see each other's writes at once, with no provider.
+
+A state made with `createSmartState` stays alive until you call `destroy()`: debounced writes, the TTL and tab sync all work whether or not anything subscribes. `destroy()` flushes a pending write and lets go of the key; once nothing else uses it, it is freed from memory, so ever-changing keys (`draft-${id}`) do not pile up. A destroyed state can still be read and set: straight from and to storage.
 
 A Vue `useState` on the same key is told about every write too, in both directions.
 
@@ -120,7 +122,7 @@ Plain JSON without a TTL or a version; otherwise the envelope `{"__vss":1,"value
 
 ## For binding authors
 
-`smartStore`, `localStore`, `releaseStore`, `watchSmartState` and `peekSmartState` are the low-level store API the React binding is built on; `decodeStored`, `encodeEnvelope`, `joinChannel`, `peersOf` and `listenToStorage` are what the Vue binding uses. Read [the React binding](../react/src/index.ts) (about 100 lines) to see them at work.
+`bindSmartState` is `createSmartState` alive only while something subscribes (what the Solid and Svelte bindings use, so a key nobody reads is freed); `smartStore`, `localStore`, `releaseStore`, `watchSmartState` and `peekSmartState` are the low-level store API the React binding is built on; `decodeStored`, `encodeEnvelope`, `joinChannel`, `peersOf` and `listenToStorage` are what the Vue binding uses. Read [the React binding](../react/src/index.ts) (about 100 lines) to see them at work.
 
 ## License
 
