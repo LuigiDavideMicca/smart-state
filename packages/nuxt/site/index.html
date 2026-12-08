@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>nuxt-smart-state</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- no script settles the theme: the server read the cookie and wrote it
+         into the first element of the body, so the first paint is right -->
+    <link rel="stylesheet" href="/assets/style.css" />
+  </head>
+  <body>
+    <div id="root"><!--app--></div>
+    <!--props-->
+    <script type="module" src="/assets/client.js"></script>
+    <script src="/site.js" defer></script>
+    <!-- the visit counter: Umami, on this same server, at this site's own
+         address under /_u/. No cookie, no IP address kept -->
+    <script defer src="/_u/script.js" data-website-id="037c89cb-da02-423b-8d31-608f6e739ad7" data-host-url="https://nuxt-smart-state.luigimicca.com/_u" data-domains="nuxt-smart-state.luigimicca.com"></script>
+  </body>
+</html>

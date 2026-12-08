@@ -1,0 +1,16 @@
+node_modules
+.env
+.borgo/*
+!.borgo/api-types.d.ts
+dist
+public/assets
+*.db
+.DS_Store
+# borgo.Uploads in development: ignored here, so the dev watcher never
+# rebuilds on an upload
+uploads/
+# written by scripts/content.ts on every build
+content.gen.ts
+# written by scripts/vue-demo.ts on every build
+vue-demo.gen.ts
+public/vue

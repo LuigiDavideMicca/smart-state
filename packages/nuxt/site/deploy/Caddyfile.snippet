@@ -1,0 +1,51 @@
+# added to the Caddyfile of the caddy that holds 80 and 443 on the machine.
+# caddy obtains and renews the certificate by itself once the name's dns
+# points here. That caddy's global options give its own log, where a request
+# it could not pass on is written, the same cuts as the access log below.
+nuxt-smart-state.luigimicca.com {
+	# who came and what they asked for, kept for a month. Addresses are cut
+	# to their network and what identifies a person is dropped: it is there
+	# to count visits, not to follow anyone
+	log {
+		output file /data/logs/nuxt-smart-state-site.log {
+			# a new file every day, and none older than thirty days: without
+			# the daily turn a quiet month would stay in one file for ever
+			roll_interval 24h
+			roll_size 10MiB
+			roll_keep 40
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>client_ip ip_mask {
+					ipv4 24
+					ipv6 48
+				}
+				request>uri regexp "\?.*" "?REDACTED"
+				request>headers>Referer regexp "\?.*" "?REDACTED"
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				request>headers>X-Forwarded-For delete
+				resp_headers>Set-Cookie delete
+				request>tls delete
+			}
+		}
+	}
+	# the visit counter, Umami, at this site's own /_u/ (the snippet is
+	# defined in the machine's Caddyfile)
+	import umami_counter
+	reverse_proxy nuxt-smart-state-site:3000 {
+		# written from the peer, never from what the client sent
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

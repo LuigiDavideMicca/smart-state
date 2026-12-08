@@ -1,0 +1,13 @@
+# the context is the repository, less what no build reads and what a build makes
+.git
+**/node_modules
+**/dist
+**/.borgo/*
+!site/.borgo/api-types.d.ts
+**/public/assets
+**/*.exe
+site/content.gen.ts
+site/vue-demo.gen.ts
+site/public/vue
+src
+tests

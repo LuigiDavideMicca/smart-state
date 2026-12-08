@@ -1,0 +1,79 @@
+{
+  "name": "nuxt-smart-state",
+  "version": "0.4.0",
+  "description": "Nuxt 3/4 module for vue-smart-state: auto-imported, SSR-safe useSmartState composable with persistence, cookie storage without hydration flash, schema validation, versioned migrations, cross-tab sync, TTL and debounced writes, plus app-wide defaults in nuxt.config. Nitro 2 and 3.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/module.mjs"
+    }
+  },
+  "main": "./dist/module.mjs",
+  "types": "./dist/types.d.mts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "nuxt-module-build build",
+    "dev:prepare": "nuxt-module-build build --stub",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "nuxt",
+    "nuxt3",
+    "nuxt4",
+    "nuxt-module",
+    "nitro",
+    "vue",
+    "state",
+    "useState",
+    "composable",
+    "persistent",
+    "localStorage",
+    "sessionStorage",
+    "cookie",
+    "cross-tab",
+    "broadcastchannel",
+    "ttl",
+    "debounce",
+    "schema",
+    "standard-schema",
+    "zod",
+    "valibot",
+    "migration",
+    "ssr",
+    "no-flash"
+  ],
+  "author": "Luigi Davide Micca <luigimicca94@gmail.com> (https://luigimicca.com)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LuigiDavideMicca/nuxt-smart-state.git"
+  },
+  "homepage": "https://nuxt-smart-state.luigimicca.com",
+  "bugs": {
+    "url": "https://github.com/LuigiDavideMicca/nuxt-smart-state/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "nuxt": "^3.15.0 || ^4.0.0"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^3.15.0 || ^4.0.0",
+    "vue-smart-state": "^0.4.0"
+  },
+  "devDependencies": {
+    "@nuxt/module-builder": "^1.0.4",
+    "h3": "^1.15.11",
+    "happy-dom": "^21.0.4",
+    "nuxt": "^4.7.1",
+    "typescript": "^6",
+    "vitest": "^5.1.2"
+  }
+}

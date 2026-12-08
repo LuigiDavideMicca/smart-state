@@ -1,0 +1,63 @@
+A server-rendered page is rendered twice: once on the server, to HTML, and once in the browser, where Vue hydrates that HTML. `useSmartState` makes the two agree, carries the server's value across, and from then on behaves in the browser exactly as vue-smart-state does.
+
+## The payload
+
+A value set during SSR travels to the client in the Nuxt payload, like a value of Nuxt's own `useState`:
+
+```ts
+const [locale, setLocale] = useSmartState('en', {
+  persist: true,
+  storageKey: 'locale'
+})
+
+if (import.meta.server) {
+  setLocale(detectFromHeaders()) // reaches the client in the payload
+}
+```
+
+- It is keyed on the `storageKey`. Give a different key with `payloadKey`, or turn it off with `payloadKey: false`.
+- Like Nuxt's `useState`, it needs a JSON-serializable value.
+- A call without a `storageKey` or a `payloadKey` has no key, and no payload.
+
+### Which value wins
+
+In the browser the order is deliberate:
+
+1. **A value the visitor stored on their device**,
+2. then **the value the server computed**,
+3. then **the initial value**.
+
+The payload only fills in when storage holds nothing usable: nothing stored, an expired entry, or one that `schema` or `parse` rejected. A server value adopted that way is then stored on the device. And `reset()`, `clear()`, an expiry or a removal in another tab go back to the initial value, never to the server's.
+
+### The payload is validated too
+
+Payload values have crossed the wire from the server, so they are treated like stored values: `schema` (or `parse`) checks them in the browser, and a rejected value is ignored and reported to `onError`, as a rejected stored value is. `version`, `migrate` and `mergeDefaults` do not apply to it: the payload was written by the same deploy that reads it.
+
+## Hydration
+
+The first render in the browser has to match the server's HTML. What the browser reads during that render depends on whether the server could read the same storage:
+
+| Storage | On a server-rendered page |
+| --- | --- |
+| `useCookieStorage()` | Read during setup, on both sides: the page hydrates straight into the stored value. |
+| `localStorage`, `sessionStorage` | Applied **after mount**: the page first shows what the server rendered, then switches to the stored value, without a hydration mismatch. |
+| `cookieStorage()`, a custom storage | After mount, like `localStorage`. |
+
+After hydration — a client-side navigation, a page rendered only in the browser — storage is read at once, during setup, whatever it is.
+
+In two cases the server never saw the visitor's cookie, so `useCookieStorage()` waits for the mount like the rest:
+
+- **Prerendered pages** (`nuxi generate`) were rendered at build time.
+- **Pages from a shared cache** (ISR, `swr` route rules, a CDN) were rendered for someone else. The module cannot tell those apart from a fresh render: keep per-visitor cookie state out of cached routes, or pass `hydrate: 'mounted'`.
+
+### Choosing it yourself
+
+`hydrate: 'immediate'` reads storage during setup, always. `hydrate: 'mounted'` reads it after mount, always. With neither, the module chooses as in the table above.
+
+## One state per key
+
+Like Nuxt's `useState`, every call with the same key (`payloadKey`, or else `storageKey`) gets the same state, on the server and in the browser. Two components using `theme` see each other's changes, and a component mounted later sees the current value.
+
+- **The first call creates the state**, so its initial value and options apply; later calls with the same key reuse it. Give every call for one key the same options: on the server each call writes through its own storage options, and differing ones would disagree between server and client.
+- **The state is released when the last component using it unmounts.** Its value stays in the payload and in storage for the next one, so keys that change (`'post-' + id`) do not pile up in memory. A state first used outside a component, in a plugin or a store, is kept for the life of the app.
+- **`payloadKey: false`** gives each call its own instance. Instances persisting under the same storage and key still stay in step, through vue-smart-state.

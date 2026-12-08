@@ -1,0 +1,84 @@
+name: site
+
+# nuxt-smart-state.luigimicca.com, a borgo app in site/. Its changelog and version
+# are read from the package's own CHANGELOG.md and package.json, so a change
+# to either is a change to the site.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "CHANGELOG.md", "package.json", ".github/workflows/site.yml"]
+  pull_request:
+    paths: ["site/**", "CHANGELOG.md", "package.json", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: site-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: site/go.mod
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run build
+      - name: go
+        run: |
+          test -z "$(gofmt -l main.go)"
+          go vet ./...
+
+  # What people are served is the image: it is built, started and asked for
+  # its pages before it is pushed anywhere.
+  image:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: site/Dockerfile
+          load: true
+          tags: nuxt-smart-state-site:ci
+          cache-from: type=gha,scope=site
+          cache-to: type=gha,scope=site,mode=max
+
+      - name: the image serves its pages
+        run: |
+          docker run -d --name site -p 127.0.0.1:3900:3000 nuxt-smart-state-site:ci
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:3900/readyz > /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3900/readyz
+          for page in / /docs /docs/getting-started /docs/api /changelog /sitemap.xml /robots.txt /changelog/feed.xml /og.png; do
+            curl -fsS -o /dev/null "http://127.0.0.1:3900$page" || { echo "::error::$page did not answer"; exit 1; }
+          done
+          test "$(curl -fsS -o /dev/null -w '%{content_type}' http://127.0.0.1:3900/og.png)" = image/png
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3900/nothing-here)" = 404
+      - if: failure()
+        run: docker logs site 2>&1 | tail -n 100 || true
+
+      - name: push
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          image=ghcr.io/luigidavidemicca/nuxt-smart-state-site
+          docker tag nuxt-smart-state-site:ci "$image:latest"
+          docker tag nuxt-smart-state-site:ci "$image:${{ github.sha }}"
+          docker push "$image:latest"
+          docker push "$image:${{ github.sha }}"

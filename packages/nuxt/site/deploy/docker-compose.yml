@@ -1,0 +1,29 @@
+# nuxt-smart-state.luigimicca.com on the machine it shares with piazza and the
+# borgo site: one container with no port of its own on the host. piazza's
+# caddy already holds 80 and 443 there, and reaches this one by name over the
+# "sites" network, which has nothing of piazza on it; the block it needs is in Caddyfile.snippet, beside
+# this file.
+#
+#   docker compose pull && docker compose up -d
+services:
+  site:
+    image: ghcr.io/luigidavidemicca/nuxt-smart-state-site:latest
+    container_name: nuxt-smart-state-site
+    restart: unless-stopped
+    networks: [sites]
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    # a site of pages and a few islands: it should never need more
+    mem_limit: 384m
+    # half a core at most: a spike here never takes the CPU from piazza
+    cpus: 0.5
+
+networks:
+  sites:
+    external: true
+    # shared with the caddy in front, and with nothing of piazza
+    name: sites
