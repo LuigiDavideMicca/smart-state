@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/nuxt@0.4.0...@smart-state/nuxt@0.5.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **nuxt:** the module is named @smart-state/nuxt; nuxt-smart-state 0.5.0 re-exports it.
+
+### Features
+
+* **core:** createSmartState stays alive until destroy() ([2174f75](https://github.com/LuigiDavideMicca/smart-state/commit/2174f7546d18c8611e25d2db2992e40eea997ec1))
+* **nuxt:** @smart-state/nuxt, on @smart-state/vue ([54c95b3](https://github.com/LuigiDavideMicca/smart-state/commit/54c95b35e30eace300fd84f7d3d3fc6d06463250))
+
 ## [0.4.0](https://github.com/LuigiDavideMicca/nuxt-smart-state/compare/v0.3.0...v0.4.0) (2026-12-07)
 
 
