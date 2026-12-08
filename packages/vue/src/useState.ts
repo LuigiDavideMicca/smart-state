@@ -13,36 +13,30 @@ import {
   type Ref,
   type UnwrapRef
 } from 'vue'
-import { decodeStored, type DecodeOptions, type Envelope } from './decode'
+import {
+  channelName,
+  decodeStored,
+  encodeEnvelope,
+  forgetPeers,
+  joinChannel,
+  listenToStorage,
+  peersOf,
+  type DecodeOptions as CoreDecodeOptions,
+  type Peer,
+  type PeerMessage,
+  type Serializer,
+  type StandardSchemaV1,
+  type StorageLike
+} from '@smart-state/core'
+
+export type {
+  Serializer,
+  StandardSchemaResult,
+  StandardSchemaV1,
+  StorageLike
+} from '@smart-state/core'
 
 type StorageType = 'local' | 'session'
-
-/** Anything with the synchronous subset of the Web Storage API. */
-export interface StorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-  removeItem: (key: string) => void
-}
-
-export interface Serializer<T> {
-  read: (raw: string) => T
-  write: (value: T) => string
-}
-
-/** Minimal vendored Standard Schema v1 interface (https://standardschema.dev) — no dependency. */
-export interface StandardSchemaV1<Input = unknown, Output = Input> {
-  readonly '~standard': {
-    readonly version: 1
-    readonly vendor: string
-    readonly validate: (
-      value: unknown
-    ) => StandardSchemaResult<Output> | Promise<StandardSchemaResult<Output>>
-  }
-}
-
-export type StandardSchemaResult<Output> =
-  | { readonly value: Output; readonly issues?: undefined }
-  | { readonly issues: ReadonlyArray<{ readonly message: string }> }
 
 export interface UseStateOptions<T> {
   /** Use a shallowRef instead of a deep ref. */
@@ -157,88 +151,6 @@ const cloneDefaults = <T>(value: T): T => {
   return raw as T
 }
 
-/**
- * Instances persisting under the same storage and key in this tab. A `storage`
- * event never fires in the tab that wrote, so without this two components
- * using one key drifted apart. Client only: on the server it would outlive the
- * request.
- */
-/** removal, a stored value, or undefined set by a peer (not the defaults) */
-type PeerMessage = { raw: string | null; unset?: true }
-interface Peer {
-  receive: (message: PeerMessage) => void
-  /** write a pending debounced value now */
-  flush: () => void
-  /** apply a value another tab wrote, for instances syncing over storage events */
-  sync?: (raw: string | null) => void
-}
-const peers = new WeakMap<StorageLike, Map<string, Set<Peer>>>()
-
-/**
- * One `storage` listener for the whole tab, finding the instances of the
- * changed key in the registry: one listener per instance ran every instance's
- * handler for every event, so each event cost as much as there were keys.
- */
-let listening = false
-const listenToStorage = () => {
-  if (listening) return
-  listening = true
-  window.addEventListener('storage', (event) => {
-    const byKey = event.storageArea && peers.get(event.storageArea)
-    if (!byKey) return
-    // key null: the other tab called storage.clear()
-    if (event.key === null) byKey.forEach((set) => set.forEach((peer) => peer.sync?.(null)))
-    else byKey.get(event.key)?.forEach((peer) => peer.sync?.(event.newValue))
-  })
-}
-
-const peersOf = (storage: StorageLike, key: string): Set<Peer> => {
-  let byKey = peers.get(storage)
-  if (!byKey) peers.set(storage, (byKey = new Map()))
-  let set = byKey.get(key)
-  if (!set) byKey.set(key, (set = new Set()))
-  return set
-}
-
-/**
- * One BroadcastChannel per name in this tab, shared by every instance syncing
- * through it. A channel delivers to every other channel of its name, same tab
- * included: with one channel per instance, a same-tab peer - already updated
- * directly - got the message again a moment later and was reverted to it when
- * it had changed the value in between. One channel per tab never hears its own
- * messages, and opening a key in ten components opens one channel, not ten.
- */
-type ChannelListener = (raw: string | null) => void
-interface SharedChannel {
-  channel: BroadcastChannel
-  listeners: Set<ChannelListener>
-}
-const channels = new Map<string, SharedChannel>()
-
-const joinChannel = (name: string, listener: ChannelListener) => {
-  let shared = channels.get(name)
-  // a stubbed or replaced BroadcastChannel global gets a channel of its own
-  if (!shared || !(shared.channel instanceof BroadcastChannel)) {
-    const channel = new BroadcastChannel(name)
-    const listeners = new Set<ChannelListener>()
-    channel.onmessage = (event: MessageEvent<string | null>) =>
-      listeners.forEach((receive) => receive(event.data))
-    shared = { channel, listeners }
-    channels.set(name, shared)
-  }
-  const joined = shared
-  joined.listeners.add(listener)
-  return {
-    post: (raw: string | null) => joined.channel.postMessage(raw),
-    leave: () => {
-      joined.listeners.delete(listener)
-      if (joined.listeners.size > 0) return
-      joined.channel.close()
-      if (channels.get(name) === joined) channels.delete(name)
-    }
-  }
-}
-
 export function useState<T>(
   initialValue: T,
   options: UseStateReactiveOptions<T> = {}
@@ -261,7 +173,7 @@ export function useState<T>(
     mergeDefaults = false,
     hydrate = 'immediate',
     onError = (error, context) =>
-      console.warn(`[vue-smart-state] ${context} failed for key "${storageKey}"`, error)
+      console.warn(`[smart-state] ${context} failed for key "${storageKey}"`, error)
   } = options
 
   const reactiveKey = typeof keySource !== 'string'
@@ -276,7 +188,7 @@ export function useState<T>(
     persist && (storageKey !== '' || reactiveKey) && (customStorage !== undefined || isClient)
   if (persist && storageKey === '' && !reactiveKey && isClient) {
     console.warn(
-      '[vue-smart-state] `persist` is on but `storageKey` is empty — nothing will be stored'
+      '[smart-state] `persist` is on but `storageKey` is empty — nothing will be stored'
     )
   }
 
@@ -302,13 +214,12 @@ export function useState<T>(
   let decodedExpires: number | undefined
   let decodedExpired = false
   let decodedMigrated = false
-  const decodeOptions: DecodeOptions<T> = {
+  const decodeOptions: CoreDecodeOptions<T> = {
     serializer: options.serializer,
     parse,
     schema,
     version,
-    migrate,
-    onError
+    migrate
   }
   const decode = (raw: string, context: 'read' | 'sync'): T | undefined => {
     const decoded = decodeStored(raw, decodeOptions, storageKey)
@@ -317,6 +228,8 @@ export function useState<T>(
     decodedMigrated = decoded.migrated === true
     // rejected like a throwing parse would be, falling back all the same
     if (decoded.rejected) onError(decoded.rejected, context)
+    // an async schema is reported as a read failure, whatever the context
+    if (decoded.unsupported) onError(decoded.unsupported, 'read')
     return decoded.value === undefined ? undefined : withDefaults(decoded.value)
   }
 
@@ -326,12 +239,8 @@ export function useState<T>(
   /** The stored string for a serializer payload: itself, or an envelope with a ttl/version. */
   let encodedExpires: number | undefined
   const encode = (written: string, expires?: number): string => {
-    encodedExpires = undefined
-    if (ttl === undefined && version === undefined) return written
-    const envelope: Envelope = { __vss: 1, value: written }
-    if (ttl !== undefined) envelope.expires = encodedExpires = expires ?? Date.now() + ttl
-    if (version !== undefined) envelope.v = version
-    return JSON.stringify(envelope)
+    encodedExpires = ttl === undefined ? undefined : (expires ?? Date.now() + ttl)
+    return encodeEnvelope(written, encodedExpires, version)
   }
 
   // a peer's debounced edit not yet written is newer than storage: reading
@@ -608,7 +517,7 @@ export function useState<T>(
       track(undefined)
       samePeers?.delete(self)
       // forget keys nobody uses any more
-      if (samePeers?.size === 0) peers.get(storage!)?.delete(storageKey)
+      if (samePeers) forgetPeers(storage!, storageKey, samePeers)
       samePeers = undefined
       channel?.leave()
       channel = undefined
@@ -655,7 +564,7 @@ export function useState<T>(
         const setupWrote = tryPayload(state.value)?.payload !== tryPayload(defaults)?.payload
         if (setupWrote) {
           console.warn(
-            `[vue-smart-state] "${storageKey}" was set during setup with hydrate: 'mounted' — the stored value replaces it at mount; set it in onMounted instead`
+            `[smart-state] "${storageKey}" was set during setup with hydrate: 'mounted' — the stored value replaces it at mount; set it in onMounted instead`
           )
         }
         known = tryPayload(stored)
@@ -672,11 +581,11 @@ export function useState<T>(
     if (syncTabs === 'broadcast' && typeof BroadcastChannel !== 'undefined') {
       // sessionStorage has a channel of its own: sharing `vss:<key>` with
       // localStorage let one storage's edits overwrite the other's state
-      const prefix = customStorage === undefined && storageType === 'session' ? 'vss:session:' : 'vss:'
+      const session = customStorage === undefined && storageType === 'session'
       // each tab has its own sessionStorage: a value from another tab is
       // stored here too, or a reload showed the old one. Not sent on again.
       const onMessage =
-        prefix === 'vss:session:'
+        session
           ? (raw: string | null) => {
               if (!applyExternal(raw)) return
               try {
@@ -688,7 +597,7 @@ export function useState<T>(
             }
           : applyExternal
       joinKey = () => {
-        if (storageKey) channel = joinChannel(prefix + storageKey, onMessage)
+        if (storageKey) channel = joinChannel(channelName(storageKey, session), onMessage)
       }
       joinKey()
     } else {

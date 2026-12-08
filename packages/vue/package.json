@@ -1,7 +1,7 @@
 {
-  "name": "vue-smart-state",
-  "version": "0.4.0",
-  "description": "A type-safe, reactive, persistent and cross-tab synced useState composable for Vue 3 — with TTL, versioned migrations, schema validation, a reactive storage key and cookie storage the server can read for flash-free SSR. Zero dependencies, ~3.8 kB.",
+  "name": "@smart-state/vue",
+  "version": "0.5.0",
+  "description": "A type-safe, reactive, persistent and cross-tab synced useState composable for Vue 3 — with TTL, versioned migrations, schema validation, a reactive storage key and cookie storage the server can read for flash-free SSR. Part of the smart-state family.",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -16,7 +16,8 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist"
@@ -24,11 +25,8 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsdown",
-    "dev": "tsdown --watch",
     "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [
     "vue",
@@ -67,23 +65,25 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LuigiDavideMicca/vue-smart-state.git"
+    "url": "git+https://github.com/LuigiDavideMicca/smart-state.git",
+    "directory": "packages/vue"
   },
-  "homepage": "https://vue-smart-state.luigimicca.com",
+  "homepage": "https://smart-state.luigimicca.com/vue",
   "bugs": {
-    "url": "https://github.com/LuigiDavideMicca/vue-smart-state/issues"
+    "url": "https://github.com/LuigiDavideMicca/smart-state/issues"
   },
+  "funding": "https://github.com/sponsors/LuigiDavideMicca",
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "@smart-state/core": "workspace:^"
   },
   "peerDependencies": {
     "vue": ">=3.2.0"
   },
   "devDependencies": {
-    "happy-dom": "^21.0.4",
-    "tsdown": "^0.23.8",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
-    "vue": "^3.5.47"
+    "vue": "^3.5.47",
+    "@vue/server-renderer": "^3.5.47"
   }
 }
