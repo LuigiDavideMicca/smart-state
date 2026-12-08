@@ -6,25 +6,17 @@ const shared: UserConfig = {
   target: 'es2020',
   dts: { generator: 'oxc' },
   sourcemap: true,
-  clean: true,
-  minify: true
+  clean: false,
+  minify: true,
+  // the engine is a dependency, never bundled: one module, one registry of
+  // keyed stores, shared with every other binding in the app
+  deps: { neverBundle: ['react', '@smart-state/core'] }
 }
 
 export default defineConfig([
-  // `smart-state`: the hooks, a client module for React Server Components.
-  {
-    ...shared,
-    entry: ['src/index.ts'],
-    deps: { neverBundle: ['react'] },
-    banner: { js: "'use client'" }
-  },
-  // `smart-state/server`: no React and no 'use client', so Server Components can
-  // call readSmartCookie. Bundles its own copy of the (stateless) cookie and
-  // decode code; its types import the root entry's, so registry augmentation
-  // applies to both.
-  {
-    ...shared,
-    entry: ['src/server.ts'],
-    deps: { neverBundle: ['react', 'smart-state'] }
-  }
+  // `@smart-state/react`: the hooks, a client module for React Server Components.
+  { ...shared, clean: true, entry: ['src/index.ts'], banner: { js: "'use client'" } },
+  // `@smart-state/react/server`: no React and no 'use client', so Server
+  // Components can call readSmartCookie.
+  { ...shared, entry: ['src/server.ts'] }
 ])

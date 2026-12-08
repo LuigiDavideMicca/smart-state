@@ -1,7 +1,8 @@
 // @vitest-environment node
-// `smart-state/server` must be callable from a React Server Component: the
-// built files carry no 'use client' directive and import neither React nor the
-// client entry. Checked on the real build output, which this suite produces.
+// `@smart-state/react/server` must be callable from a React Server Component:
+// the built files carry no 'use client' directive and import neither React nor
+// the client entry, only the framework-free @smart-state/core. Checked on the
+// real build output, which this suite produces (core first, then this package).
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -24,10 +25,11 @@ const header = (value: string): string => `a=1; theme=${encodeURIComponent(value
 beforeAll(() => {
   const require = createRequire(import.meta.url)
   const tsdown = resolve(dirname(require.resolve('tsdown/package.json')), 'dist/run.mjs')
+  execFileSync(process.execPath, [tsdown, '--logLevel', 'error'], { cwd: resolve(root, '../core'), stdio: 'inherit' })
   execFileSync(process.execPath, [tsdown, '--logLevel', 'error'], { cwd: root, stdio: 'inherit' })
 }, 120_000)
 
-describe('smart-state/server build', () => {
+describe('@smart-state/react/server build', () => {
   it('is wired in package.json exports, ESM, CJS and types', () => {
     const entry = pkg.exports['./server']!
     expect(entry).toEqual({
@@ -44,7 +46,8 @@ describe('smart-state/server build', () => {
       const code = read(file)
       expect(code, file).not.toMatch(/use client/)
       expect(code, file).not.toMatch(/["'`]react["'`]/)
-      expect(code, file).not.toMatch(/["'`]smart-state["'`]/)
+      expect(code, file).not.toMatch(/["'`]@smart-state\/react["'`]/)
+      expect(code, file).toMatch(/["'`]@smart-state\/core["'`]/)
     }
   })
 
@@ -53,11 +56,12 @@ describe('smart-state/server build', () => {
     expect(read('index.cjs').startsWith("'use client'")).toBe(true)
   })
 
-  it('types point at the root entry, so SmartStateRegistry augmentation applies', () => {
-    for (const file of ['server.d.ts', 'server.d.cts']) {
+  it('types come from @smart-state/core, like the root entry, so SmartStateRegistry augmentation applies', () => {
+    for (const file of ['server.d.ts', 'server.d.cts', 'index.d.ts', 'index.d.cts']) {
       const types = read(file)
-      expect(types, file).toMatch(/from "smart-state"/)
-      expect(types, file).toMatch(/readSmartCookie: typeof /)
+      expect(types, file).toMatch(/from "@smart-state\/core"/)
+      expect(types, file).toMatch(/readSmartCookie/)
+      expect(types, file).toMatch(/SmartStateRegistry/)
     }
   })
 

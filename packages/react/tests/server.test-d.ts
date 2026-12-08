@@ -1,9 +1,9 @@
 // Type-level checks for `smart-state/server`: run `bunx tsc --noEmit -p .`.
-import { readSmartCookie as rootReadSmartCookie, setSmartState } from '../src/index'
-import { cookieStorage, readSmartCookie, type DecodeOptions, type StorageLike } from '../src/server'
+import { readSmartCookie as rootReadSmartCookie, setSmartState } from '@smart-state/react'
+import { cookieStorage, readSmartCookie, type DecodeOptions, type StorageLike } from '@smart-state/react/server'
 
 // Augmenting the root module types the server entry's readSmartCookie too.
-declare module 'smart-state' {
+declare module '@smart-state/react' {
   interface SmartStateRegistry {
     __serverEntryCheck: 'a' | 'b'
   }
