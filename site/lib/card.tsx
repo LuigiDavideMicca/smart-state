@@ -6,8 +6,8 @@ import { ORIGIN } from "@/lib/site";
 // layers of the V, in the site's night colours. One drawing for every
 // page; each page hands it its own words.
 const INK = "#08090D";
-const GLOW = "#35D7C4";
-const INDIGO = "#7C8CFF";
+const GLOW = "#42D392";
+const SLATE = "#6B8AB3";
 const TEXT = "#EDEFF5";
 const MUTED = "#8D94A8";
 
@@ -24,7 +24,7 @@ function Card({ kicker, title, foot }: { kicker: string; title: string; foot: st
         padding: "72px 80px",
         boxSizing: "border-box",
         backgroundColor: INK,
-        backgroundImage: "radial-gradient(circle at 88% 12%, rgba(53,215,196,0.26), rgba(8,9,13,0) 52%), radial-gradient(circle at 8% 110%, rgba(124,140,255,0.2), rgba(8,9,13,0) 46%)",
+        backgroundImage: "radial-gradient(circle at 88% 12%, rgba(66,211,146,0.26), rgba(8,9,13,0) 52%), radial-gradient(circle at 8% 110%, rgba(107,138,179,0.24), rgba(8,9,13,0) 46%)",
         color: TEXT,
         fontFamily: display.family,
         position: "relative",
