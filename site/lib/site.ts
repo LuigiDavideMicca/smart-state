@@ -10,6 +10,7 @@ export const NPM = "https://www.npmjs.com/package/smart-state";
 export const RELEASES = `${REPO}/releases`;
 export const ISSUES = `${REPO}/issues`;
 export const SOURCE_OF_SITE = `${REPO}/tree/main/site`;
+export const SPONSOR = "https://github.com/sponsors/LuigiDavideMicca";
 
 export const VUE_REPO = "https://github.com/LuigiDavideMicca/vue-smart-state";
 export const NUXT_REPO = "https://github.com/LuigiDavideMicca/nuxt-smart-state";
