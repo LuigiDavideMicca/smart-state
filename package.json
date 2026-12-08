@@ -1,6 +1,6 @@
 {
   "name": "smart-state",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "React's useState, grown up: persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation, cookie storage readable on the server, debounced writes, SSR/Next.js-safe. No provider, zero dependencies, ~3.5 kB.",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -15,6 +15,16 @@
       "require": {
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
+      }
+    },
+    "./server": {
+      "import": {
+        "types": "./dist/server.d.ts",
+        "default": "./dist/server.js"
+      },
+      "require": {
+        "types": "./dist/server.d.cts",
+        "default": "./dist/server.cjs"
       }
     }
   },
