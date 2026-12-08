@@ -113,7 +113,7 @@ useSmartState({ theme: 'light', density: 'normal' }, {
 
 ## Custom storage and the no-flash cookie recipe
 
-`storage` accepts anything with `getItem`/`setItem`/`removeItem` and takes precedence over `storageType`. Adapters are synchronous by design — async storage is out of scope. The built-in `cookieStorage()` writes to `document.cookie`, which means **the server can read the value too**. Read it with `readSmartCookie` and hand it to the hook as the initial value: server and client then render the same thing, so there is nothing to flash and nothing to mismatch (Next.js App Router shown):
+`storage` accepts anything with `getItem`/`setItem`/`removeItem` and takes precedence over `storageType`. Adapters are synchronous by design — async storage is out of scope. The built-in `cookieStorage()` writes to `document.cookie`, which means **the server can read the value too**. Read it with `readSmartCookie` from `smart-state/server` and hand it to the hook as the initial value: server and client then render the same thing, so there is nothing to flash and nothing to mismatch (Next.js App Router shown):
 
 ```tsx
 // theme.tsx
@@ -138,7 +138,7 @@ export function ThemeToggle({ initial }: { initial: Theme }) {
 ```tsx
 // app/layout.tsx — Server Component
 import { headers } from 'next/headers'
-import { readSmartCookie } from 'smart-state'
+import { readSmartCookie } from 'smart-state/server'
 import { ThemeToggle, type Theme } from './theme'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -156,7 +156,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
 The server renders the right class and the right toggle in the first byte, and hydration starts from the same value. Without the server-provided initial value the page is still correct, but hydration renders `'light'` first and switches to the stored theme right after (see [Next.js / SSR](#nextjs--ssr)), so anything that syncs the theme from an effect would flicker. Only the *first* component to use a key sets its initial value, so pass the server value to the component that renders first (or to all of them).
 
-`readSmartCookie(cookieHeader, key, options?)` takes the raw `Cookie` request header (`headers().get('cookie')`, `request.headers.get('cookie')`, `req.headers.cookie`), URI-decodes the value, understands the TTL/version envelope and runs the same `serializer`/`version`/`migrate`/`schema`/`parse` options as the hook; it returns `undefined` when the cookie is missing, expired or invalid. It is a plain function, safe to call in Server Components.
+`readSmartCookie(cookieHeader, key, options?)` takes the raw `Cookie` request header (`headers().get('cookie')`, `request.headers.get('cookie')`, `req.headers.cookie`), URI-decodes the value, understands the TTL/version envelope and runs the same `serializer`/`version`/`migrate`/`schema`/`parse` options as the hook; it returns `undefined` when the cookie is missing, expired or invalid.
+
+In a Server Component, import it from **`smart-state/server`**. The main `smart-state` entry ships with a `'use client'` directive (it holds the hooks), so in the Next.js App Router everything a Server Component imports from it is a client reference: calling `readSmartCookie` from there throws *"Attempted to call readSmartCookie() from the server but readSmartCookie is on the client"*. `smart-state/server` has no directive and no React: it exports `readSmartCookie`, `cookieStorage` and the types (`DecodeOptions`, `Serializer`, `StandardSchemaV1`, `StorageLike`, `CookieStorageOptions`, `SmartStateRegistry`), and registry augmentation on `'smart-state'` types its keys too. Outside React Server Components (route handlers, middleware, Pages Router `getServerSideProps`, any Node server, client code) the root export works as well.
 
 `cookieStorage` is SSR-safe on its own: without a `document`, reads return `null` and writes no-op. A malformed cookie value reads as `null`, and a value over the browser's 4 KB cookie limit throws, so it reaches `onError` instead of being dropped silently. Options: `days` (365), `path` (`/`), `domain` (current host), `sameSite` (`lax`), `secure` (`true` when `sameSite: 'none'`).
 
@@ -212,7 +214,7 @@ Safe by design, App Router and Pages Router alike, with no `typeof window` guard
 - **The server never shares state between requests.** On the server each component renders the initial value it was given in that render; `setState` during a server render only affects that render, and nothing is kept in module-level memory. `getSmartState` returns `undefined` and `setSmartState` is a no-op on the server; `useSmartSelector` renders `selector(undefined)`.
 - **Hydration renders the initial value**, exactly like the server, and switches to the stored value right after: no hydration mismatch. Pass a server-provided initial value (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)) to start from the right value.
 - **Client-only renders read storage synchronously**: a Vite SPA, a client-side navigation or anything mounted after hydration shows the stored value in its first frame, with no flash.
-- The build ships with a `'use client'` directive, so Server Components can import it as a client boundary (`readSmartCookie` is a plain function and works there too).
+- The main entry ships with a `'use client'` directive, so Server Components can import it as a client boundary — but they cannot *call* anything from it. To read a cookie in a Server Component, import `readSmartCookie` from `smart-state/server` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)).
 
 ## Outside React
 
@@ -279,7 +281,7 @@ Built on `useSyncExternalStore`: concurrent-mode correct, tearing-safe, and re-r
 | `version`       | `number`                                 | —              | Schema version of the persisted value.                             |
 | `migrate`       | `(value, fromVersion) => T \| undefined` | —              | Upgrade older persisted values; undefined discards them.           |
 
-Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe)), plus `useSmartSelector`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState`.
+Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe); in Server Components import them from `smart-state/server`), plus `useSmartSelector`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState`.
 
 ## Development
 
