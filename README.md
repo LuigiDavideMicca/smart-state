@@ -7,6 +7,8 @@ React's `useState`, grown up: **persistent, shared across components and tabs, T
 [![bundle size](https://img.shields.io/bundlephobia/minzip/smart-state)](https://bundlephobia.com/package/smart-state)
 [![license](https://img.shields.io/npm/l/smart-state)](./LICENSE)
 
+**Docs and live demos: [smart-state.luigimicca.com](https://smart-state.luigimicca.com)** — try persistence, tab sync, TTL and migrations in your browser.
+
 If you searched for *"React useState with localStorage"*, *"persist state Next.js"*, *"share state between components without context"* or *"sync React state across tabs"* — this is that package, in one call.
 
 ## Installation
