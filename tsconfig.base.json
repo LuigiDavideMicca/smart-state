@@ -1,0 +1,42 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ES2020",
+      "DOM"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@smart-state/core": [
+        "./packages/core/src/index.ts"
+      ],
+      "@smart-state/vue": [
+        "./packages/vue/src/index.ts"
+      ],
+      "@smart-state/react": [
+        "./packages/react/src/index.ts"
+      ],
+      "@smart-state/react/server": [
+        "./packages/react/src/server.ts"
+      ],
+      "@smart-state/solid": [
+        "./packages/solid/src/index.ts"
+      ],
+      "@smart-state/svelte": [
+        "./packages/svelte/src/index.ts"
+      ]
+    }
+  }
+}

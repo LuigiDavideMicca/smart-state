@@ -1,26 +1,14 @@
-# Node modules
-/node_modules/
-
-# Build output
-/dist/
-/build/
-/lib/
-/out/
-
-# IDE files
-/.idea/
-/.vscode/
-
-# Logs
-*.log
-
-# npm packages
-package-lock.json
-pnpm-lock.yaml
-
-# Typescript
+node_modules/
+dist/
+.nuxt/
+.output/
 *.tsbuildinfo
-
-# OS specific files
+*.log
+*.tgz
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
+package-lock.json
+pnpm-lock.yaml
+yarn.lock

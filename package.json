@@ -1,0 +1,35 @@
+{
+  "name": "smart-state-family",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/react",
+    "packages/vue",
+    "packages/nuxt",
+    "packages/solid",
+    "packages/svelte",
+    "packages/legacy/*",
+    "packages/conformance"
+  ],
+  "scripts": {
+    "build": "bun run --filter @smart-state/core build && bun run --filter '@smart-state/react' --filter '@smart-state/vue' --filter '@smart-state/solid' --filter '@smart-state/svelte' build && bun run --filter @smart-state/nuxt build && bun run --filter './packages/legacy/*' build",
+    "test": "bun run --filter '*' test",
+    "typecheck": "bun run --filter '*' typecheck",
+    "size": "bun scripts/size.ts",
+    "pack:check": "bun scripts/pack-check.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "bun": ">=1.4.5"
+  },
+  "packageManager": "bun@1.4.5"
+}
