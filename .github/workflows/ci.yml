@@ -17,10 +17,10 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      - name: Build (the legacy nuxt-smart-state types read @smart-state/nuxt's built declarations)
+        run: bun run build
       - name: Typecheck (type tests included)
         run: bun run typecheck
-      - name: Build
-        run: bun run build
       - name: Test (each package + the conformance suite)
         run: bun run test
       - name: Size budget (4 kB min+gzip per binding, engine included)

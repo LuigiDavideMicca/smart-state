@@ -6,6 +6,11 @@
       "name": "site",
       "dependencies": {
         "@resvg/resvg-wasm": "^2.6.2",
+        "@smart-state/core": "^0.5.0",
+        "@smart-state/react": "^0.5.0",
+        "@smart-state/solid": "^0.5.0",
+        "@smart-state/svelte": "^0.5.0",
+        "@smart-state/vue": "^0.5.0",
         "borgo-framework": "^1.3.0",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
@@ -75,6 +80,16 @@
     "@resvg/resvg-wasm": ["@resvg/resvg-wasm@2.6.2", "", {}, "sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw=="],
 
     "@shuding/opentype.js": ["@shuding/opentype.js@1.4.0-beta.0", "", { "dependencies": { "fflate": "^0.7.3", "string.prototype.codepointat": "^0.2.1" }, "bin": { "ot": "bin/ot" } }, "sha512-3NgmNyH3l/Hv6EvsWJbsvpcpUba6R8IREQ83nH83cyakCw7uM1arZKNfHwv1Wz6jgqrF/j4x5ELvR6PnK9nTcA=="],
+
+    "@smart-state/core": ["@smart-state/core@0.5.0", "", {}, "sha512-PdWqfodbrg2usJf4/pzz3s9blLkKGeLxAlFNpqDKCdLM9yOSvUxZM2tS1+OBkC3+eaZuCgDPT5EKMtuKfGoPwA=="],
+
+    "@smart-state/react": ["@smart-state/react@0.5.0", "", { "dependencies": { "@smart-state/core": "^0.5.0" }, "peerDependencies": { "react": ">=18" } }, "sha512-D4CR9h8yHvcRX3Sxv3MMqfwLGR6gfJG9HzukSj4mXROMBEheKBOm0WqYePfKbZPGqBsyWNQtTcyHRPgV3Bg1PA=="],
+
+    "@smart-state/solid": ["@smart-state/solid@0.5.0", "", { "dependencies": { "@smart-state/core": "^0.5.0" }, "peerDependencies": { "solid-js": ">=1.8.0" } }, "sha512-glaFDK1pOM2PTgdJEmNcdL3F5oWgO/TJl/r9jullGty+YzgwoFM7bUHKhs9BBQrMv6JD15cdcUXgMc0Oxa3zAw=="],
+
+    "@smart-state/svelte": ["@smart-state/svelte@0.5.0", "", { "dependencies": { "@smart-state/core": "^0.5.0" }, "peerDependencies": { "svelte": ">=5.7.0" } }, "sha512-Djfk51FdbXXjO4tikBf+FrpY7Gd+qFMqvTYtSRXqktONZXUf1dv2626eWmw4Eur4p3BBtLXD+BtHmWsMlEAegA=="],
+
+    "@smart-state/vue": ["@smart-state/vue@0.5.0", "", { "dependencies": { "@smart-state/core": "^0.5.0" }, "peerDependencies": { "vue": ">=3.2.0" } }, "sha512-PIDmy+txfITnXCwSgzA3sh856sGYUOCa/I0zk87RNou1MdI25kMweFkXY5ZbiDCqLM82P23sax8nw/pH56iqmQ=="],
 
     "@sveltejs/acorn-typescript": ["@sveltejs/acorn-typescript@1.0.13", "", { "peerDependencies": { "acorn": "^8.9.0" } }, "sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ=="],
 
