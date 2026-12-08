@@ -6,7 +6,7 @@ import { ORIGIN } from "@/lib/site";
 // layers of the mark, in the site's night colours. One drawing for every
 // page; each page hands it its own words.
 const INK = "#08090D";
-const GLOW = "#2BD99B";
+const GLOW = "#5CC8F5";
 const TEXT = "#EDEFF5";
 const MUTED = "#8D94A8";
 
@@ -23,7 +23,7 @@ function Card({ kicker, title, foot }: { kicker: string; title: string; foot: st
         padding: "72px 80px",
         boxSizing: "border-box",
         backgroundColor: INK,
-        backgroundImage: "radial-gradient(circle at 88% 12%, rgba(43,217,155,0.28), rgba(8,9,13,0) 52%), radial-gradient(circle at 8% 110%, rgba(255,181,71,0.16), rgba(8,9,13,0) 46%)",
+        backgroundImage: "radial-gradient(circle at 88% 12%, rgba(92,200,245,0.28), rgba(8,9,13,0) 52%), radial-gradient(circle at 8% 110%, rgba(255,181,71,0.16), rgba(8,9,13,0) 46%)",
         color: TEXT,
         fontFamily: display.family,
         position: "relative",
