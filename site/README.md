@@ -24,7 +24,7 @@ Checks in a real browser, against a running build on 127.0.0.1:
 ```bash
 node scripts/e2e.ts http://127.0.0.1:3000      # every page, the switcher, two tabs, the hero, a ttl
 node scripts/demos.ts http://127.0.0.1:3000    # every demo mounts in every framework, phone and desktop, light and dark
-node scripts/layout.ts http://127.0.0.1:3000   # phones: no sideways scroll, copy buttons clear of the code
+node scripts/layout.ts http://127.0.0.1:3000   # phones 360/393/430, light and dark, every framework, scrolled top to bottom: no sideways scroll, nothing past the edge, copy buttons clear of the code
 ```
 
 **A new release** of the packages reaches the site through `package.json` (`^0.5.0`): bump the range for a new minor, run `bun install` and commit `bun.lock`.
