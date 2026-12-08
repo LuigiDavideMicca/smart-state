@@ -1,14 +1,19 @@
 import type { ReactNode } from "react";
+import { Logo } from "@/components/Logos";
 import { Heart } from "@/components/Sponsor";
-import { AUTHOR, AUTHOR_SITE, BLOG_POST, BORGO, ISSUES, NPM, NUXT_REPO, RELEASES, REPO, SOURCE_OF_SITE, SPONSOR, VUE_REPO } from "@/lib/site";
+import { AUTHOR, AUTHOR_SITE, BLOG_POST, BORGO, ISSUES, NPM_ORG, RELEASES, REPO, SOURCE_OF_SITE, SPONSOR } from "@/lib/site";
+import { FWS, NAMES } from "@/widgets/shared";
 
+// the family's mark: five layers, one per framework's colour, trailing behind
+// the one that is lit. The same drawing as the favicon and the cards
 export function Mark({ size = 28 }: { size?: number }) {
   return (
     <svg className="mark" viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
-      <rect x="18" y="4" width="40" height="40" rx="11" className="mark-3" />
-      <rect x="12" y="10" width="40" height="40" rx="11" className="mark-2" />
-      <rect x="6" y="16" width="40" height="40" rx="11" className="mark-1" />
-      <circle cx="26" cy="36" r="7" className="mark-dot" />
+      <rect x="20" y="2" width="38" height="38" rx="11" className="mark-4" />
+      <rect x="15" y="7" width="38" height="38" rx="11" className="mark-3" />
+      <rect x="10" y="12" width="38" height="38" rx="11" className="mark-2" />
+      <rect x="5" y="17" width="40" height="40" rx="12" className="mark-1" />
+      <circle cx="25" cy="37" r="7" className="mark-dot" />
     </svg>
   );
 }
@@ -19,7 +24,7 @@ export const GitHubMark = () => (
   </svg>
 );
 
-export function Nav({ version, here, toggle }: { version: string; here: string; toggle: ReactNode }) {
+export function Nav({ version, here, pick, toggle }: { version: string; here: string; pick: ReactNode; toggle: ReactNode }) {
   const at = (path: string) => (here === path || (path !== "/" && here.startsWith(path)) ? "page" : undefined);
   return (
     <header className="nav">
@@ -39,8 +44,11 @@ export function Nav({ version, here, toggle }: { version: string; here: string; 
             Docs
           </a>
           <a href="/#demos">Demos</a>
-          <a href="/docs/api" aria-current={here === "/docs/api" ? "page" : undefined} className="only-wide">
+          <a href="/docs/api" aria-current={here.startsWith("/docs/api") ? "page" : undefined} className="only-wide">
             API
+          </a>
+          <a href="/migrate" aria-current={at("/migrate")}>
+            Migrate
           </a>
           <a href="/changelog" aria-current={at("/changelog")}>
             Changelog
@@ -49,14 +57,12 @@ export function Nav({ version, here, toggle }: { version: string; here: string; 
             <Heart size={14} />
             Sponsor
           </a>
-          <a href={NPM} rel="noopener" className="only-menu">
-            npm
-          </a>
           <a href={REPO} className="icon-link" aria-label="smart-state on GitHub" rel="noopener">
             <GitHubMark />
             <span className="only-menu">GitHub</span>
           </a>
         </nav>
+        {pick}
         {toggle}
         <button type="button" className="burger" data-menu-toggle aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
           <span />
@@ -76,9 +82,7 @@ export function Footer({ version }: { version: string }) {
             <Mark size={26} />
             <span>smart-state</span>
           </a>
-          <p>
-            React's <code>useState</code>, grown up. MIT licensed, version {version}.
-          </p>
+          <p>State that remembers, in every framework. MIT licensed, version {version}.</p>
           <p className="foot-by">
             Made by{" "}
             <a href={AUTHOR_SITE} rel="noopener">
@@ -87,10 +91,21 @@ export function Footer({ version }: { version: string }) {
             .
           </p>
         </div>
-        <nav aria-label="The package">
-          <p className="foot-h">Package</p>
+        <nav aria-label="Frameworks">
+          <p className="foot-h">Frameworks</p>
+          {FWS.map((fw) => (
+            <a key={fw} href={`/${fw}`} className="foot-fw" data-fw={fw}>
+              <Logo fw={fw} size={14} />
+              {NAMES[fw]}
+            </a>
+          ))}
+        </nav>
+        <nav aria-label="Learn">
+          <p className="foot-h">Learn</p>
           <a href="/docs/getting-started">Getting started</a>
+          <a href="/docs/one-memory">One memory</a>
           <a href="/docs/api">API reference</a>
+          <a href="/migrate">Migrate from 0.4</a>
           <a href="/changelog">Changelog</a>
           <a href="/changelog/feed.xml">Releases feed</a>
         </nav>
@@ -99,7 +114,7 @@ export function Footer({ version }: { version: string }) {
           <a href={REPO} rel="noopener">
             GitHub
           </a>
-          <a href={NPM} rel="noopener">
+          <a href={NPM_ORG} rel="noopener">
             npm
           </a>
           <a href={RELEASES} rel="noopener">
@@ -108,21 +123,12 @@ export function Footer({ version }: { version: string }) {
           <a href={ISSUES} rel="noopener">
             Issues
           </a>
+          <a href={BLOG_POST} rel="noopener">
+            Why it exists
+          </a>
           <a href={SPONSOR} rel="noopener" className="foot-sponsor">
             <Heart size={13} />
             Sponsor
-          </a>
-        </nav>
-        <nav aria-label="The family">
-          <p className="foot-h">Family</p>
-          <a href={VUE_REPO} rel="noopener">
-            vue-smart-state
-          </a>
-          <a href={NUXT_REPO} rel="noopener">
-            nuxt-smart-state
-          </a>
-          <a href={BLOG_POST} rel="noopener">
-            Why it exists
           </a>
         </nav>
       </div>
@@ -131,11 +137,11 @@ export function Footer({ version }: { version: string }) {
         <a href={BORGO} rel="noopener">
           borgo
         </a>{" "}
-        app, and its demos run the published package.{" "}
+        app, and its demos run the packages built from the same repository.{" "}
         <a href={SOURCE_OF_SITE} rel="noopener">
           Its source
         </a>{" "}
-        lives in the repository. Visits are counted by Umami on the same server: no cookie, and no IP address stored.
+        is there too. Visits are counted by Umami on the same server: no cookie, and no IP address stored.
       </p>
     </footer>
   );

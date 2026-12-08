@@ -32,6 +32,26 @@
       return;
     }
 
+    // a tab of a code sample: the reader's framework, for the whole site.
+    // The islands hold it as a smart-state (window.ssFramework); before they
+    // load, the same entry is written here and the page switches by CSS
+    var pick = el.closest("[data-fw-pick]");
+    if (pick) {
+      var fw = pick.getAttribute("data-fw-pick");
+      var before = pick.getBoundingClientRect().top;
+      if (window.ssFramework) window.ssFramework.set(fw);
+      else {
+        try {
+          localStorage.setItem("smart-state-site:framework", JSON.stringify(fw));
+        } catch (err) {}
+      }
+      doc.documentElement.dataset.fw = fw;
+      // the sample under the reader's finger stays there, whatever the
+      // others above it did when they switched too
+      window.scrollBy(0, pick.getBoundingClientRect().top - before);
+      return;
+    }
+
     var menu = el.closest("[data-menu-toggle]");
     if (menu) {
       var open = doc.documentElement.toggleAttribute("data-menu-open");
