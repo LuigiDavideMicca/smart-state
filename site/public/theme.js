@@ -33,6 +33,13 @@
     if (btn) btn.setAttribute("aria-pressed", String(t === "dark"));
   }
 
+  // ?fw=vue, as the old sites' redirects send it: picked, and remembered
+  var asked = /[?&]fw=([a-z]+)/.exec(location.search);
+  if (asked && FWS.indexOf(asked[1]) >= 0) {
+    try {
+      localStorage.setItem(FW_KEY, JSON.stringify(asked[1]));
+    } catch (e) {}
+  }
   var page = location.pathname.split("/")[1];
   var fw = FWS.indexOf(page) >= 0 ? page : read(FW_KEY);
   if (FWS.indexOf(fw) >= 0) root.dataset.fw = fw;

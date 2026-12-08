@@ -4,7 +4,7 @@ import { fwOptions, type Fw } from "@/widgets/shared";
 
 // The reader's framework: one smart-state, shared by every island that uses
 // it (the picker in the nav, the switcher on the home page, every demo), kept
-// across reloads and followed by every tab. The page's samples switch by CSS
+// across reloads; each tab keeps its own, so two tabs can run two. The page's samples switch by CSS
 // from <html data-fw>, which public/theme.js sets before the first paint.
 export function useFramework() {
   const [fw, setFw] = useSmartState<Fw>("react", fwOptions);

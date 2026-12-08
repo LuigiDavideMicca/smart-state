@@ -109,7 +109,7 @@ export const FRAMEWORKS: Framework[] = [
         { what: "Versioned migrations", cells: [["yes"], ["no"], ["no"]] },
         { what: "Schema validation", cells: [["yes"], ["no"], ["no"]] },
         { what: "Debounced writes", cells: [["yes"], ["no"], ["no"]] },
-        { what: "Cross-tab sync", cells: [["yes", "storage + broadcast"], ["no"], ["partial", "check your Nuxt version"]] },
+        { what: "Cross-tab sync", cells: [["yes", "storage + broadcast"], ["no"], ["partial", "in recent versions"]] },
       ],
       fair: "Nuxt's own useState and useCookie are built in and need nothing else: for a value that lives one request, or a small cookie with no versions, use them. This module adds persistence anywhere, migrations, validation and debounced writes, with the same SSR guarantees.",
     },
@@ -141,7 +141,7 @@ export const FRAMEWORKS: Framework[] = [
         { what: "Async storage backends", cells: [["no", "sync only"], ["yes"], ["partial", "you write it"]] },
         { what: "Cookie storage the server reads", cells: [["yes"], ["yes"], ["no", "you write it"]] },
       ],
-      fair: "makePersisted is solid (sorry) and flexible: it wraps any signal or store and takes async storage. Pick it for async backends. This one brings TTL, migrations, validation and debounced writes, and the same format as every other framework.",
+      fair: "makePersisted is flexible: it wraps any signal or store and takes async storage. Pick it for async backends. This one brings TTL, migrations, validation and debounced writes, and the same format as every other framework.",
     },
   },
   {
@@ -199,7 +199,7 @@ export const FRAMEWORKS: Framework[] = [
         { what: "Debounced writes + flush on page hide", cells: [["yes"], ["no", "you write it"], ["no"]] },
         { what: "Same format as React, Vue, Solid, Svelte", cells: [["yes"], ["no"], ["no"]] },
       ],
-      fair: "If a value never expires, never changes shape and lives in one tab, localStorage is enough. The engine earns its 4 kB the first time a stored shape changes under users who already have the old one.",
+      fair: "If a value never expires, never changes shape and lives in one tab, localStorage is enough. The engine earns its 4 kB the first time a stored shape changes for users who already have the old one.",
     },
   },
 ];

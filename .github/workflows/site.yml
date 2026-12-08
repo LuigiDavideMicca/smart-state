@@ -1,14 +1,15 @@
 name: site
 
-# smart-state.luigimicca.com, a borgo app in site/. Its changelog and version
-# are read from the package's own CHANGELOG.md and package.json, so a change
-# to either is a change to the site.
+# smart-state.luigimicca.com, the family's site: a borgo app in site/. Its
+# demos run the packages' sources, and its changelog and version are read
+# from the packages' CHANGELOG.md and package.json, so a change to any of
+# them is a change to the site. It never makes a release of a package.
 on:
   push:
     branches: [main]
-    paths: ["site/**", "CHANGELOG.md", "package.json", ".github/workflows/site.yml"]
+    paths: ["site/**", "packages/*/src/**", "packages/*/CHANGELOG.md", "packages/core/package.json", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["site/**", "CHANGELOG.md", "package.json", ".github/workflows/site.yml"]
+    paths: ["site/**", "packages/*/src/**", "packages/*/CHANGELOG.md", "packages/core/package.json", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -64,7 +65,7 @@ jobs:
           docker run -d --name site -p 127.0.0.1:3900:3000 smart-state-site:ci
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:3900/readyz > /dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:3900/readyz
-          for page in / /docs /docs/getting-started /docs/api /changelog /sitemap.xml /robots.txt /changelog/feed.xml /og.png; do
+          for page in / /react /vue /nuxt /solid /svelte /vanilla /docs /docs/getting-started /docs/one-memory /docs/api /docs/api/react /docs/api/svelte /migrate /changelog /sitemap.xml /robots.txt /changelog/feed.xml /og.png; do
             curl -fsS -o /dev/null "http://127.0.0.1:3900$page" || { echo "::error::$page did not answer"; exit 1; }
           done
           test "$(curl -fsS -o /dev/null -w '%{content_type}' http://127.0.0.1:3900/og.png)" = image/png

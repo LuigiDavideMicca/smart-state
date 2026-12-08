@@ -86,11 +86,14 @@ export const ring = (share: number, r = 44) => {
   return { c, offset: c * (1 - share) };
 };
 
-/** The reader's framework, as every island and theme.js read it. */
+/**
+ * The reader's framework, as every island and theme.js read it. Kept, so
+ * the next page opens in it, but not synced across tabs: two tabs in two
+ * frameworks, following one state, is the demo.
+ */
 export const fwOptions = {
   persist: true,
   storageKey: FW_KEY,
-  syncTabs: true,
   parse: (v: unknown): Fw => {
     if (!isFw(v)) throw new Error("not a framework");
     return v;

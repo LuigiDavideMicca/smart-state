@@ -156,7 +156,7 @@ export default function Home({ version, samples, sizes, released, numbers }: Pro
         </div>
         <p className="hero-hint">
           <span className="hint-dot" aria-hidden="true" />
-          That is live: React, Vue, Svelte, Solid and plain JavaScript on one key. Press +1 on any of them, then reload.
+          This is live: React, Vue, Svelte, Solid and plain JavaScript on one key. Press +1 on any of them, then reload the page.
         </p>
       </section>
 
@@ -170,8 +170,8 @@ export default function Home({ version, samples, sizes, released, numbers }: Pro
               Pick one. <em>The whole site follows.</em>
             </h2>
             <p className="sub" data-reveal>
-              Every sample and every demo below switches to it, and the choice is remembered, with smart-state itself. Change it in the nav, here, or in a
-              second tab: they all move together.
+              Every sample and every demo below switches to it, and the choice is remembered, with smart-state itself: the nav and this switcher are two
+              components on one key. Each tab keeps its own, so two tabs can show two frameworks side by side.
             </p>
             <div data-reveal>
               <Island name="Switcher" />
@@ -338,12 +338,12 @@ export default function Home({ version, samples, sizes, released, numbers }: Pro
             In numbers
           </p>
           <h2 id="proof-h" data-reveal>
-            Only the ones that are true.
+            Numbers we can stand behind.
           </h2>
           <ul className="proof" data-reveal>
             <li>
               <b>{kb(Math.max(sizes.react, sizes.vue, sizes.solid, sizes.svelte))} kB</b>
-              <span>at most: any framework's package with its engine, min+gzip</span>
+              <span>the largest framework package, engine included, min+gzip</span>
             </li>
             <li>
               <b>0</b>
