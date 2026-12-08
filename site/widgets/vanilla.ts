@@ -1,5 +1,5 @@
 // The demos with no framework: @smart-state/core's createSmartState, and the
-// DOM by hand. subscribe() keeps a state live; destroy() lets it go.
+// DOM by hand. A state lives until its destroy(), called when a demo unmounts.
 import { createSmartState, type SmartState } from "@smart-state/core";
 import {
   ACCENTS,

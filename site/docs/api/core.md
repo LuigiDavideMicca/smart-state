@@ -19,9 +19,9 @@ function createSmartState<T>(initialValue: T | (() => T), options?: SmartStateOp
 | `reset()` | Back to the initial value, persisted too. |
 | `clear()` | Removes the persisted entry, back to the initial value. |
 | `flush()` | Writes a pending debounced value now. |
-| `destroy()` | Removes every listener added through this object. |
+| `destroy()` | Lets go: removes its listeners, flushes a pending write and frees the key if nothing else uses it. The state can still be read and set afterwards, straight from and to storage. |
 
-A persisted state shares one store per storage and key with every other user in the tab. It stays in memory while something listens; with no listener, each call reads storage afresh and writes at once. On the server it is a plain value that starts from `initialValue`.
+A persisted state shares one store per storage and key with every other user in the tab. It stays in memory until `destroy()`, so debounced writes, the TTL and tab sync work with or without a listener. On the server it is a plain value that starts from `initialValue`.
 
 ## By key
 
@@ -50,6 +50,7 @@ What the framework packages are built from, exported for anyone writing a bindin
 
 | Export | |
 | --- | --- |
+| `bindSmartState(initial, options)` | `createSmartState`, alive only while something subscribes: a key nobody reads is freed. The Solid and Svelte packages use it. |
 | `smartStore(initial, options, attached?)` | The shared store of a persisted key in the browser, or `undefined` (no `persist`, or the server). |
 | `localStore(initial)` | A store of one user, in memory. |
 | `watchSmartState(key, listener)` / `peekSmartState(key)` | Follow a key whichever store holds it, and read its live value. |

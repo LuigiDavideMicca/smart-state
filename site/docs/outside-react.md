@@ -37,7 +37,7 @@ export const cart = createSmartState<Item[]>([], { persist: true, storageKey: 'c
 cart.subscribe((items) => (badge.textContent = String(items.length)))
 cart.set((items) => [...items, item])
 cart.get()
-cart.destroy() // removes every listener added through it
+cart.destroy() // lets go: flushes a pending write, frees the key if nothing else uses it
 ```
 
 ## Listening

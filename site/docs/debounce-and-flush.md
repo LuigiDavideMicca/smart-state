@@ -70,7 +70,7 @@ const send = () => {
 
 ## Debouncing needs a reader
 
-In the Svelte and vanilla packages a state is kept in memory while something reads it: a template, an effect, a `subscribe`. With nothing reading it, there is nothing to wait for, and each write goes straight to storage. In a component that shows the value, that is never the case.
+A vanilla `createSmartState` is kept in memory until its `destroy()`, so debouncing works whether or not anything subscribes. A Svelte `smartState` is kept while something reads it (a template, an effect, a `subscribe`); with nothing reading it, there is nothing to wait for, and each write goes straight to storage. In a component that shows the value, that never happens.
 
 ## With other tabs
 
