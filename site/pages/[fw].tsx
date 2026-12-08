@@ -1,21 +1,28 @@
 import type { Head, LoaderContext } from "borgo-framework";
-import { Island, notFound } from "borgo-framework";
+import { Island, notFound, redirect } from "borgo-framework";
 import { Logo } from "@/components/Logos";
 import { pageCard } from "@/lib/card";
 import { BY_ID, FRAMEWORKS, type Cell } from "@/lib/frameworks";
-import { ORIGIN, ld, npm, seo } from "@/lib/site";
+import { IS_FAMILY, ORIGIN, ld, npm, seo } from "@/lib/site";
+import { SITES, siteOf } from "@/lib/sites";
 import { isFw, NAMES, type Fw } from "@/widgets/shared";
 
 // one page per framework, /react to /vanilla: what that package is, its
 // install and first state, what only it gets, a live demo in it, and how it
 // compares with what that framework's developers use today. The old
-// subdomains of the Vue and Nuxt packages are sent here.
+// subdomains of the Vue and Nuxt packages are sent here. Each framework also
+// has a site of its own, linked from here; on those sites, /vue and the like
+// lead to the framework's own site (and /vanilla to the family's page).
 export const hydrate = false;
 export const revalidate = 3600;
 
 export async function loader({ params }: LoaderContext) {
   const fw = params.fw;
   if (!isFw(fw)) return notFound();
+  if (!IS_FAMILY) {
+    const own = siteOf(fw);
+    return redirect(own ? `${own.origin}/` : `${SITES.family.origin}/vanilla`, 301);
+  }
   const { version, samples, sizes } = await import("@/content.gen");
   const size = sizes[fw === "nuxt" ? "vue" : fw === "vanilla" ? "core" : fw];
   return { fw, version, quick: samples.quickstart[fw], memory: samples.memory[fw], size };
@@ -99,6 +106,13 @@ export default function FrameworkPage({ fw, version, quick, size }: Props) {
                 </a>
               </li>
             </ul>
+            {siteOf(fw) && (
+              <p className="fw-own">
+                <a href={`${siteOf(fw)!.origin}/`}>
+                  The {f.name} site: guide, examples and API, written for {f.name} <span aria-hidden="true">↗</span>
+                </a>
+              </p>
+            )}
             {f.old && (
               <p className="fw-old">
                 Formerly <code>{f.old}</code>, which still works and now re-exports this package.{" "}

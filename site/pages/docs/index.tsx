@@ -1,18 +1,22 @@
 import { Island } from "borgo-framework";
 import { SponsorNote } from "@/components/Sponsor";
 import { pageCard } from "@/lib/card";
-import { seo } from "@/lib/site";
+import { guideOf } from "@/components/DocPage";
+import { IS_FAMILY, SITE, THIS, seo } from "@/lib/site";
+import type { ChildId } from "@/lib/sites";
 
 const WORDS = "The smart-state guide, for React, Vue, Nuxt, Solid, Svelte and plain JavaScript: persistence, TTL, validation and migrations, cookies and SSR, cross-tab sync, debounced writes, typed keys and the API of every package.";
 
-export const head = () => seo("/docs", "Docs", WORDS);
+export const head = ({ intro }: Props) => seo("/docs", "Docs", intro?.lede ?? WORDS);
 export const hydrate = false;
 export const revalidate = 3600;
 
 export async function loader() {
-  const { docs, docGroups, version } = await import("@/content.gen");
+  const { docs, docGroups, version } = await guideOf();
+  const intro = IS_FAMILY ? null : (await import("@/lib/copies")).COPY[SITE as ChildId].docsIndex;
   return {
     version,
+    intro,
     groups: docGroups.map((g) => ({
       name: g.name,
       pages: g.slugs.map((s) => {
@@ -25,22 +29,35 @@ export async function loader() {
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
 
-export const card = pageCard<Props>(() => ({ kicker: "docs", title: "The guide to smart-state, in every framework" }));
+export const card = pageCard<Props>(() => ({ kicker: "docs", title: IS_FAMILY ? "The guide to smart-state, in every framework" : `The guide to ${THIS.pkg}` }));
 
-export default function DocsIndex({ version, groups }: Props) {
+export default function DocsIndex({ version, groups, intro }: Props) {
   let n = 0;
   return (
     <main className="docs-index">
       <header className="page-head">
-        <p className="eyebrow">Docs · smart-state {version}</p>
-        <h1>
-          One guide, <em>every framework</em>.
-        </h1>
-        <p className="lede">
-          Written once: where the code differs between frameworks, each page shows it in yours, with a tab to see the others. Start with the first three
-          pages; each of the rest covers one option, so read it when you need it.
+        <p className="eyebrow">
+          Docs · {IS_FAMILY ? "smart-state" : THIS.pkg} {version}
         </p>
-        <Island name="Switcher" />
+        {intro ? (
+          <>
+            <h1>
+              {intro.h1} <em>{intro.h1em}</em>
+            </h1>
+            <p className="lede">{intro.lede}</p>
+          </>
+        ) : (
+          <>
+            <h1>
+              One guide, <em>every framework</em>.
+            </h1>
+            <p className="lede">
+              Written once: where the code differs between frameworks, each page shows it in yours, with a tab to see the others. Start with the first
+              three pages; each of the rest covers one option, so read it when you need it.
+            </p>
+            <Island name="Switcher" />
+          </>
+        )}
       </header>
       {groups.map((g) => (
         <section key={g.name} className="docs-group" aria-labelledby={`g-${g.name}`}>

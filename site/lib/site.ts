@@ -1,9 +1,20 @@
 import type { Head } from "borgo-framework";
+import { SITES, isSiteId, type SiteId, type SiteInfo } from "@/lib/sites";
 
-// The address this site is served at, in one place: the canonical links, the
-// sitemap, robots.txt, the feed and the social cards are all written under
-// it. Moving the site to another name is this one line.
-export const ORIGIN = "https://smart-state.luigimicca.com";
+// Which of the six sites this process serves: SITE in the environment, the
+// family's when unset. Read on the server only (the render service renders
+// pages from source, so one image serves any of them); in a browser bundle
+// there is no process, and nothing there needs it.
+const asked = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SITE;
+if (asked && !isSiteId(asked)) throw new Error(`SITE=${asked}: not one of ${Object.keys(SITES).join(", ")}`);
+export const SITE: SiteId = asked && isSiteId(asked) ? asked : "family";
+export const THIS: SiteInfo = SITES[SITE];
+export const IS_FAMILY = SITE === "family";
+
+// The address this site is served at: the canonical links, the sitemap,
+// robots.txt, the feed and the social cards are all written under it. The
+// names live in lib/sites.ts.
+export const ORIGIN = THIS.origin;
 
 // Flipped to true on launch day, once 0.5.0 is on npm: it drops "coming
 // soon" from the home page. The one switch of the launch in this file;
@@ -32,13 +43,14 @@ export const DESCRIPTION =
 // what a page's head is made of, the same way on every page: its title and
 // words, and its canonical address. The image a shared link unfolds into is
 // the page's card, which borgo names in the head on its own
-export function seo(path: string, title: string, description: string = DESCRIPTION): Head {
+export function seo(path: string, title: string, description: string = DESCRIPTION, whole = false): Head {
   const url = ORIGIN + (path === "/" ? "/" : path);
-  const full = title === "smart-state" ? `smart-state — ${TAGLINE}` : `${title} · smart-state`;
+  // `whole`: the title is already the page's full title (a framework site's home)
+  const full = whole ? title : title === "smart-state" ? `smart-state — ${TAGLINE}` : `${title} · ${THIS.brand}`;
   const meta: Array<Record<string, string>> = [
     { name: "description", content: description },
     { name: "author", content: AUTHOR },
-    { property: "og:site_name", content: "smart-state" },
+    { property: "og:site_name", content: THIS.brand },
     { property: "og:type", content: path.startsWith("/docs/") ? "article" : "website" },
     { property: "og:title", content: full },
     { property: "og:description", content: description },
@@ -48,5 +60,6 @@ export function seo(path: string, title: string, description: string = DESCRIPTI
   ];
   return { title: full, lang: "en", meta, links: [{ rel: "canonical", href: url }] };
 }
+
 
 export const ld = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");

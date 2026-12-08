@@ -1,4 +1,6 @@
-export const head = { title: "Forgotten · smart-state", meta: [{ name: "robots", content: "noindex" }] };
+import { THIS } from "@/lib/site";
+
+export const head = { title: `Forgotten · ${THIS.brand}`, meta: [{ name: "robots", content: "noindex" }] };
 export const hydrate = false;
 
 export default function NotFound() {

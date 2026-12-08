@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/Logos";
 import { Heart } from "@/components/Sponsor";
 import { AUTHOR, AUTHOR_SITE, BLOG_POST, BORGO, ISSUES, NPM_ORG, RELEASES, REPO, SOURCE_OF_SITE, SPONSOR } from "@/lib/site";
+import { CHILD_IDS, SITES } from "@/lib/sites";
 import { FWS, NAMES } from "@/widgets/shared";
 
 // the family's mark: five layers, one per framework's colour, trailing behind
@@ -76,7 +77,7 @@ export function Nav({ version, here, pick, toggle }: { version: string; here: st
 export function Footer({ version }: { version: string }) {
   return (
     <footer className="foot">
-      <div className="foot-in">
+      <div className="foot-in" style={{ ["--cols" as string]: 4 }}>
         <div className="foot-brand">
           <a className="brand" href="/" aria-label="smart-state, home">
             <Mark size={26} />
@@ -97,6 +98,15 @@ export function Footer({ version }: { version: string }) {
             <a key={fw} href={`/${fw}`} className="foot-fw" data-fw={fw}>
               <Logo fw={fw} size={14} />
               {NAMES[fw]}
+            </a>
+          ))}
+        </nav>
+        <nav aria-label="Framework sites">
+          <p className="foot-h">Framework sites</p>
+          {CHILD_IDS.map((id) => (
+            <a key={id} href={`${SITES[id].origin}/`} className="foot-fw" data-fw={id}>
+              <Logo fw={id} size={14} />
+              {SITES[id].brand}
             </a>
           ))}
         </nav>

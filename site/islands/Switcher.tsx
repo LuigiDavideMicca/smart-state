@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Logo } from "@/components/Logos";
 import { useFramework } from "@/lib/fw";
+import { siteOf } from "@/lib/sites";
 import { FWS, NAMES, type Fw } from "@/widgets/shared";
 
 // The big switcher: six frameworks, one choice, remembered with smart-state
@@ -12,7 +13,9 @@ export default function Switcher({ visit, label = "Your framework" }: { visit?: 
   useEffect(() => {
     if (visit) setFw(visit);
   }, [visit, setFw]);
+  const own = siteOf(fw);
   return (
+    <>
     <div className="switcher" role="radiogroup" aria-label={label}>
       {FWS.map((f) => (
         <button
@@ -29,5 +32,15 @@ export default function Switcher({ visit, label = "Your framework" }: { visit?: 
         </button>
       ))}
     </div>
+    <p className="switcher-site">
+      {own ? (
+        <a href={`${own.origin}/`}>
+          {own.name} has a site of its own: <b>{own.host}</b> <span aria-hidden="true">↗</span>
+        </a>
+      ) : (
+        <span>Plain JavaScript lives here, on the family's site.</span>
+      )}
+    </p>
+    </>
   );
 }

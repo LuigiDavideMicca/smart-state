@@ -1,44 +1,30 @@
+import { notFound } from "borgo-framework";
+import { Article } from "@/components/Article";
 import { pageCard } from "@/lib/card";
-import { seo } from "@/lib/site";
+import { IS_FAMILY, SITE, seo } from "@/lib/site";
+import type { ChildId } from "@/lib/sites";
 
 const WORDS = "smart-state, vue-smart-state and nuxt-smart-state are now @smart-state/react, @smart-state/vue and @smart-state/nuxt. What to uninstall, what to install, and the lines that change.";
 
-export const head = () => seo("/migrate", "Migrating to @smart-state/*", WORDS);
+// the family's guide covers the three old names; a framework's site, its own
+// (and a framework that had no other name has no such page)
 export const hydrate = false;
 export const revalidate = 3600;
 
 export async function loader() {
-  const { migrate, version } = await import("@/content.gen");
-  return { migrate, version };
+  const { migrate, version, sites } = await import("@/content.gen");
+  if (IS_FAMILY) return { version, page: { ...migrate, title: "Migrating to @smart-state/*", description: WORDS, h1: "New names,", h1em: "same state." } };
+  const own = sites[SITE as ChildId].migrate;
+  const words = (await import("@/lib/copies")).COPY[SITE as ChildId].migrate;
+  if (!own || !words) return notFound();
+  return { version, page: { ...own, ...words } };
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
 
-export const card = pageCard<Props>(() => ({ kicker: "migrate", title: "From smart-state 0.4 to @smart-state/*" }));
+export const head = ({ page }: Props) => seo("/migrate", page.title, page.description);
+export const card = pageCard<Props>(({ page }) => ({ kicker: "migrate", title: IS_FAMILY ? "From smart-state 0.4 to @smart-state/*" : page.title }));
 
-export default function Migrate({ migrate }: Props) {
-  return (
-    <div className="doc single">
-      <main className="doc-main">
-        <article className="prose">
-          <p className="eyebrow">Migration guide</p>
-          <h1>
-            New names, <em>same state</em>.
-          </h1>
-          <p className="doc-lede">{WORDS}</p>
-          <div dangerouslySetInnerHTML={{ __html: migrate.html }} />
-        </article>
-      </main>
-      <aside className="toc" aria-label="On this page">
-        <p className="side-h">On this page</p>
-        <ul>
-          {migrate.toc.map((t) => (
-            <li key={t.id} data-depth={t.depth}>
-              <a href={`#${t.id}`}>{t.text}</a>
-            </li>
-          ))}
-        </ul>
-      </aside>
-    </div>
-  );
+export default function Migrate({ page }: Props) {
+  return <Article eyebrow="Migration guide" h1={page.h1} h1em={page.h1em} lede={page.description} html={page.html} toc={page.toc} />;
 }

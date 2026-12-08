@@ -4,7 +4,7 @@ import { Raw } from "@/components/Raw";
 import { useFramework } from "@/lib/fw";
 import { load, type Kind } from "@/widgets/mount";
 import { OtpDemo, PrefsDemo, TabsDemo } from "@/widgets/react";
-import { NAMES, OTP_KEY, PREFS_KEY, TABS_KEY, runtimeOf, type Runtime } from "@/widgets/shared";
+import { NAMES, OTP_KEY, PREFS_KEY, TABS_KEY, runtimeOf, type Fw, type Runtime } from "@/widgets/shared";
 
 type DemoKind = Exclude<Kind, "memory">;
 const REACT: Record<DemoKind, () => React.ReactNode> = { prefs: PrefsDemo, tabs: TabsDemo, otp: OtpDemo };
@@ -20,9 +20,11 @@ const PKG: Record<Runtime, string> = {
 // A live demo in the reader's framework: React renders it here; Vue, Solid,
 // Svelte and vanilla are loaded on demand and mounted into a node of their
 // own. Every one reads and writes the same key, so switching framework keeps
-// what was typed: the state outlives the framework that made it.
-export default function Demo({ kind }: { kind: DemoKind }) {
-  const [fw] = useFramework();
+// what was typed: the state outlives the framework that made it. On a
+// framework's own site the demo is that framework's, whatever was picked.
+export default function Demo({ kind, fw: own }: { kind: DemoKind; fw?: Fw }) {
+  const [picked] = useFramework();
+  const fw = own ?? picked;
   const runtime = runtimeOf(fw);
   const [mounted, setMounted] = useState(false);
   const [ready, setReady] = useState(false);

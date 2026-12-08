@@ -4,7 +4,7 @@
 // import. Deterministic: the same sources give the same bytes, and the file
 // is only rewritten when it differs. Every link the guide makes inside the
 // site is checked, and one that leads nowhere fails the build.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import hljs from "highlight.js/lib/core";
@@ -15,8 +15,17 @@ import json from "highlight.js/lib/languages/json";
 import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
 import { Marked, type Tokens } from "marked";
+import type { SiteCopy } from "../lib/copy";
 import { SAMPLES, langOf } from "../lib/snippets";
+import { CHILD_IDS, SITES, SITE_IDS, type ChildId, type SiteId } from "../lib/sites";
+import { copy as reactCopy } from "../sites/react/copy";
+import { copy as vueCopy } from "../sites/vue/copy";
+import { copy as nuxtCopy } from "../sites/nuxt/copy";
+import { copy as solidCopy } from "../sites/solid/copy";
+import { copy as svelteCopy } from "../sites/svelte/copy";
 import { FWS, NAMES, type Fw } from "../widgets/shared";
+
+const COPY: Record<ChildId, SiteCopy> = { react: reactCopy, vue: vueCopy, nuxt: nuxtCopy, solid: solidCopy, svelte: svelteCopy };
 
 const siteDir = join(import.meta.dir, "..");
 const repoDir = join(siteDir, "..");
@@ -47,7 +56,7 @@ export const DOCS: Doc[] = [
 ];
 
 export type TocEntry = { id: string; text: string; depth: 2 | 3 };
-export type DocPage = Doc & { minutes: number; html: string; toc: TocEntry[] };
+export type DocPage = Doc & { minutes: number; html: string; toc: TocEntry[]; source: string };
 export type Release = { pkg: string; version: string; date: string; url: string; html: string; summary: string };
 
 hljs.registerLanguage("bash", bash);
@@ -126,6 +135,8 @@ const plain = (html: string) =>
 
 const FW_BLOCK = /<fw-block data-fw="([a-z]+)">([\s\S]*?)<\/fw-block>/g;
 
+// `from` is the address of the page the markdown becomes: a link to "#x"
+// is checked against it
 function render(markdown: string, links: Array<{ from: string; href: string }>, from: string) {
   const slug = slugger();
   const toc: TocEntry[] = [];
@@ -170,7 +181,7 @@ function render(markdown: string, links: Array<{ from: string; href: string }>, 
   html = html.replace(/(?:<fw-block data-fw="[a-z]+">[\s\S]*?<\/fw-block>\s*)+/g, (run) => {
     const blocks: Partial<Record<Fw, string>> = {};
     for (const m of run.matchAll(FW_BLOCK)) blocks[m[1] as Fw] = m[2]!;
-    return codeSet(blocks, `docs/${from}.md`);
+    return codeSet(blocks, from);
   });
   return { html, toc, allIds: [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!) };
 }
@@ -178,35 +189,79 @@ function render(markdown: string, links: Array<{ from: string; href: string }>, 
 // the guide
 const links: Array<{ from: string; href: string }> = [];
 const anchors = new Map<string, Set<string>>();
+const minutes = (html: string) => Math.max(1, Math.round(plain(html).split(/\s+/).length / 220));
 const docs: DocPage[] = DOCS.map((d) => {
-  const source = read(join(siteDir, "docs", `${d.slug}.md`));
-  const out = render(source, links, d.slug);
+  const source = `site/docs/${d.slug}.md`;
+  const out = render(read(join(repoDir, source)), links, `/docs/${d.slug}`);
   anchors.set(`/docs/${d.slug}`, new Set(out.allIds));
-  const words = plain(out.html).split(/\s+/).length;
-  return { ...d, minutes: Math.max(1, Math.round(words / 220)), html: out.html, toc: out.toc };
+  return { ...d, minutes: minutes(out.html), html: out.html, toc: out.toc, source };
 });
 
 // the migration guide, a page of its own
-const migrateOut = render(read(join(siteDir, "docs", "migrate.md")), links, "migrate");
+const migrateOut = render(read(join(siteDir, "docs", "migrate.md")), links, "/migrate");
 anchors.set("/migrate", new Set(migrateOut.allIds));
 
-// every link inside the site leads somewhere: a page of the guide and, if
-// it names one, a heading of it, or one of the site's own pages
-const PAGES = new Set(["/", "/docs", "/changelog", "/migrate", ...FWS.map((fw) => `/${fw}`)]);
-const HOME_ANCHORS = new Set(["demos", "compare", "features", "frameworks", "sponsor"]);
-const broken: string[] = [];
-for (const { from, href } of links) {
-  const [path = "", hash] = href.split("#");
-  const target = path === "" ? (from === "migrate" ? "/migrate" : `/docs/${from}`) : path;
-  if (target === "/" && hash && HOME_ANCHORS.has(hash)) continue;
-  if (PAGES.has(target) && !hash) continue;
-  const ids = anchors.get(target);
-  if (!ids) broken.push(`${from}.md -> ${href} (no such page)`);
-  else if (hash && !ids.has(hash)) broken.push(`${from}.md -> ${href} (no such heading)`);
+// every link inside a site leads somewhere: a page of its guide and, if it
+// names one, a heading of it, or one of the site's own pages
+function checkLinks(site: SiteId, links: Array<{ from: string; href: string }>, anchors: Map<string, Set<string>>, pages: Set<string>, homeAnchors: Set<string>) {
+  const broken: string[] = [];
+  for (const { from, href } of links) {
+    const [path = "", hash] = href.split("#");
+    const target = path === "" ? from : path;
+    if (target === "/" && hash && homeAnchors.has(hash)) continue;
+    if (pages.has(target) && !hash) continue;
+    const ids = anchors.get(target);
+    if (!ids) broken.push(`${from} -> ${href} (no such page)`);
+    else if (hash && !ids.has(hash)) broken.push(`${from} -> ${href} (no such heading)`);
+  }
+  if (broken.length) {
+    console.error(`broken links on the ${site} site:\n  ${broken.join("\n  ")}`);
+    process.exit(1);
+  }
 }
-if (broken.length) {
-  console.error(`broken links in the guide:\n  ${broken.join("\n  ")}`);
-  process.exit(1);
+checkLinks("family", links, anchors, new Set(["/", "/docs", "/changelog", "/migrate", ...FWS.map((fw) => `/${fw}`)]), new Set(["demos", "compare", "features", "frameworks", "sponsor"]));
+
+// the five framework sites: each its own guide, examples and migration page,
+// written for its framework in sites/<framework>/, and the code of its home
+// page highlighted here. Their links are checked against their own pages:
+// another site of the family is an absolute address
+export type ChildContent = {
+  docs: DocPage[];
+  docGroups: { name: string; slugs: string[] }[];
+  examples: { html: string; toc: TocEntry[] };
+  migrate: { html: string; toc: TocEntry[] } | null;
+  code: { hero: string; ssr: string };
+};
+// the ids FwHome gives its sections
+export const CHILD_HOME_ANCHORS = ["why", "demos", "features", "ssr", "no-flash", "compare", "faq", "family", "sponsor"];
+const children = {} as Record<ChildId, ChildContent>;
+for (const id of CHILD_IDS) {
+  const copy = COPY[id];
+  const dir = `site/sites/${id}`;
+  const own: Array<{ from: string; href: string }> = [];
+  const ids = new Map<string, Set<string>>();
+  const page = (file: string, path: string) => {
+    const out = render(read(join(repoDir, dir, file)), own, path);
+    ids.set(path, new Set(out.allIds));
+    return out;
+  };
+  const childDocs: DocPage[] = copy.docs.map((d) => {
+    const out = page(`docs/${d.slug}.md`, `/docs/${d.slug}`);
+    return { ...d, minutes: minutes(out.html), html: out.html, toc: out.toc, source: `${dir}/docs/${d.slug}.md` };
+  });
+  const ex = page("examples.md", "/examples");
+  const mig = copy.migrate ? page("migrate.md", "/migrate") : null;
+  // the home page's own links, checked like the guide's
+  for (const f of copy.features.items) own.push({ from: "/ (features)", href: f.href });
+  if (copy.ssr.href) own.push({ from: "/ (ssr)", href: copy.ssr.href });
+  checkLinks(id, own, ids, new Set(["/", "/docs", "/changelog", "/examples", ...(copy.migrate ? ["/migrate"] : [])]), new Set(CHILD_HOME_ANCHORS));
+  children[id] = {
+    docs: childDocs,
+    docGroups: [...new Set(copy.docs.map((d) => d.group))].map((name) => ({ name, slugs: copy.docs.filter((d) => d.group === name).map((d) => d.slug) })),
+    examples: { html: ex.html, toc: ex.toc },
+    migrate: mig ? { html: mig.html, toc: mig.toc } : null,
+    code: { hero: highlight(copy.hero.code.source.trim(), copy.hero.code.lang, copy.hero.code.file), ssr: highlight(copy.ssr.code.source.trim(), copy.ssr.code.lang, copy.ssr.code.file) },
+  };
 }
 
 // the changelogs, newest first, as release-please writes them, one per package
@@ -291,7 +346,8 @@ for (const [name, entry, external] of ENTRIES) {
 const out =
   "// generated by scripts/content.ts from docs/, ../packages/*/CHANGELOG.md, ../packages/core/package.json and lib/snippets.ts: do not edit\n" +
   "export type TocEntry = { id: string; text: string; depth: 2 | 3 };\n" +
-  "export type DocPage = { slug: string; title: string; description: string; group: string; minutes: number; html: string; toc: TocEntry[] };\n" +
+  "export type DocPage = { slug: string; title: string; description: string; group: string; minutes: number; html: string; toc: TocEntry[]; source: string };\n" +
+  "export type ChildContent = { docs: DocPage[]; docGroups: { name: string; slugs: string[] }[]; examples: { html: string; toc: TocEntry[] }; migrate: { html: string; toc: TocEntry[] } | null; code: { hero: string; ssr: string } };\n" +
   "export type Release = { pkg: string; version: string; date: string; url: string; html: string; summary: string };\n" +
   `export const version: string = ${JSON.stringify(version)};\n` +
   `export const released: boolean = ${JSON.stringify(released)};\n` +
@@ -304,7 +360,95 @@ const out =
   `export const samples: Record<${Object.keys(SAMPLES)
     .map((k) => JSON.stringify(k))
     .join(" | ")}, Record<"react" | "vue" | "nuxt" | "solid" | "svelte" | "vanilla", string>> = ${JSON.stringify(samples)};\n` +
-  `export const sizes: Record<"core" | "react" | "vue" | "solid" | "svelte", number> = ${JSON.stringify(sizes)};\n`;
+  `export const sizes: Record<"core" | "react" | "vue" | "solid" | "svelte", number> = ${JSON.stringify(sizes)};\n` +
+  `export const sites: Record<"react" | "vue" | "nuxt" | "solid" | "svelte", ChildContent> = ${JSON.stringify(children)};\n`;
+
+// llms.txt, one per site: what the site is and where each page is, for the
+// language models that read the web. Served as public/llms/<site>.txt; the
+// caddy in front answers each host's /llms.txt with its own
+const writeIfChanged = (file: string, text: string) => {
+  if (!existsSync(file) || read(file) !== text) writeFileSync(file, text);
+};
+mkdirSync(join(siteDir, "public", "llms"), { recursive: true });
+const list = (origin: string, pages: Array<{ path: string; title: string; description: string }>) =>
+  pages.map((p) => `- [${p.title}](${origin}${p.path}): ${p.description}`).join("\n");
+const siblings = SITE_IDS.map((s) => `- [${s === "family" ? "smart-state, every framework" : SITES[s].pkg}](${SITES[s].origin}/)`).join("\n");
+{
+  const o = SITES.family.origin;
+  writeIfChanged(
+    join(siteDir, "public", "llms", "family.txt"),
+    `# smart-state
+
+> State that remembers, in every framework: persistent state for React, Vue, Nuxt, Solid, Svelte and plain JavaScript, with TTL, versioned migrations, schema validation, cross-tab sync, debounced writes and cookies for server rendering. One engine (@smart-state/core), one storage format, version ${version}, MIT.
+
+## Docs
+
+${list(o, docs.map((d) => ({ path: `/docs/${d.slug}`, title: d.title, description: d.description })))}
+
+## Frameworks
+
+${list(o, FWS.map((fw) => ({ path: `/${fw}`, title: NAMES[fw], description: `smart-state in ${NAMES[fw]}` })))}
+
+## Optional
+
+- [Migrating to @smart-state/*](${o}/migrate): from smart-state, vue-smart-state and nuxt-smart-state 0.4
+- [Changelog](${o}/changelog): every release of every package
+
+## The family's sites
+
+${siblings}
+`,
+  );
+}
+for (const id of CHILD_IDS) {
+  const c = COPY[id];
+  const o = SITES[id].origin;
+  const extra = [
+    { path: "/examples", title: c.examples.title, description: c.examples.description },
+    ...(c.migrate ? [{ path: "/migrate", title: c.migrate.title, description: c.migrate.description }] : []),
+    { path: "/changelog", title: "Changelog", description: `every release of ${SITES[id].pkg}` },
+  ];
+  writeIfChanged(
+    join(siteDir, "public", "llms", `${id}.txt`),
+    `# ${SITES[id].pkg}
+
+> ${c.description} Version ${version}, MIT, part of the smart-state family.
+
+## Docs
+
+${list(o, c.docs.map((d) => ({ path: `/docs/${d.slug}`, title: d.title, description: d.description })))}
+
+## Optional
+
+${list(o, extra)}
+
+## The family's sites
+
+${siblings}
+`,
+  );
+}
+
+// the visit counter: Umami, on the same server, at each host's own /_u/, with
+// each site's own id, so the six are counted apart. Chosen by the host the
+// page is served at, so on 127.0.0.1 nothing is counted
+writeIfChanged(
+  join(siteDir, "public", "counter.js"),
+  `// generated by scripts/content.ts from lib/sites.ts: do not edit
+(function () {
+  var ids = ${JSON.stringify(Object.fromEntries(SITE_IDS.map((s) => [SITES[s].host, SITES[s].umami])))};
+  var host = location.hostname;
+  if (!ids[host]) return;
+  var s = document.createElement("script");
+  s.defer = true;
+  s.src = "/_u/script.js";
+  s.setAttribute("data-website-id", ids[host]);
+  s.setAttribute("data-host-url", "https://" + host + "/_u");
+  s.setAttribute("data-domains", host);
+  document.head.appendChild(s);
+})();
+`,
+);
 
 const target = join(siteDir, "content.gen.ts");
 if (!existsSync(target) || read(target) !== out) writeFileSync(target, out);

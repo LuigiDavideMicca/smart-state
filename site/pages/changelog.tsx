@@ -1,16 +1,21 @@
 import { pageCard } from "@/lib/card";
-import { RELEASES, seo } from "@/lib/site";
+import { IS_FAMILY, RELEASES, SITE, THIS, seo } from "@/lib/site";
+import type { ChildId } from "@/lib/sites";
 
 const WORDS = "What changed in each release of the smart-state family, newest first, generated from every package's CHANGELOG.md.";
 
-export const head = () => seo("/changelog", "Changelog", WORDS);
+export const head = ({ lede }: Props) => seo("/changelog", "Changelog", IS_FAMILY ? WORDS : lede);
 export const hydrate = false;
 // the same for every reader until the next deploy
 export const revalidate = 3600;
 
+// the family's names every package; a framework's site, its own package's
+// releases (with the ones it made under its old name)
 export async function loader() {
   const { releases, version, released } = await import("@/content.gen");
-  return { releases, version, released };
+  if (IS_FAMILY) return { releases, version, released, lede: WORDS };
+  const lede = (await import("@/lib/copies")).COPY[SITE as ChildId].changelog.lede;
+  return { releases: releases.filter((r) => r.pkg === THIS.pkg), version, released, lede };
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
@@ -20,7 +25,7 @@ export const card = pageCard<Props>(({ version }) => ({ kicker: "changelog", tit
 const nice = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const short = (pkg: string) => pkg.replace("@smart-state/", "");
 
-export default function Changelog({ releases, version, released }: Props) {
+export default function Changelog({ releases, version, released, lede }: Props) {
   return (
     <main className="changelog">
       <header className="page-head">
@@ -28,10 +33,14 @@ export default function Changelog({ releases, version, released }: Props) {
         <h1>
           What changed, <em>release by release</em>.
         </h1>
-        <p className="lede">
-          Newest first, from each package's own CHANGELOG.md. Every package of the family shares one version number from 0.5.0 on. Before 1.0, a minor
-          release may include breaking changes.
-        </p>
+        {IS_FAMILY ? (
+          <p className="lede">
+            Newest first, from each package's own CHANGELOG.md. Every package of the family shares one version number from 0.5.0 on. Before 1.0, a minor
+            release may include breaking changes.
+          </p>
+        ) : (
+          <p className="lede">{lede}</p>
+        )}
         <div className="page-tools">
           <a className="btn" href={RELEASES} rel="noopener">
             Releases on GitHub
@@ -49,8 +58,32 @@ export default function Changelog({ releases, version, released }: Props) {
                 <a href={`#v${version}`}>{version}</a>
               </h2>
               <span className="pill">next</span>
-              <span className="release-pkg">every package</span>
+              <span className="release-pkg">{IS_FAMILY ? "every package" : THIS.pkg}</span>
             </div>
+            {!IS_FAMILY && (
+              <div className="prose small">
+                <h4>{THIS.old ? `${THIS.old} becomes ${THIS.pkg}` : `The first release of ${THIS.pkg}`}</h4>
+                <ul>
+                  {THIS.old ? (
+                    <li>
+                      The package is now <code>{THIS.pkg}</code>, in the family's repository, with the family's version. <code>{THIS.old}</code> gets a
+                      last release that re-exports it, so nothing breaks; <a href="/migrate">moving takes two lines</a>.
+                    </li>
+                  ) : (
+                    <li>
+                      <code>{THIS.pkg}</code> joins the family: the same engine, options and storage format as every other package, in {THIS.name}'s own
+                      idiom.
+                    </li>
+                  )}
+                  <li>
+                    It runs on <code>@smart-state/core</code>, the engine every package of the family shares: a page in another framework reads what this one
+                    stores.
+                  </li>
+                  <li>One behaviour suite runs against every package, and byte-level fixtures lock the format they share.</li>
+                </ul>
+              </div>
+            )}
+            {IS_FAMILY && (
             <div className="prose small">
               <h4>One family</h4>
               <ul>
@@ -68,6 +101,7 @@ export default function Changelog({ releases, version, released }: Props) {
                 <li>One behaviour suite runs against every binding, and byte-level fixtures lock the format they share.</li>
               </ul>
             </div>
+            )}
           </li>
         )}
         {releases.map((r, i) => (

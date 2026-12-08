@@ -2,11 +2,19 @@ import type { Head } from "borgo-framework";
 import { notFound } from "borgo-framework";
 import type { DocPage as Doc } from "@/content.gen";
 import { pageCard } from "@/lib/card";
-import { AUTHOR, AUTHOR_SITE, ORIGIN, REPO, ld, seo } from "@/lib/site";
+import { AUTHOR, AUTHOR_SITE, IS_FAMILY, ORIGIN, REPO, SITE, THIS, ld, seo } from "@/lib/site";
+
+// the guide of the site this process serves: the family's, or a framework's
+export async function guideOf() {
+  const gen = await import("@/content.gen");
+  if (IS_FAMILY) return { docs: gen.docs, docGroups: gen.docGroups, version: gen.version };
+  const own = gen.sites[SITE as keyof typeof gen.sites];
+  return { docs: own.docs, docGroups: own.docGroups, version: gen.version };
+}
 
 // a page of the guide, by slug: the guide's pages and the API reference's
 export async function docLoader(slug: string) {
-  const { docs, docGroups, version } = await import("@/content.gen");
+  const { docs, docGroups, version } = await guideOf();
   const at = docs.findIndex((d) => d.slug === slug);
   // a page that is not in the guide is the 404 page, with a 404, and so is
   // its card: a slug echoed into a title would draw a card for any address
@@ -44,7 +52,7 @@ export function DocView({ version, doc, prev, next, groups }: DocProps & { doc: 
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "smart-state", item: `${ORIGIN}/` },
+      { "@type": "ListItem", position: 1, name: THIS.brand, item: `${ORIGIN}/` },
       { "@type": "ListItem", position: 2, name: "Docs", item: `${ORIGIN}/docs` },
       { "@type": "ListItem", position: 3, name: doc.title, item: `${ORIGIN}/docs/${doc.slug}` },
     ],
@@ -95,7 +103,7 @@ export function DocView({ version, doc, prev, next, groups }: DocProps & { doc: 
           <p className="doc-lede">{doc.description}</p>
           <p className="doc-meta">
             {doc.minutes} min read ·{" "}
-            <a href={`${REPO}/edit/main/site/docs/${doc.slug}.md`} rel="noopener">
+            <a href={`${REPO}/edit/main/${doc.source}`} rel="noopener">
               Edit this page on GitHub
             </a>
           </p>

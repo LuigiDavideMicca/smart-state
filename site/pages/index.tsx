@@ -1,31 +1,53 @@
 import { Island } from "borgo-framework";
 import { FwCode, FwText } from "@/components/Fw";
+import { FwHome } from "@/components/FwHome";
 import { Logo } from "@/components/Logos";
 import { SponsorBand } from "@/components/Sponsor";
 import { pageCard } from "@/lib/card";
 import { FRAMEWORKS, type Cell } from "@/lib/frameworks";
-import { AUTHOR, LAUNCHED, AUTHOR_GITHUB, AUTHOR_SITE, BLOG_POST, DESCRIPTION, ISSUES, ORIGIN, REPO, ld, npm, seo } from "@/lib/site";
+import { AUTHOR, LAUNCHED, AUTHOR_GITHUB, AUTHOR_SITE, BLOG_POST, DESCRIPTION, ISSUES, IS_FAMILY, ORIGIN, REPO, SITE, THIS, ld, npm, seo } from "@/lib/site";
+import { siteOf, type ChildId } from "@/lib/sites";
 import { stats } from "@/lib/stats";
 import { FWS, NAMES } from "@/widgets/shared";
 
-export const head = () => seo("/", "smart-state");
 // not one byte of page JavaScript: what moves on this page is islands
 export const hydrate = false;
 // the same for every reader for an hour, numbers included
 export const revalidate = 3600;
 
+// the family's home, or a framework site's (components/FwHome.tsx)
 export async function loader() {
-  const { version, samples, sizes } = await import("@/content.gen");
-  return { version, samples, sizes, numbers: await stats() };
+  const { version, samples, sizes, sites } = await import("@/content.gen");
+  if (IS_FAMILY) return { version, family: { samples, sizes, numbers: await stats() }, child: null };
+  const site = SITE as ChildId;
+  const { COPY } = await import("@/lib/copies");
+  return {
+    version,
+    family: null,
+    child: {
+      site,
+      copy: COPY[site],
+      size: sizes[site === "nuxt" ? "vue" : site],
+      code: sites[site].code,
+      demos: { prefs: samples.prefs[site], tabs: samples.tabs[site], otp: samples.otp[site] },
+    },
+  };
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
+type FamilyProps = { version: string } & NonNullable<Props["family"]>;
 
-export const card = pageCard<Props>(({ version }) => ({
-  kicker: `smart-state ${version}`,
-  title: "State that remembers. In every framework.",
-  foot: "persist · share · sync · expire · migrate",
-}));
+export const head = ({ child }: Props) => (child ? seo("/", child.copy.title, child.copy.description, true) : seo("/", "smart-state"));
+
+export const card = pageCard<Props>(({ version, child }) =>
+  child
+    ? { kicker: `${THIS.pkg} ${version}`, title: child.copy.tagline, foot: `${THIS.name} · persist · sync · expire · migrate` }
+    : {
+        kicker: `smart-state ${version}`,
+        title: "State that remembers. In every framework.",
+        foot: "persist · share · sync · expire · migrate",
+      },
+);
 
 const FEATURES: Array<{ tag: string; title: string; say: string; href: string }> = [
   { tag: "persist", title: "Persistence", say: "localStorage, sessionStorage, a cookie or any sync backend. Restored on load, written on change.", href: "/docs/persistence" },
@@ -90,7 +112,12 @@ function Install() {
   );
 }
 
-export default function Home({ version, samples, sizes, numbers }: Props) {
+export default function Home({ version, family, child }: Props) {
+  if (child) return <FwHome {...child} version={version} />;
+  return <FamilyHome version={version} {...family!} />;
+}
+
+function FamilyHome({ version, samples, sizes, numbers }: FamilyProps) {
   const graph = {
     "@context": "https://schema.org",
     "@graph": [
@@ -329,6 +356,15 @@ export default function Home({ version, samples, sizes, numbers }: Props) {
               </li>
             ))}
           </ul>
+          <p className="fws-sites" data-reveal>
+            <span>Each has a site of its own, written for its framework:</span>
+            {FRAMEWORKS.filter((f) => siteOf(f.id)).map((f) => (
+              <a key={f.id} href={`${siteOf(f.id)!.origin}/`} data-fw={f.id}>
+                <Logo fw={f.id} size={14} />
+                {siteOf(f.id)!.host}
+              </a>
+            ))}
+          </p>
         </div>
       </section>
 

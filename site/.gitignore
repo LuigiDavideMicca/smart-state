@@ -12,3 +12,5 @@ uploads/
 # written by scripts/content.ts on every build
 content.gen.ts
 widgets/svelte/gen/
+public/llms/
+public/counter.js

@@ -2109,7 +2109,7 @@ pre.code {
   margin: 0 auto;
   padding: 0 24px;
   display: grid;
-  grid-template-columns: 1.6fr repeat(3, 1fr);
+  grid-template-columns: 1.6fr repeat(var(--cols, 3), 1fr);
   gap: 32px;
   nav {
     display: grid;
@@ -2173,7 +2173,7 @@ pre.code {
     grid-template-columns: minmax(0, 1fr);
   }
   .foot-in {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(var(--cols, 3), 1fr);
   }
   .foot-brand {
     grid-column: 1 / -1;
@@ -4024,5 +4024,506 @@ $accents: (
     li + li::before {
       content: none;
     }
+  }
+}
+
+// ───────────────────────────────────────────── the framework sites
+// react-, vue-, nuxt-, solid- and svelte-smart-state: the same design, in
+// their framework's colour (data-page-fw on the frame, from the first paint),
+// with the family bar on top linking the family's site and every sibling
+
+.famibar {
+  position: relative;
+  z-index: 51;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+
+.famibar-in {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 24px;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.famibar-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-2);
+  text-decoration: none;
+  white-space: nowrap;
+  &:hover {
+    color: var(--text);
+  }
+}
+
+.famibar-fws {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 999px;
+    color: var(--text-2);
+    text-decoration: none;
+    .logo {
+      color: var(--fw-ink);
+    }
+    &:hover {
+      color: var(--text);
+      background: var(--surface);
+    }
+    &[aria-current="true"] {
+      color: var(--fw-on);
+      background: var(--fw);
+      font-weight: 600;
+      .logo {
+        color: currentColor;
+      }
+    }
+  }
+}
+
+// the brand: the family's mark, and the framework over the name
+.child-brand-name {
+  display: inline-grid;
+  line-height: 1;
+  gap: 3px;
+}
+
+.child-brand-fw {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-code);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+// the family's picker, and the way to the picked framework's own site
+.fwpick-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fwpick-site {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  color: var(--muted);
+  &:hover,
+  &:focus-visible {
+    color: var(--accent);
+    background: var(--bg-2);
+  }
+}
+
+.switcher-site {
+  margin-top: 14px;
+  font-size: 0.92rem;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  a {
+    color: var(--text-2);
+    text-decoration-color: var(--glow);
+    text-underline-offset: 3px;
+    &:hover {
+      color: var(--accent);
+    }
+  }
+  b {
+    font-family: var(--font-code);
+    font-size: 0.88em;
+    font-weight: 600;
+    color: var(--accent);
+  }
+}
+
+.fws-sites {
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 0.92rem;
+  color: var(--text-2);
+  span {
+    margin-right: 4px;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-code);
+    font-size: 0.8rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    .logo {
+      flex: none;
+      color: var(--fw-ink);
+    }
+    &:hover {
+      border-color: var(--fw);
+    }
+  }
+}
+
+.fw-own {
+  margin-top: 18px;
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration-color: var(--glow);
+    text-underline-offset: 4px;
+  }
+}
+
+// a demo's code beside it: the panel and its copy button
+.demo-code.code-plain {
+  border-radius: 22px;
+  box-shadow: none;
+}
+
+// server rendering, in this framework's meta-framework
+.ssr-code {
+  margin-top: 32px;
+  max-width: 860px;
+}
+
+.ssr-cta {
+  margin-top: 22px;
+}
+
+// the illustration of the Nuxt site: one load, four moments, twice
+.film {
+  display: grid;
+  gap: 14px;
+  margin-top: 32px;
+  padding: 22px;
+  border-radius: 22px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  & + & {
+    padding-top: 14px;
+    border-top: 1px dashed var(--line-2);
+  }
+}
+
+.strip-label {
+  display: grid;
+  gap: 6px;
+  span {
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+  }
+  code {
+    justify-self: start;
+    font-size: 0.74rem;
+  }
+  .strip[data-kind="without"] & span {
+    color: var(--rose);
+  }
+  .strip[data-kind="with"] & span {
+    color: var(--accent);
+  }
+}
+
+.frames {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.frame {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0 14% 0 10%;
+  .screen-bar {
+    display: block;
+    flex: none;
+    height: 14px;
+    margin: 0 -16% 6px -12%;
+  }
+  .screen-line {
+    display: block;
+    flex: none;
+    height: 7px;
+    border-radius: 4px;
+    &.w1 {
+      width: 62%;
+      height: 12px;
+    }
+    &.w2 {
+      width: 92%;
+    }
+    &.w3 {
+      width: 55%;
+    }
+  }
+  .frame[data-paint="none"] & {
+    background: repeating-linear-gradient(135deg, var(--bg-2) 0 6px, var(--surface) 6px 12px);
+    .screen-bar,
+    .screen-line {
+      visibility: hidden;
+    }
+  }
+  .frame[data-paint="light"] & {
+    background: #f4f5f7;
+    .screen-bar {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e5eb;
+    }
+    .screen-line {
+      background: #d3d8e1;
+    }
+  }
+  .frame[data-paint="dark"] & {
+    background: #08090d;
+    .screen-bar {
+      background: #10131a;
+      border-bottom: 1px solid #1c212c;
+    }
+    .screen-line {
+      background: #262c39;
+      &.w1 {
+        background: var(--glow);
+        opacity: 0.85;
+      }
+    }
+  }
+}
+
+.screen-flash {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  font-family: var(--font-code);
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--rose);
+  color: #fff;
+}
+
+.frame[data-flash] .screen {
+  box-shadow: 0 0 0 2px var(--rose);
+}
+
+.frame-at {
+  font-family: var(--font-code);
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.frame-what {
+  font-size: 0.86rem;
+  color: var(--text-2);
+  line-height: 1.35;
+}
+
+// the playhead: each moment lights in turn, the two rows together. With less
+// motion asked for, all four simply stand side by side
+@media (prefers-reduced-motion: no-preference) {
+  .frame .screen {
+    animation: playhead 8s infinite;
+    animation-delay: calc(var(--i) * 2s);
+  }
+  .frame[data-flash] .screen {
+    animation-name: playhead-flash;
+  }
+}
+
+@keyframes playhead {
+  0%,
+  24% {
+    box-shadow: 0 0 0 2px var(--glow);
+  }
+  27%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes playhead-flash {
+  0%,
+  24% {
+    box-shadow:
+      0 0 0 2px var(--rose),
+      0 0 30px rgba(255, 90, 130, 0.55);
+  }
+  27%,
+  100% {
+    box-shadow: 0 0 0 2px var(--rose);
+  }
+}
+
+// questions, answered: folded, and open without a script
+.faq-in {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.faq {
+  display: grid;
+  gap: 10px;
+  details {
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    transition: border-color 0.2s;
+    &[open] {
+      border-color: rgba(var(--glow-rgb), 0.55);
+    }
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 18px 52px 18px 20px;
+    position: relative;
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::after {
+      content: "+";
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      translate: 0 -50%;
+      font-family: var(--font-code);
+      font-size: 1.2rem;
+      color: var(--accent);
+      transition: rotate 0.2s var(--ease);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--glow);
+      outline-offset: 2px;
+      border-radius: 16px;
+    }
+  }
+  details[open] summary::after {
+    rotate: 45deg;
+  }
+  p {
+    padding: 0 20px 20px;
+    color: var(--text-2);
+  }
+}
+
+@media (max-width: 1000px) {
+  .faq-in {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .strip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .strip-label {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: center;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 860px) {
+  .famibar-name {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .famibar-in {
+    padding: 0 18px;
+  }
+  .film {
+    padding: 14px;
+  }
+  .frames {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+  .strip-label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+@media (max-width: 520px) {
+  .famibar-wide {
+    display: none;
+  }
+  .famibar-in {
+    gap: 6px;
+  }
+  .famibar-fws a {
+    padding: 5px 6px;
+  }
+}
+
+@media (max-width: 400px) {
+  .fwpick-site {
+    width: 26px;
   }
 }

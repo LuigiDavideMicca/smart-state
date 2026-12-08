@@ -40,6 +40,15 @@
       localStorage.setItem(FW_KEY, JSON.stringify(asked[1]));
     } catch (e) {}
   }
+  // a framework's own site (react-smart-state.luigimicca.com…) wears its
+  // colour in the tab too: its favicon, in place of the family's. Its pages
+  // take the colour from their frame, with no script
+  var own = /^(react|vue|nuxt|solid|svelte)-smart-state\./.exec(location.hostname);
+  if (own) {
+    var icon = document.querySelector('link[rel="icon"]');
+    if (icon) icon.setAttribute("href", "/favicon-" + own[1] + ".svg");
+  }
+
   var page = location.pathname.split("/")[1];
   var fw = FWS.indexOf(page) >= 0 ? page : read(FW_KEY);
   if (FWS.indexOf(fw) >= 0) root.dataset.fw = fw;

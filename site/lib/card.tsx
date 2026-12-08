@@ -1,6 +1,6 @@
 import { defineCard } from "borgo-framework";
 import { display, mono } from "@/fonts";
-import { ORIGIN } from "@/lib/site";
+import { IS_FAMILY, ORIGIN, SITE, THIS } from "@/lib/site";
 
 // The image a shared link unfolds into: the page's title over the family's
 // mark, five layers in five frameworks' colours, on the night ground. One
@@ -54,7 +54,7 @@ function Card({ kicker, title, foot, tint }: { kicker: string; title: string; fo
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontFamily: mono.family, fontSize: 26, color: MUTED }}>
         <span>{foot}</span>
-        <span style={{ color: TEXT }}>smart-state.luigimicca.com</span>
+        <span style={{ color: TEXT }}>{THIS.host}</span>
       </div>
     </div>
   );
@@ -64,9 +64,16 @@ export const pageCard = <P,>(words: (props: P) => { kicker: string; title: strin
   defineCard<P>({
     render: (props) => {
       const w = words(props);
-      return <Card kicker={w.kicker} title={w.title} foot={w.foot ?? "React · Vue · Nuxt · Solid · Svelte · JS"} tint={w.tint ?? "family"} />;
+      return (
+        <Card
+          kicker={w.kicker}
+          title={w.title}
+          foot={w.foot ?? (IS_FAMILY ? "React · Vue · Nuxt · Solid · Svelte · JS" : `${THIS.pkg} · smart-state family`)}
+          tint={w.tint ?? SITE}
+        />
+      );
     },
-    alt: (props) => `smart-state: ${words(props).title}`,
+    alt: (props) => `${THIS.brand}: ${words(props).title}`,
     fonts: [display, mono],
     origin: ORIGIN,
   });
