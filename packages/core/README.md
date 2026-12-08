@@ -53,7 +53,7 @@ theme.get() // 'dark', also after a reload, and in every other tab
 
 Every `createSmartState`, React `useSmartState`, Solid `createSmartState` and Svelte `smartState` persisting under the same key (and storage) in one page is **one store**: they see each other's writes at once, with no provider.
 
-A state made with `createSmartState` stays alive until you call `destroy()`: debounced writes, the TTL and tab sync all work whether or not anything subscribes. `destroy()` flushes a pending write and lets go of the key; once nothing else uses it, it is freed from memory, so ever-changing keys (`draft-${id}`) do not pile up. A destroyed state can still be read and set: straight from and to storage.
+A state made with `createSmartState` stays alive until you call `destroy()`: debounced writes, the TTL and tab sync all work whether or not anything subscribes. `destroy()` flushes a pending write and lets go of the key; once nothing else uses it, it is freed from memory, so ever-changing keys (`draft-${id}`) do not pile up. A destroyed state can still be read and set; it then reads and writes storage directly.
 
 A Vue `useState` on the same key is told about every write too, in both directions.
 

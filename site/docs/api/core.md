@@ -19,7 +19,7 @@ function createSmartState<T>(initialValue: T | (() => T), options?: SmartStateOp
 | `reset()` | Back to the initial value, persisted too. |
 | `clear()` | Removes the persisted entry, back to the initial value. |
 | `flush()` | Writes a pending debounced value now. |
-| `destroy()` | Lets go: removes its listeners, flushes a pending write and frees the key if nothing else uses it. The state can still be read and set afterwards, straight from and to storage. |
+| `destroy()` | Lets go: removes its listeners, flushes a pending write and frees the key if nothing else uses it. Afterwards it can still be read and set, reading and writing storage directly. |
 
 A persisted state shares one store per storage and key with every other user in the tab. It stays in memory until `destroy()`, so debounced writes, the TTL and tab sync work with or without a listener. On the server it is a plain value that starts from `initialValue`.
 
