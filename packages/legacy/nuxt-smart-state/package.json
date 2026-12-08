@@ -1,0 +1,52 @@
+{
+  "name": "nuxt-smart-state",
+  "version": "0.5.0",
+  "description": "Moved to @smart-state/nuxt. This final release re-exports the module, so existing apps keep working: install @smart-state/nuxt instead.",
+  "type": "module",
+  "main": "./dist/module.mjs",
+  "types": "./dist/module.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/module.d.mts",
+      "import": "./dist/module.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "nuxt",
+    "nuxt-module",
+    "state",
+    "persistent",
+    "smart-state",
+    "deprecated"
+  ],
+  "author": "Luigi Davide Micca <luigimicca94@gmail.com> (https://luigimicca.com)",
+  "license": "MIT",
+  "homepage": "https://smart-state.luigimicca.com/migrate",
+  "bugs": {
+    "url": "https://github.com/LuigiDavideMicca/smart-state/issues"
+  },
+  "funding": "https://github.com/sponsors/LuigiDavideMicca",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LuigiDavideMicca/smart-state.git",
+    "directory": "packages/legacy/nuxt-smart-state"
+  },
+  "dependencies": {
+    "@smart-state/nuxt": "workspace:^"
+  },
+  "peerDependencies": {
+    "nuxt": "^3.15.0 || ^4.0.0"
+  }
+}

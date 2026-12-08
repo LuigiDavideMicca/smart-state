@@ -1,0 +1,68 @@
+{
+  "name": "smart-state",
+  "version": "0.5.0",
+  "description": "Moved to @smart-state/react. This final release re-exports it, so existing apps keep working: install @smart-state/react instead.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./server": {
+      "import": {
+        "types": "./dist/server.d.ts",
+        "default": "./dist/server.js"
+      },
+      "require": {
+        "types": "./dist/server.d.cts",
+        "default": "./dist/server.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "react",
+    "state",
+    "persistent",
+    "smart-state",
+    "deprecated"
+  ],
+  "author": "Luigi Davide Micca <luigimicca94@gmail.com> (https://luigimicca.com)",
+  "license": "MIT",
+  "homepage": "https://smart-state.luigimicca.com/migrate",
+  "bugs": {
+    "url": "https://github.com/LuigiDavideMicca/smart-state/issues"
+  },
+  "funding": "https://github.com/sponsors/LuigiDavideMicca",
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LuigiDavideMicca/smart-state.git",
+    "directory": "packages/legacy/smart-state"
+  },
+  "dependencies": {
+    "@smart-state/react": "workspace:^"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}
