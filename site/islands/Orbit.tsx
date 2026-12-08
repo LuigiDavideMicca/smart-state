@@ -69,7 +69,10 @@ function Node({ fw, slot, at, from }: { fw: Runtime; slot: number; at: number; f
             </>
           )}
         </div>
-        <span className="mnode-pkg">{PKG[fw]}</span>
+        <span className="mnode-pkg">
+          <span>@smart-state/</span>
+          <b>{PKG[fw].slice("@smart-state/".length)}</b>
+        </span>
       </div>
     </div>
   );
