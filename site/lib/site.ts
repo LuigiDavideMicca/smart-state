@@ -5,6 +5,12 @@ import type { Head } from "borgo-framework";
 // it. Moving the site to another name is this one line.
 export const ORIGIN = "https://smart-state.luigimicca.com";
 
+// Flipped to true on launch day, once 0.5.0 is on npm: it drops "coming
+// soon" from the home page. The one switch of the launch in this file;
+// moving the demos onto the published packages is the commit on the
+// family/site-npm branch (see README.md).
+export const LAUNCHED = false;
+
 export const REPO = "https://github.com/LuigiDavideMicca/smart-state";
 export const NPM_ORG = "https://www.npmjs.com/org/smart-state";
 export const npm = (pkg: string) => `https://www.npmjs.com/package/${pkg}`;

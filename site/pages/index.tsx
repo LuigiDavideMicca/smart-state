@@ -4,7 +4,7 @@ import { Logo } from "@/components/Logos";
 import { SponsorBand } from "@/components/Sponsor";
 import { pageCard } from "@/lib/card";
 import { FRAMEWORKS, type Cell } from "@/lib/frameworks";
-import { AUTHOR, AUTHOR_GITHUB, AUTHOR_SITE, BLOG_POST, DESCRIPTION, ISSUES, ORIGIN, REPO, ld, npm, seo } from "@/lib/site";
+import { AUTHOR, LAUNCHED, AUTHOR_GITHUB, AUTHOR_SITE, BLOG_POST, DESCRIPTION, ISSUES, ORIGIN, REPO, ld, npm, seo } from "@/lib/site";
 import { stats } from "@/lib/stats";
 import { FWS, NAMES } from "@/widgets/shared";
 
@@ -15,8 +15,8 @@ export const hydrate = false;
 export const revalidate = 3600;
 
 export async function loader() {
-  const { version, samples, sizes, released } = await import("@/content.gen");
-  return { version, samples, sizes, released, numbers: await stats() };
+  const { version, samples, sizes } = await import("@/content.gen");
+  return { version, samples, sizes, numbers: await stats() };
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
@@ -90,7 +90,7 @@ function Install() {
   );
 }
 
-export default function Home({ version, samples, sizes, released, numbers }: Props) {
+export default function Home({ version, samples, sizes, numbers }: Props) {
   const graph = {
     "@context": "https://schema.org",
     "@graph": [
@@ -124,7 +124,7 @@ export default function Home({ version, samples, sizes, released, numbers }: Pro
             <p className="eyebrow">
               <span className="eyebrow-dot" aria-hidden="true" />
               v{version}
-              {!released && " · coming soon"} · MIT · zero dependencies
+              {!LAUNCHED && " · coming soon"} · MIT · zero dependencies
             </p>
             <h1 id="hero-h">
               State that <em data-text="remembers.">remembers.</em>
