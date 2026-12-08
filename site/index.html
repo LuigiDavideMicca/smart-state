@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F3F4EF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#08090D" media="(prefers-color-scheme: dark)" />
+    <title>smart-state</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- the theme is settled before the first paint: a dark screen never flashes light -->
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/assets/style.css" />
+  </head>
+  <body>
+    <div id="root"><!--app--></div>
+    <!--props-->
+    <script type="module" src="/assets/client.js"></script>
+    <script src="/site.js" defer></script>
+    <!-- the visit counter: Umami, on this same server, at this site's own
+         address under /_u/. No cookie, no IP address kept -->
+    <script defer src="/_u/script.js" data-website-id="6751d532-c316-4080-99db-799d518db5f0" data-host-url="https://smart-state.luigimicca.com/_u" data-domains="smart-state.luigimicca.com"></script>
+  </body>
+</html>
