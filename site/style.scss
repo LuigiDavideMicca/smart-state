@@ -3988,3 +3988,25 @@ $accents: (
   color: #ff9a9a;
   background: rgba(255, 90, 90, 0.1);
 }
+
+// a framework's page on a phone: the command whole, the facts one per line
+@media (max-width: 620px) {
+  .fw-hero .actions {
+    flex-direction: column;
+    align-items: stretch;
+    .btn,
+    .cmd {
+      justify-content: center;
+    }
+    .cmd code {
+      font-size: 0.78rem;
+    }
+  }
+  .fw-facts {
+    flex-direction: column;
+    gap: 6px;
+    li + li::before {
+      content: none;
+    }
+  }
+}
