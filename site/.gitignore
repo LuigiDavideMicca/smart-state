@@ -12,4 +12,3 @@ public/assets
 uploads/
 # written by scripts/content.ts on every build
 content.gen.ts
-widgets/svelte/gen/

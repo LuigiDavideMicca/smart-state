@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "borgo-framework";
 
-// what the site kept the theme in before borgo's theme.ts: a choice made
-// then is carried over once, and the entry removed
-const LEGACY = "smart-state-site:theme";
-
 // Light or dark, one button. The theme is borgo's (theme.ts): a cookie the
 // server reads, so the document leaves already painted in it, and until the
 // visitor chooses it is their system's. The icon is drawn by CSS from the
@@ -21,14 +17,6 @@ export default function ThemeToggle() {
     q.addEventListener("change", read);
     return () => q.removeEventListener("change", read);
   }, []);
-
-  useEffect(() => {
-    try {
-      const old = JSON.parse(localStorage.getItem(LEGACY) ?? "null") as unknown;
-      localStorage.removeItem(LEGACY);
-      if (old === "light" || old === "dark") setTheme(old);
-    } catch {}
-  }, [setTheme]);
 
   const dark = theme === "system" ? systemDark : theme === "dark";
   return (

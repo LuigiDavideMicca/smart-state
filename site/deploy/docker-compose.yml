@@ -18,8 +18,28 @@ services:
     image: ghcr.io/luigidavidemicca/smart-state-site:latest
     container_name: smart-state-site
     restart: unless-stopped
+    # a log that cannot fill the disk piazza's database lives on
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     networks: [sites]
+    # nothing in the container is written but /tmp: the app, its build and
+    # its node_modules are the image's. No capability, no way to gain one,
+    # and a bounded number of processes
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
     environment:
+      SESSION_SECURE: "1"
+      # the page cache's copies on disk go to the tmpfs, the one place the
+      # read-only container may write: kept across requests, not restarts
+      BORGO_CACHE_DIR: /tmp/borgo-cache
+      # the caddy in front, as the "sites" network addresses it: its
+      # X-Forwarded-For is believed, so borgo's per-client limits count each
+      # visitor, not caddy. The network holds caddy, the sites and umami only
+      BORGO_TRUSTED_PROXIES: 172.19.0.0/16
       # the numbers of the server and of the visitors' browsers (LCP, INP,
       # CLS, FCP, TTFB), per site and per route, on /metrics: answered only
       # with the token, and never through caddy, which refuses the address
@@ -39,8 +59,10 @@ services:
     # measured in this image: 70 MiB idle, 212 MiB at most while every page of
     # the six sites was asked for in its three themes and every card drawn,
     # twice over, 8 at a time. The six containers this one replaces held
-    # 671 MiB under the same pages, with limits of 1600 MiB between them
+    # 671 MiB under the same pages, with limits of 1600 MiB between them.
+    # Killed at its limit, never swapping the memory piazza shares
     mem_limit: 512m
+    memswap_limit: 512m
 
 networks:
   sites:

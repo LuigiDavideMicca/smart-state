@@ -1,5 +1,4 @@
 import { defineLlms } from "borgo-framework";
-import { version } from "@/content.gen";
 import { COPY } from "@/lib/copies";
 import { SITES, SITE_IDS, here } from "@/sites";
 import { FWS, NAMES } from "@/widgets/shared";
@@ -14,8 +13,11 @@ const siblings = () => ({
 
 export const llms = defineLlms({
   title: ({ site }) => (here(site).id === "family" ? "smart-state" : here(site).pkg),
-  summary: ({ site }) => {
+  // async since borgo 1.4.1: the generated content is imported when llms.txt
+  // is asked for, not with this file
+  summary: async ({ site }) => {
     const { id } = here(site);
+    const { version } = await import("@/content.gen");
     return id === "family"
       ? `State that remembers, in every framework: persistent state for React, Vue, Nuxt, Solid, Svelte and plain JavaScript, with TTL, versioned migrations, schema validation, cross-tab sync, debounced writes and cookies for server rendering. One engine (@smart-state/core), one storage format, version ${version}, MIT.`
       : `${COPY[id].description} Version ${version}, MIT, part of the smart-state family.`;

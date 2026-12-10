@@ -133,6 +133,25 @@ const plain = (html: string) =>
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, "&");
 
+const fail = (message: string): never => {
+  console.error(message);
+  process.exit(1);
+};
+const isFw = (value: string): value is Fw => (FWS as readonly string[]).includes(value);
+
+// what a link of the Markdown may lead to: the web, a mail, or an address of
+// the site itself. Any other scheme (javascript:, data:, vbscript:, ...) and
+// an address that leaves the site without one (//host, /\host) is refused.
+// The scheme is read as a browser reads it, without the blanks and controls
+// it skips
+function hrefKind(href: string): "external" | "mailto" | "site" | "refused" {
+  const bare = href.replace(/[\u0000- \u007f]/g, "");
+  if (/^https?:/i.test(bare)) return "external";
+  if (/^mailto:/i.test(bare)) return "mailto";
+  if (/^[a-z][a-z0-9+.-]*:/i.test(bare) || /^[\\/][\\/]/.test(bare)) return "refused";
+  return "site";
+}
+
 const FW_BLOCK = /<fw-block data-fw="([a-z]+)">([\s\S]*?)<\/fw-block>/g;
 
 // `from` is the address of the page the markdown becomes: a link to "#x"
@@ -155,15 +174,31 @@ function render(markdown: string, links: Array<{ from: string; href: string }>, 
       code(token: Tokens.Code) {
         const [lang = "", ...meta] = (token.lang ?? "").split(/\s+/);
         const opts = Object.fromEntries(meta.map((m) => m.split("=") as [string, string]));
+        if (opts.fw !== undefined && !isFw(opts.fw)) fail(`${from}: a code block names fw=${opts.fw}, which is none of ${FWS.join(", ")}`);
         const html = highlight(token.text, lang, opts.title);
         return opts.fw ? `<fw-block data-fw="${opts.fw}">${html}</fw-block>\n` : html;
+      },
+      // the Markdown is text: a tag written in it is shown, never run
+      html(token: Tokens.HTML | Tokens.Tag) {
+        return escapeHtml(token.text);
       },
       link(this: Parser, token: Tokens.Link) {
         const inner = this.parser.parseInline(token.tokens as Tokens.Generic[]);
         const href = token.href;
-        if (/^https?:/.test(href)) return `<a href="${escapeHtml(href)}" rel="noopener">${inner}</a>`;
+        const kind = hrefKind(href);
+        if (kind === "refused") {
+          console.warn(`  ${from}: a link to ${JSON.stringify(href)} is shown as text: only http, https, mailto and addresses of the site are links`);
+          return inner;
+        }
+        if (kind === "external") return `<a href="${escapeHtml(href)}" rel="noopener">${inner}</a>`;
+        if (kind === "mailto") return `<a href="${escapeHtml(href)}">${inner}</a>`;
         links.push({ from, href });
         return `<a href="${escapeHtml(href)}">${inner}</a>`;
+      },
+      image(token: Tokens.Image) {
+        if (hrefKind(token.href) !== "external" && hrefKind(token.href) !== "site") fail(`${from}: an image from ${JSON.stringify(token.href)}: only http, https and addresses of the site are images`);
+        const title = token.title ? ` title="${escapeHtml(token.title)}"` : "";
+        return `<img src="${escapeHtml(token.href)}" alt="${escapeHtml(token.text)}"${title}>`;
       },
       table(this: Parser, token: Tokens.Table) {
         const cell = (c: Tokens.TableCell, tag: "th" | "td", i: number) => {

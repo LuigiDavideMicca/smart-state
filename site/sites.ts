@@ -47,10 +47,11 @@ const declare = (id: SiteId) => {
     origin: `https://${data.host}`,
     data: data as SiteData,
     // the visit counter: Umami, on the same server, at each host's own /_u/,
-    // under each site's own id. No cookie, no IP address kept
+    // under each site's own id. No cookie, no IP address kept, and no query
+    // string: a search or a token in an address never reaches the counter
     analytics: {
       src: "/_u/script.js",
-      attributes: { "data-website-id": umami, "data-host-url": `https://${data.host}/_u`, "data-domains": data.host },
+      attributes: { "data-website-id": umami, "data-host-url": `https://${data.host}/_u`, "data-domains": data.host, "data-exclude-search": "true" },
     },
   };
 };

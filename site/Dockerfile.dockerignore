@@ -9,6 +9,9 @@
 **/*.exe
 site/content.gen.ts
 site/pkg
-site/widgets/svelte/gen
 **/tests
 **/coverage
+# secrets never enter a build context: env files, keys, registry tokens
+**/.env*
+**/*.pem
+**/.npmrc

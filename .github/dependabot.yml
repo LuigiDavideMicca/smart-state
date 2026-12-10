@@ -1,0 +1,44 @@
+# Weekly, grouped: one pull request per ecosystem and folder, not one per
+# package. What is worth a look is that something moved; CI says whether it
+# broke.
+version: 2
+updates:
+  # the packages' workspace
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      bun:
+        patterns: ["*"]
+  # the site (site/): its packages, its Go module and the base images of its
+  # Dockerfile, which are pinned by digest
+  - package-ecosystem: bun
+    directory: /site
+    schedule:
+      interval: weekly
+    groups:
+      site-bun:
+        patterns: ["*"]
+  - package-ecosystem: gomod
+    directory: /site
+    schedule:
+      interval: weekly
+    groups:
+      site-go:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /site
+    schedule:
+      interval: weekly
+    groups:
+      site-docker:
+        patterns: ["*"]
+  # the workflows' actions, pinned by commit
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
