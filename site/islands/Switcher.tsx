@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Logo } from "@/components/Logos";
 import { useFramework } from "@/lib/fw";
-import { siteOf } from "@/lib/sites";
+import { siteOf } from "@/sites";
 import { FWS, NAMES, type Fw } from "@/widgets/shared";
 
 // The big switcher: six frameworks, one choice, remembered with smart-state

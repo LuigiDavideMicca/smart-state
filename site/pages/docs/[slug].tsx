@@ -1,4 +1,5 @@
 import type { LoaderContext } from "borgo-framework";
+import { here } from "@/sites";
 import { DocView, docCard, docHead, docLoader, type DocProps } from "@/components/DocPage";
 
 // the guide's pages are written once for every framework: where the code
@@ -6,7 +7,7 @@ import { DocView, docCard, docHead, docLoader, type DocProps } from "@/component
 export const hydrate = false;
 export const revalidate = 3600;
 
-export const loader = ({ params }: LoaderContext) => docLoader(params.slug ?? "");
+export const loader = ({ params, site }: LoaderContext) => docLoader(here(site), params.slug ?? "");
 export const head = docHead;
 export const card = docCard;
 

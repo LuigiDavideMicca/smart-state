@@ -1,20 +1,9 @@
 import type { Head } from "borgo-framework";
-import { SITES, isSiteId, type SiteId, type SiteInfo } from "@/lib/sites";
+import type { Here } from "@/sites";
 
-// Which of the six sites this process serves: SITE in the environment, the
-// family's when unset. Read on the server only (the render service renders
-// pages from source, so one image serves any of them); in a browser bundle
-// there is no process, and nothing there needs it.
-const asked = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SITE;
-if (asked && !isSiteId(asked)) throw new Error(`SITE=${asked}: not one of ${Object.keys(SITES).join(", ")}`);
-export const SITE: SiteId = asked && isSiteId(asked) ? asked : "family";
-export const THIS: SiteInfo = SITES[SITE];
-export const IS_FAMILY = SITE === "family";
-
-// The address this site is served at: the canonical links, the sitemap,
-// robots.txt, the feed and the social cards are all written under it. The
-// names live in lib/sites.ts.
-export const ORIGIN = THIS.origin;
+// What the six sites share: the addresses outside them and the words of the
+// family. Which site a page is on is borgo's to say (sites.ts): a loader and
+// a head read it from their context, a component with useSite().
 
 // Flipped to true on launch day, once 0.5.0 is on npm: it drops "coming
 // soon" from the home page. The one switch of the launch in this file;
@@ -41,16 +30,17 @@ export const DESCRIPTION =
   "smart-state is state that remembers, for React, Vue, Nuxt, Solid, Svelte and plain JavaScript: persistent, shared across components, tabs and frameworks, with TTL, versioned migrations, schema validation and debounced writes. About 4 kB, zero dependencies.";
 
 // what a page's head is made of, the same way on every page: its title and
-// words, and its canonical address. The image a shared link unfolds into is
-// the page's card, which borgo names in the head on its own
-export function seo(path: string, title: string, description: string = DESCRIPTION, whole = false): Head {
-  const url = ORIGIN + (path === "/" ? "/" : path);
+// words, and its canonical address under its site's origin. The image a
+// shared link unfolds into is the page's card, which borgo names in the head
+// on its own; `jsonLd` is what a search engine reads of the page
+export function seo(site: Here, path: string, title: string, description: string = DESCRIPTION, opts: { whole?: boolean; jsonLd?: Head["jsonLd"] } = {}): Head {
+  const url = site.origin + (path === "/" ? "/" : path);
   // `whole`: the title is already the page's full title (a framework site's home)
-  const full = whole ? title : title === "smart-state" ? `smart-state — ${TAGLINE}` : `${title} · ${THIS.brand}`;
+  const full = opts.whole ? title : title === "smart-state" ? `smart-state — ${TAGLINE}` : `${title} · ${site.brand}`;
   const meta: Array<Record<string, string>> = [
     { name: "description", content: description },
     { name: "author", content: AUTHOR },
-    { property: "og:site_name", content: THIS.brand },
+    { property: "og:site_name", content: site.brand },
     { property: "og:type", content: path.startsWith("/docs/") ? "article" : "website" },
     { property: "og:title", content: full },
     { property: "og:description", content: description },
@@ -58,8 +48,5 @@ export function seo(path: string, title: string, description: string = DESCRIPTI
     { name: "twitter:title", content: full },
     { name: "twitter:description", content: description },
   ];
-  return { title: full, lang: "en", meta, links: [{ rel: "canonical", href: url }] };
+  return { title: full, lang: "en", meta, links: [{ rel: "canonical", href: url }], ...(opts.jsonLd ? { jsonLd: opts.jsonLd } : {}) };
 }
-
-
-export const ld = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");

@@ -1,6 +1,6 @@
 import { Logo } from "@/components/Logos";
 import { useFramework } from "@/lib/fw";
-import { siteOf } from "@/lib/sites";
+import { siteOf } from "@/sites";
 import { FWS, NAMES, type Fw } from "@/widgets/shared";
 
 // The framework picker in the nav, on every page: a native select, so it is

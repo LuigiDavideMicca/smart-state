@@ -1,20 +1,24 @@
-import type { Head } from "borgo-framework";
-import { notFound } from "borgo-framework";
+import type { Head, HeadContext } from "borgo-framework";
+import { href, notFound } from "borgo-framework";
 import type { DocPage as Doc } from "@/content.gen";
 import { pageCard } from "@/lib/card";
-import { AUTHOR, AUTHOR_SITE, IS_FAMILY, ORIGIN, REPO, SITE, THIS, ld, seo } from "@/lib/site";
+import { AUTHOR, AUTHOR_SITE, REPO, seo } from "@/lib/site";
+import { here, type Here } from "@/sites";
 
-// the guide of the site this process serves: the family's, or a framework's
-export async function guideOf() {
+// a page of the guide by its slug: the API reference's pages are api/<package>
+export const docHref = (slug: string) => (slug.startsWith("api/") ? href("/docs/api/[pkg]", { pkg: slug.slice(4) }) : href("/docs/[slug]", { slug }));
+
+// the guide of the site the request is for: the family's, or a framework's
+export async function guideOf(site: Here) {
   const gen = await import("@/content.gen");
-  if (IS_FAMILY) return { docs: gen.docs, docGroups: gen.docGroups, version: gen.version };
-  const own = gen.sites[SITE as keyof typeof gen.sites];
+  if (site.id === "family") return { docs: gen.docs, docGroups: gen.docGroups, version: gen.version };
+  const own = gen.sites[site.id];
   return { docs: own.docs, docGroups: own.docGroups, version: gen.version };
 }
 
 // a page of the guide, by slug: the guide's pages and the API reference's
-export async function docLoader(slug: string) {
-  const { docs, docGroups, version } = await guideOf();
+export async function docLoader(site: Here, slug: string) {
+  const { docs, docGroups, version } = await guideOf(site);
   const at = docs.findIndex((d) => d.slug === slug);
   // a page that is not in the guide is the 404 page, with a 404, and so is
   // its card: a slug echoed into a title would draw a card for any address
@@ -33,35 +37,38 @@ export async function docLoader(slug: string) {
 
 export type DocProps = Exclude<Awaited<ReturnType<typeof docLoader>>, Response>;
 
-export const docHead = ({ doc }: DocProps): Head => seo(`/docs/${doc.slug}`, doc.title, doc.description);
-export const docCard = pageCard<DocProps>(({ doc }) => ({ kicker: `docs / ${doc.group.toLowerCase()}`, title: doc.title }));
-
-export function DocView({ version, doc, prev, next, groups }: DocProps & { doc: Doc }) {
+// the page's head, with what a search engine reads of it: the article and
+// the way to it, under the site's own origin
+export const docHead = ({ doc }: DocProps, { site }: HeadContext): Head => {
+  const own = here(site);
+  const origin = own.origin;
   const article = {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     headline: doc.title,
     description: doc.description,
-    url: `${ORIGIN}/docs/${doc.slug}`,
+    url: `${origin}/docs/${doc.slug}`,
     inLanguage: "en",
-    isPartOf: { "@id": `${ORIGIN}/#website` },
-    about: { "@id": `${ORIGIN}/#software` },
+    isPartOf: { "@id": `${origin}/#website` },
+    about: { "@id": `${origin}/#software` },
     author: { "@type": "Person", name: AUTHOR, url: AUTHOR_SITE },
   };
   const crumbs = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: THIS.brand, item: `${ORIGIN}/` },
-      { "@type": "ListItem", position: 2, name: "Docs", item: `${ORIGIN}/docs` },
-      { "@type": "ListItem", position: 3, name: doc.title, item: `${ORIGIN}/docs/${doc.slug}` },
+      { "@type": "ListItem", position: 1, name: own.brand, item: `${origin}/` },
+      { "@type": "ListItem", position: 2, name: "Docs", item: `${origin}/docs` },
+      { "@type": "ListItem", position: 3, name: doc.title, item: `${origin}/docs/${doc.slug}` },
     ],
   };
+  return seo(own, `/docs/${doc.slug}`, doc.title, doc.description, { jsonLd: [article, crumbs] });
+};
+export const docCard = pageCard<DocProps>(({ doc }) => ({ kicker: `docs / ${doc.group.toLowerCase()}`, title: doc.title }));
+
+export function DocView({ version, doc, prev, next, groups }: DocProps & { doc: Doc }) {
   return (
     <div className="doc">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld(article) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld(crumbs) }} />
-
       <aside className="doc-side" aria-label="The guide">
         {/* on a phone the list of pages is folded away, and unfolds without a script */}
         <input type="checkbox" id="doc-menu" className="doc-menu-box" />
@@ -80,7 +87,7 @@ export function DocView({ version, doc, prev, next, groups }: DocProps & { doc: 
               <ul>
                 {g.pages.map((p) => (
                   <li key={p.slug}>
-                    <a href={`/docs/${p.slug}`} aria-current={p.slug === doc.slug ? "page" : undefined} className={p.slug.startsWith("api/") ? "mono" : undefined}>
+                    <a href={docHref(p.slug)} aria-current={p.slug === doc.slug ? "page" : undefined} className={p.slug.startsWith("api/") ? "mono" : undefined}>
                       {p.title}
                     </a>
                   </li>
@@ -94,7 +101,7 @@ export function DocView({ version, doc, prev, next, groups }: DocProps & { doc: 
 
       <main className="doc-main">
         <nav className="crumbs" aria-label="Breadcrumb">
-          <a href="/docs">Docs</a>
+          <a href={href("/docs")}>Docs</a>
           <span aria-hidden="true">/</span>
           <span>{doc.group}</span>
         </nav>
@@ -111,7 +118,7 @@ export function DocView({ version, doc, prev, next, groups }: DocProps & { doc: 
         </article>
         <nav className="doc-next" aria-label="Previous and next page">
           {prev ? (
-            <a href={`/docs/${prev.slug}`} rel="prev">
+            <a href={docHref(prev.slug)} rel="prev">
               <small>← Previous</small>
               <span>{prev.title}</span>
             </a>
@@ -119,7 +126,7 @@ export function DocView({ version, doc, prev, next, groups }: DocProps & { doc: 
             <span />
           )}
           {next ? (
-            <a href={`/docs/${next.slug}`} rel="next" className="right">
+            <a href={docHref(next.slug)} rel="next" className="right">
               <small>Next →</small>
               <span>{next.title}</span>
             </a>

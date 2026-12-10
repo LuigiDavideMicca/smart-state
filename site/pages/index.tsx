@@ -1,12 +1,12 @@
-import { Island } from "borgo-framework";
+import { href, Island, type HeadContext, type LoaderContext } from "borgo-framework";
 import { FwCode, FwText } from "@/components/Fw";
-import { FwHome } from "@/components/FwHome";
+import { FwHome, homeGraph } from "@/components/FwHome";
 import { Logo } from "@/components/Logos";
 import { SponsorBand } from "@/components/Sponsor";
 import { pageCard } from "@/lib/card";
 import { FRAMEWORKS, type Cell } from "@/lib/frameworks";
-import { AUTHOR, LAUNCHED, AUTHOR_GITHUB, AUTHOR_SITE, BLOG_POST, DESCRIPTION, ISSUES, IS_FAMILY, ORIGIN, REPO, SITE, THIS, ld, npm, seo } from "@/lib/site";
-import { siteOf, type ChildId } from "@/lib/sites";
+import { AUTHOR, LAUNCHED, AUTHOR_GITHUB, AUTHOR_SITE, BLOG_POST, DESCRIPTION, ISSUES, REPO, npm, seo } from "@/lib/site";
+import { here, siteOf } from "@/sites";
 import { stats } from "@/lib/stats";
 import { FWS, NAMES } from "@/widgets/shared";
 
@@ -16,10 +16,10 @@ export const hydrate = false;
 export const revalidate = 3600;
 
 // the family's home, or a framework site's (components/FwHome.tsx)
-export async function loader() {
+export async function loader({ site: asked }: LoaderContext) {
+  const { id: site } = here(asked);
   const { version, samples, sizes, sites } = await import("@/content.gen");
-  if (IS_FAMILY) return { version, family: { samples, sizes, numbers: await stats() }, child: null };
-  const site = SITE as ChildId;
+  if (site === "family") return { version, family: { samples, sizes, numbers: await stats() }, child: null };
   const { COPY } = await import("@/lib/copies");
   return {
     version,
@@ -37,11 +37,40 @@ export async function loader() {
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
 type FamilyProps = { version: string } & NonNullable<Props["family"]>;
 
-export const head = ({ child }: Props) => (child ? seo("/", child.copy.title, child.copy.description, true) : seo("/", "smart-state"));
+// what a search engine reads of the family's home: the software, its author and the site
+function familyGraph(origin: string, version: string) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": `${origin}/#software`,
+        name: "smart-state",
+        description: DESCRIPTION,
+        url: origin,
+        codeRepository: REPO,
+        programmingLanguage: "TypeScript",
+        runtimePlatform: ["React", "Vue", "Nuxt", "Solid", "Svelte", "JavaScript"],
+        license: "https://opensource.org/licenses/MIT",
+        version,
+        author: { "@id": `${AUTHOR_SITE}/#person` },
+      },
+      { "@type": "Person", "@id": `${AUTHOR_SITE}/#person`, name: AUTHOR, url: AUTHOR_SITE, sameAs: [AUTHOR_GITHUB] },
+      { "@type": "WebSite", "@id": `${origin}/#website`, url: origin, name: "smart-state", description: DESCRIPTION, inLanguage: "en" },
+    ],
+  };
+}
 
-export const card = pageCard<Props>(({ version, child }) =>
+export const head = ({ child, version }: Props, { site }: HeadContext) => {
+  const own = here(site);
+  return child
+    ? seo(own, "/", child.copy.title, child.copy.description, { whole: true, jsonLd: homeGraph(own, child.copy, version) })
+    : seo(own, "/", "smart-state", DESCRIPTION, { jsonLd: familyGraph(own.origin, version) });
+};
+
+export const card = pageCard<Props>(({ version, child }, site) =>
   child
-    ? { kicker: `${THIS.pkg} ${version}`, title: child.copy.tagline, foot: `${THIS.name} · persist · sync · expire · migrate` }
+    ? { kicker: `${site.pkg} ${version}`, title: child.copy.tagline, foot: `${site.name} · persist · sync · expire · migrate` }
     : {
         kicker: `smart-state ${version}`,
         title: "State that remembers. In every framework.",
@@ -118,32 +147,10 @@ export default function Home({ version, family, child }: Props) {
 }
 
 function FamilyHome({ version, samples, sizes, numbers }: FamilyProps) {
-  const graph = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "SoftwareSourceCode",
-        "@id": `${ORIGIN}/#software`,
-        name: "smart-state",
-        description: DESCRIPTION,
-        url: ORIGIN,
-        codeRepository: REPO,
-        programmingLanguage: "TypeScript",
-        runtimePlatform: ["React", "Vue", "Nuxt", "Solid", "Svelte", "JavaScript"],
-        license: "https://opensource.org/licenses/MIT",
-        version,
-        author: { "@id": `${AUTHOR_SITE}/#person` },
-      },
-      { "@type": "Person", "@id": `${AUTHOR_SITE}/#person`, name: AUTHOR, url: AUTHOR_SITE, sameAs: [AUTHOR_GITHUB] },
-      { "@type": "WebSite", "@id": `${ORIGIN}/#website`, url: ORIGIN, name: "smart-state", description: DESCRIPTION, inLanguage: "en" },
-    ],
-  };
   const sizeOf = (fw: (typeof FWS)[number]) => sizes[fw === "nuxt" ? "vue" : fw === "vanilla" ? "core" : fw];
 
   return (
     <main className="home">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld(graph) }} />
-
       <section className="hero" aria-labelledby="hero-h">
         <div className="hero-aura" aria-hidden="true" />
         <div className="hero-in">
@@ -163,14 +170,14 @@ function FamilyHome({ version, samples, sizes, numbers }: FamilyProps) {
             </p>
             <div className="hero-fws" aria-label="Frameworks">
               {FWS.map((fw) => (
-                <a key={fw} href={`/${fw}`} className="hero-fw" data-fw={fw}>
+                <a key={fw} href={href("/[fw]", { fw })} className="hero-fw" data-fw={fw}>
                   <Logo fw={fw} size={16} />
                   {fw === "vanilla" ? "JS" : NAMES[fw]}
                 </a>
               ))}
             </div>
             <div className="actions">
-              <a className="btn primary big" href="/docs/getting-started">
+              <a className="btn primary big" href={href("/docs/[slug]", { slug: "getting-started" })}>
                 Get started
                 <span aria-hidden="true">→</span>
               </a>
@@ -261,7 +268,7 @@ function FamilyHome({ version, samples, sizes, numbers }: FamilyProps) {
               repository keep it that way.
             </p>
             <p data-reveal>
-              <a className="btn ghost" href="/docs/one-memory">
+              <a className="btn ghost" href={href("/docs/[slug]", { slug: "one-memory" })}>
                 How the frameworks share it <span aria-hidden="true">→</span>
               </a>
             </p>
@@ -338,7 +345,7 @@ function FamilyHome({ version, samples, sizes, numbers }: FamilyProps) {
           <ul className="fws">
             {FRAMEWORKS.map((f) => (
               <li key={f.id} data-reveal>
-                <a className="fwcard" href={`/${f.id}`} data-fw={f.id}>
+                <a className="fwcard" href={href("/[fw]", { fw: f.id })} data-fw={f.id}>
                   <span className="fwcard-top">
                     <span className="fwcard-logo">
                       <Logo fw={f.id} size={22} />
@@ -485,14 +492,14 @@ function FamilyHome({ version, samples, sizes, numbers }: FamilyProps) {
           </h2>
           <div className="actions center" data-reveal>
             <Install />
-            <a className="btn primary big" href="/docs/getting-started">
+            <a className="btn primary big" href={href("/docs/[slug]", { slug: "getting-started" })}>
               Read the guide
               <span aria-hidden="true">→</span>
             </a>
           </div>
           <p className="closing-more" data-reveal>
             Coming from <code>smart-state</code>, <code>vue-smart-state</code> or <code>nuxt-smart-state</code>? They keep working, and{" "}
-            <a href="/migrate">moving takes two lines</a>. Why it exists, and what goes wrong with <code>localStorage</code> once server rendering, many tabs
+            <a href={href("/migrate")}>moving takes two lines</a>. Why it exists, and what goes wrong with <code>localStorage</code> once server rendering, many tabs
             and stale data show up:{" "}
             <a href={BLOG_POST} rel="noopener">
               Persistent state in React and Next.js

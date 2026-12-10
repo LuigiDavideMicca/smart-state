@@ -1,6 +1,6 @@
 import { defineCard } from "borgo-framework";
 import { display, mono } from "@/fonts";
-import { IS_FAMILY, ORIGIN, SITE, THIS } from "@/lib/site";
+import { here, type Here } from "@/sites";
 
 // The image a shared link unfolds into: the page's title over the family's
 // mark, five layers in five frameworks' colours, on the night ground. One
@@ -20,7 +20,7 @@ export const CARD_COLORS: Record<string, string> = {
 };
 const LAYERS = ["#ff6a3d", "#6f9be0", "#42d392", "#5cc8f5"];
 
-function Card({ kicker, title, foot, tint }: { kicker: string; title: string; foot: string; tint: string }) {
+function Card({ kicker, title, foot, tint, host }: { kicker: string; title: string; foot: string; tint: string; host: string }) {
   const size = title.length > 46 ? 64 : title.length > 28 ? 78 : 96;
   const glow = CARD_COLORS[tint] ?? CARD_COLORS.family!;
   return (
@@ -54,26 +54,28 @@ function Card({ kicker, title, foot, tint }: { kicker: string; title: string; fo
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontFamily: mono.family, fontSize: 26, color: MUTED }}>
         <span>{foot}</span>
-        <span style={{ color: TEXT }}>{THIS.host}</span>
+        <span style={{ color: TEXT }}>{host}</span>
       </div>
     </div>
   );
 }
 
-export const pageCard = <P,>(words: (props: P) => { kicker: string; title: string; foot?: string; tint?: string }) =>
+// each page hands the card its words, and is told the site it is drawn for
+export const pageCard = <P,>(words: (props: P, site: Here) => { kicker: string; title: string; foot?: string; tint?: string }) =>
   defineCard<P>({
-    render: (props) => {
-      const w = words(props);
+    render: (props, context) => {
+      const site = here(context.site);
+      const w = words(props, site);
       return (
         <Card
           kicker={w.kicker}
           title={w.title}
-          foot={w.foot ?? (IS_FAMILY ? "React · Vue · Nuxt · Solid · Svelte · JS" : `${THIS.pkg} · smart-state family`)}
-          tint={w.tint ?? SITE}
+          foot={w.foot ?? (site.id === "family" ? "React · Vue · Nuxt · Solid · Svelte · JS" : `${site.pkg} · smart-state family`)}
+          tint={w.tint ?? site.id}
+          host={site.host}
         />
       );
     },
-    alt: (props) => `${THIS.brand}: ${words(props).title}`,
+    alt: (props, context) => `${here(context.site).brand}: ${words(props, here(context.site)).title}`,
     fonts: [display, mono],
-    origin: ORIGIN,
   });

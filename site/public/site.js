@@ -1,7 +1,7 @@
 // What the static pages need a browser to do, and no more: a few listeners on
 // the document, so a page that ships no page JavaScript still copies a
 // command, opens its menu, reveals its sections and follows the reader
-// through the docs. The theme is an island, and theme.js.
+// through the docs. The theme is an island (borgo's theme.ts).
 (function () {
   var doc = document;
 

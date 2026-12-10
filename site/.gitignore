@@ -2,6 +2,7 @@ node_modules
 .env
 .borgo/*
 !.borgo/api-types.d.ts
+!.borgo/page-routes.d.ts
 dist
 public/assets
 *.db
@@ -12,5 +13,3 @@ uploads/
 # written by scripts/content.ts on every build
 content.gen.ts
 widgets/svelte/gen/
-public/llms/
-public/counter.js

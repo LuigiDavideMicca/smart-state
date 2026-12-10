@@ -1,10 +1,10 @@
-import { Island } from "borgo-framework";
+import { href, Island } from "borgo-framework";
 import { Logo } from "@/components/Logos";
 import { SponsorBand } from "@/components/Sponsor";
 import type { SiteCopy } from "@/lib/copy";
 import { BY_ID, type Cell } from "@/lib/frameworks";
-import { AUTHOR, AUTHOR_GITHUB, AUTHOR_SITE, ORIGIN, REPO, ld, npm } from "@/lib/site";
-import { CHILD_IDS, SITES, type ChildId } from "@/lib/sites";
+import { AUTHOR, AUTHOR_GITHUB, AUTHOR_SITE, REPO, npm } from "@/lib/site";
+import { CHILD_IDS, SITES, type ChildId, type Here } from "@/sites";
 
 // The home page of a framework's own site: the same design as the family's,
 // in that framework's colour, every word its own (sites/<framework>/copy.ts),
@@ -94,18 +94,19 @@ function Code({ html, label, className = "code-plain" }: { html: string; label: 
   );
 }
 
-export function FwHome({ site, copy, version, size, code, demos }: FwHomeProps) {
-  const s = SITES[site];
-  const f = BY_ID[site];
-  const graph = {
+// what a search engine reads of a framework's home: the package, its author,
+// the site and the questions it answers, under the site's own origin
+export function homeGraph(s: Here, copy: SiteCopy, version: string) {
+  const site = s.id;
+  return {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "SoftwareSourceCode",
-        "@id": `${ORIGIN}/#software`,
+        "@id": `${s.origin}/#software`,
         name: s.pkg,
         description: copy.description,
-        url: ORIGIN,
+        url: s.origin,
         codeRepository: `${REPO}/tree/main/packages/${site}`,
         programmingLanguage: "TypeScript",
         runtimePlatform: s.name,
@@ -115,20 +116,23 @@ export function FwHome({ site, copy, version, size, code, demos }: FwHomeProps) 
         isPartOf: { "@id": `${SITES.family.origin}/#software` },
       },
       { "@type": "Person", "@id": `${AUTHOR_SITE}/#person`, name: AUTHOR, url: AUTHOR_SITE, sameAs: [AUTHOR_GITHUB] },
-      { "@type": "WebSite", "@id": `${ORIGIN}/#website`, url: ORIGIN, name: s.brand, description: copy.description, inLanguage: "en" },
+      { "@type": "WebSite", "@id": `${s.origin}/#website`, url: s.origin, name: s.brand, description: copy.description, inLanguage: "en" },
       {
         "@type": "FAQPage",
         mainEntity: copy.faq.map((q) => ({ "@type": "Question", name: q.q, acceptedAnswer: { "@type": "Answer", text: q.a } })),
       },
     ],
   };
+}
+
+export function FwHome({ site, copy, version, size, code, demos }: FwHomeProps) {
+  const s = SITES[site];
+  const f = BY_ID[site];
   const DEMOS = (["prefs", "tabs", "otp"] as const).map((kind, i) => ({ kind, id: `demo-${kind}`, n: String(i + 1).padStart(2, "0"), ...copy.demos[kind] }));
   const others = CHILD_IDS.filter((id) => id !== site);
 
   return (
     <main className="home fwhome" data-page-fw={site}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld(graph) }} />
-
       <section className="fw-hero" aria-labelledby="hero-h">
         <div className="hero-aura" aria-hidden="true" />
         <div className="wrap fw-hero-in">
@@ -146,7 +150,7 @@ export function FwHome({ site, copy, version, size, code, demos }: FwHomeProps) 
             <p className="lede">{copy.hero.lede}</p>
             <div className="actions">
               <Install site={site} />
-              <a className="btn primary big" href="/docs/getting-started">
+              <a className="btn primary big" href={href("/docs/[slug]", { slug: "getting-started" })}>
                 Get started <span aria-hidden="true">→</span>
               </a>
             </div>
@@ -159,7 +163,7 @@ export function FwHome({ site, copy, version, size, code, demos }: FwHomeProps) 
             </ul>
             {s.old && (
               <p className="fw-old">
-                Formerly <code>{s.old}</code>, which still works and now re-exports this package. <a href="/migrate">Moving takes two lines.</a>
+                Formerly <code>{s.old}</code>, which still works and now re-exports this package. <a href={href("/migrate")}>Moving takes two lines.</a>
               </p>
             )}
           </div>
@@ -411,7 +415,7 @@ export function FwHome({ site, copy, version, size, code, demos }: FwHomeProps) 
           </h2>
           <div className="actions center" data-reveal>
             <Install site={site} />
-            <a className="btn primary big" href="/docs/getting-started">
+            <a className="btn primary big" href={href("/docs/[slug]", { slug: "getting-started" })}>
               Read the guide
               <span aria-hidden="true">→</span>
             </a>

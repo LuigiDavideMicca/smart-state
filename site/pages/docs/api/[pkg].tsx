@@ -1,8 +1,7 @@
 import type { LoaderContext } from "borgo-framework";
 import { redirect } from "borgo-framework";
 import { DocView, docCard, docHead, docLoader, type DocProps } from "@/components/DocPage";
-import { IS_FAMILY, SITE } from "@/lib/site";
-import { FAMILY_ORIGIN } from "@/lib/sites";
+import { FAMILY_ORIGIN, here } from "@/sites";
 
 // the API reference, one page per package: /docs/api/react, /docs/api/vue…
 // A framework's site has one package, whose API is its /docs/api: its own
@@ -10,10 +9,11 @@ import { FAMILY_ORIGIN } from "@/lib/sites";
 export const hydrate = false;
 export const revalidate = 3600;
 
-export const loader = ({ params }: LoaderContext) => {
+export const loader = ({ params, site }: LoaderContext) => {
+  const own = here(site);
   const pkg = params.pkg ?? "";
-  if (!IS_FAMILY && /^[a-z]+$/.test(pkg)) return redirect(pkg === SITE ? "/docs/api" : `${FAMILY_ORIGIN}/docs/api/${pkg}`, 301);
-  return docLoader(`api/${pkg}`);
+  if (own.id !== "family" && /^[a-z]+$/.test(pkg)) return redirect(pkg === own.id ? "/docs/api" : `${FAMILY_ORIGIN}/docs/api/${pkg}`, 301);
+  return docLoader(own, `api/${pkg}`);
 };
 export const head = docHead;
 export const card = docCard;

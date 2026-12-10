@@ -18,6 +18,21 @@ $fws: (
   vanilla: (glow: #f2d84b, rgb: "242, 216, 75", ink: #765a00, night: #f5df6e, on: #1d1600),
 );
 
+// The theme is borgo's (theme.ts): <html data-theme> is light, dark, or system
+// until the visitor chooses, written by the server from a cookie, with the
+// matching color-scheme. Dark is the visitor's choice, or their system's when
+// they made none: one mixin writes both, for the selector after :root.
+@mixin dark($after: "") {
+  :root[data-theme="dark"]#{$after} {
+    @content;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="system"]#{$after} {
+      @content;
+    }
+  }
+}
+
 :root {
   --bg: #f4f5f7;
   --bg-2: #eceef2;
@@ -59,11 +74,9 @@ $fws: (
   --font-head: var(--font-display, var(--font-ui));
   --font-code: var(--font-mono, ui-monospace, monospace);
   --font-em: var(--font-serif, Georgia, serif);
-
-  color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+@include dark {
   --bg: #07080c;
   --bg-2: #0c0e14;
   --surface: #10131a;
@@ -82,7 +95,6 @@ $fws: (
   --grid-dot: rgba(255, 255, 255, 0.06);
   --code-bg: #0b0d13;
   --iris: linear-gradient(100deg, #7fd8ff 0%, #6ee0a8 24%, #d2f76a 44%, #ff9a76 66%, #b9a6ff 88%);
-  color-scheme: dark;
 }
 
 // every element marked with a framework knows its colour (--fw, --fw-ink),
@@ -95,10 +107,10 @@ $fws: (
     --fw-ink: #{map-get($c, ink)};
     --fw-on: #{map-get($c, on)};
   }
-  :root[data-theme="dark"] [data-fw="#{$name}"],
-  :root[data-theme="dark"] [data-page-fw="#{$name}"],
-  :root[data-theme="dark"][data-fw="#{$name}"] {
-    --fw-ink: #{map-get($c, night)};
+  @each $after in (' [data-fw="#{$name}"]', ' [data-page-fw="#{$name}"]', '[data-fw="#{$name}"]') {
+    @include dark($after) {
+      --fw-ink: #{map-get($c, night)};
+    }
   }
   // the page takes the reader's framework's colour, and a framework's own
   // page its colour
@@ -109,9 +121,10 @@ $fws: (
     --accent: #{map-get($c, ink)};
     --on-glow: #{map-get($c, on)};
   }
-  :root[data-theme="dark"][data-fw="#{$name}"],
-  :root[data-theme="dark"] [data-page-fw="#{$name}"] {
-    --accent: #{map-get($c, night)};
+  @each $after in ('[data-fw="#{$name}"]', ' [data-page-fw="#{$name}"]') {
+    @include dark($after) {
+      --accent: #{map-get($c, night)};
+    }
   }
 }
 
@@ -598,15 +611,13 @@ h2 em {
   .t-moon {
     display: none;
   }
-  [data-theme="dark"] & {
-    .t-sun,
-    .t-rays {
-      display: none;
-    }
-    .t-moon {
-      display: inline;
-    }
-  }
+}
+// the icon is drawn from the document's theme, not from the island's state
+@include dark(" .theme :is(.t-sun, .t-rays)") {
+  display: none;
+}
+@include dark(" .theme .t-moon") {
+  display: inline;
 }
 
 .burger {

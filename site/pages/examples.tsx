@@ -1,8 +1,8 @@
-import { notFound } from "borgo-framework";
+import { notFound, useSite, type HeadContext, type LoaderContext } from "borgo-framework";
 import { Article } from "@/components/Article";
 import { pageCard } from "@/lib/card";
-import { IS_FAMILY, SITE, THIS, seo } from "@/lib/site";
-import type { ChildId } from "@/lib/sites";
+import { seo } from "@/lib/site";
+import { here, type SiteData } from "@/sites";
 
 // a framework's site: complete examples, server rendering included, in that
 // framework only. The family's site shows its samples in every framework on
@@ -10,18 +10,20 @@ import type { ChildId } from "@/lib/sites";
 export const hydrate = false;
 export const revalidate = 3600;
 
-export async function loader() {
-  if (IS_FAMILY) return notFound();
+export async function loader({ site }: LoaderContext) {
+  const { id } = here(site);
+  if (id === "family") return notFound();
   const { sites, version } = await import("@/content.gen");
-  const words = (await import("@/lib/copies")).COPY[SITE as ChildId].examples;
-  return { version, page: { ...sites[SITE as ChildId].examples, ...words } };
+  const words = (await import("@/lib/copies")).COPY[id].examples;
+  return { version, page: { ...sites[id].examples, ...words } };
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
 
-export const head = ({ page }: Props) => seo("/examples", page.title, page.description);
+export const head = ({ page }: Props, { site }: HeadContext) => seo(here(site), "/examples", page.title, page.description);
 export const card = pageCard<Props>(({ page }) => ({ kicker: "examples", title: page.title }));
 
 export default function Examples({ page }: Props) {
-  return <Article eyebrow={`Examples · ${THIS.pkg}`} h1={page.h1} h1em={page.h1em} lede={page.description} html={page.html} toc={page.toc} />;
+  const site = useSite<SiteData>();
+  return <Article eyebrow={`Examples · ${site.data.pkg}`} h1={page.h1} h1em={page.h1em} lede={page.description} html={page.html} toc={page.toc} />;
 }

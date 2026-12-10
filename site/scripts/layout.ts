@@ -10,11 +10,12 @@
 // inside a static scroller does not count as clipped) is fine. The body's own
 // overflow does not count: iOS lets the page be dragged sideways anyway.
 //
-//   node scripts/layout.ts http://127.0.0.1:47613
+//   node scripts/layout.ts http://127.0.0.1:47613 [--site=vue] [--pages=home,docs/getting-started]
 import { chromium, type Page } from "playwright";
-import { target } from "./target.ts";
+import { args, target } from "./target.ts";
 
-const [origin = "http://127.0.0.1:47613"] = process.argv.slice(2);
+const asked = args();
+const [base = "http://127.0.0.1:47613"] = asked.rest;
 const FRAMEWORKS = ["react", "vue", "nuxt", "solid", "svelte", "vanilla"];
 const HEIGHT = 852;
 let failures = 0;
@@ -91,11 +92,12 @@ const pick = (page: Page, fw: string) =>
   }, fw);
 
 // a framework's own site: its own pages, in its own framework only
-const t = await target(origin);
-const PAGES = t.pages;
+const t = await target(base, asked.site);
+const origin = t.origin;
+const PAGES = asked.pages ?? t.pages;
 console.log(`site: ${t.site}, ${PAGES.length} pages`);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: t.args });
 for (const width of [360, 393, 430]) {
   for (const theme of ["light", "dark"] as const) {
     const context = await browser.newContext({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme: theme });

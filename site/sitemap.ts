@@ -1,17 +1,18 @@
 import { defineSitemap } from "borgo-framework";
-import { IS_FAMILY, ORIGIN, SITE } from "@/lib/site";
+import { here } from "@/sites";
 import { FWS } from "@/widgets/shared";
 
 // Every page, from the same lists the pages are rendered from. The six sites
 // share one set of page files and each answers some of them only (a
 // framework's site has /examples, the family's has /react…), so nothing is
-// listed by its file: each site names its own, under its own origin
+// listed by its file: each site names its own, and borgo writes them under
+// that site's origin
 export const sitemap = defineSitemap({
-  origin: ORIGIN,
   routes: false,
-  entries: async () => {
+  entries: async ({ site }) => {
+    const { id } = here(site);
     const { docs, sites } = await import("@/content.gen");
-    if (IS_FAMILY) {
+    if (id === "family") {
       return [
         { path: "/", priority: 1 },
         ...FWS.map((fw) => ({ path: `/${fw}`, priority: 0.9 })),
@@ -21,7 +22,7 @@ export const sitemap = defineSitemap({
         { path: "/changelog", priority: 0.5 },
       ];
     }
-    const own = sites[SITE as keyof typeof sites];
+    const own = sites[id];
     return [
       { path: "/", priority: 1 },
       { path: "/docs", priority: 0.9 },

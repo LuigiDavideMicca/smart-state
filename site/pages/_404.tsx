@@ -1,6 +1,8 @@
-import { THIS } from "@/lib/site";
+import { href } from "borgo-framework";
+import type { Head, HeadContext } from "borgo-framework";
+import { here } from "@/sites";
 
-export const head = { title: `Forgotten · ${THIS.brand}`, meta: [{ name: "robots", content: "noindex" }] };
+export const head = (_: unknown, { site }: HeadContext): Head => ({ title: `Forgotten · ${here(site).brand}`, meta: [{ name: "robots", content: "noindex" }] });
 export const hydrate = false;
 
 export default function NotFound() {
@@ -19,10 +21,10 @@ export default function NotFound() {
         <code>getSmartState(location.pathname)</code> returned <code>undefined</code>. The page may have moved, or it never existed.
       </p>
       <p className="actions center">
-        <a className="btn primary" href="/">
+        <a className="btn primary" href={href("/")}>
           Back home
         </a>
-        <a className="btn" href="/docs">
+        <a className="btn" href={href("/docs")}>
           Read the docs
         </a>
       </p>

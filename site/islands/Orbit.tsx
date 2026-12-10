@@ -1,3 +1,4 @@
+import { href } from "borgo-framework";
 import { useEffect, useRef, useState } from "react";
 import { useSmartState } from "@smart-state/react";
 import { Logo } from "@/components/Logos";
@@ -143,7 +144,7 @@ export default function Orbit() {
           </svg>
           Reload the page
         </button>
-        <a className="btn small ghost" href="/" target="_blank" rel="noopener">
+        <a className="btn small ghost" href={href("/")} target="_blank" rel="noopener">
           Open another tab
           <span aria-hidden="true">↗</span>
         </a>

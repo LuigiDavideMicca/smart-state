@@ -4,6 +4,7 @@
 **/dist
 **/.borgo/*
 !site/.borgo/api-types.d.ts
+!site/.borgo/page-routes.d.ts
 **/public/assets
 **/*.exe
 site/content.gen.ts

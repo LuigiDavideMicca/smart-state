@@ -1,8 +1,9 @@
+import { href } from "borgo-framework";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/Logos";
 import { Heart } from "@/components/Sponsor";
 import { AUTHOR, AUTHOR_SITE, BLOG_POST, BORGO, ISSUES, NPM_ORG, RELEASES, REPO, SOURCE_OF_SITE, SPONSOR } from "@/lib/site";
-import { CHILD_IDS, SITES } from "@/lib/sites";
+import { CHILD_IDS, SITES } from "@/sites";
 import { FWS, NAMES } from "@/widgets/shared";
 
 // the family's mark: five layers, one per framework's colour, trailing behind
@@ -33,28 +34,28 @@ export function Nav({ version, here, pick, toggle }: { version: string; here: st
         Skip to content
       </a>
       <div className="nav-in">
-        <a className="brand" href="/" aria-label="smart-state, home">
+        <a className="brand" href={href("/")} aria-label="smart-state, home">
           <Mark size={28} />
           <span>smart-state</span>
         </a>
-        <a className="ver" href="/changelog" title="What changed in this version">
+        <a className="ver" href={href("/changelog")} title="What changed in this version">
           v{version}
         </a>
         <nav className="nav-links" id="nav-links" aria-label="Site">
-          <a href="/docs" aria-current={at("/docs")}>
+          <a href={href("/docs")} aria-current={at("/docs")}>
             Docs
           </a>
-          <a href="/#demos">Demos</a>
-          <a href="/docs/api" aria-current={here.startsWith("/docs/api") ? "page" : undefined} className="only-wide">
+          <a href={href("/", null, { hash: "demos" })}>Demos</a>
+          <a href={href("/docs/[slug]", { slug: "api" })} aria-current={here.startsWith("/docs/api") ? "page" : undefined} className="only-wide">
             API
           </a>
-          <a href="/migrate" aria-current={at("/migrate")}>
+          <a href={href("/migrate")} aria-current={at("/migrate")}>
             Migrate
           </a>
-          <a href="/changelog" aria-current={at("/changelog")}>
+          <a href={href("/changelog")} aria-current={at("/changelog")}>
             Changelog
           </a>
-          <a href="/#sponsor" className="nav-sponsor">
+          <a href={href("/", null, { hash: "sponsor" })} className="nav-sponsor">
             <Heart size={14} />
             Sponsor
           </a>
@@ -79,7 +80,7 @@ export function Footer({ version }: { version: string }) {
     <footer className="foot">
       <div className="foot-in" style={{ ["--cols" as string]: 4 }}>
         <div className="foot-brand">
-          <a className="brand" href="/" aria-label="smart-state, home">
+          <a className="brand" href={href("/")} aria-label="smart-state, home">
             <Mark size={26} />
             <span>smart-state</span>
           </a>
@@ -95,7 +96,7 @@ export function Footer({ version }: { version: string }) {
         <nav aria-label="Frameworks">
           <p className="foot-h">Frameworks</p>
           {FWS.map((fw) => (
-            <a key={fw} href={`/${fw}`} className="foot-fw" data-fw={fw}>
+            <a key={fw} href={href("/[fw]", { fw })} className="foot-fw" data-fw={fw}>
               <Logo fw={fw} size={14} />
               {NAMES[fw]}
             </a>
@@ -112,11 +113,11 @@ export function Footer({ version }: { version: string }) {
         </nav>
         <nav aria-label="Learn">
           <p className="foot-h">Learn</p>
-          <a href="/docs/getting-started">Getting started</a>
-          <a href="/docs/one-memory">One memory</a>
-          <a href="/docs/api">API reference</a>
-          <a href="/migrate">Migrate from 0.4</a>
-          <a href="/changelog">Changelog</a>
+          <a href={href("/docs/[slug]", { slug: "getting-started" })}>Getting started</a>
+          <a href={href("/docs/[slug]", { slug: "one-memory" })}>One memory</a>
+          <a href={href("/docs/[slug]", { slug: "api" })}>API reference</a>
+          <a href={href("/migrate")}>Migrate from 0.4</a>
+          <a href={href("/changelog")}>Changelog</a>
           <a href="/changelog/feed.xml">Releases feed</a>
         </nav>
         <nav aria-label="Elsewhere">
@@ -151,7 +152,7 @@ export function Footer({ version }: { version: string }) {
         <a href={SOURCE_OF_SITE} rel="noopener">
           Its source
         </a>{" "}
-        is there too. Visits are counted by Umami on the same server: no cookie, and no IP address stored.
+        is there too. Visits are counted by Umami on the same server, with no cookie and no IP address stored. Each page also reports how fast it loaded (its path, the timings, phone or desktop), with no cookie and no identifier. The one cookie this site sets is the theme you choose.
       </p>
     </footer>
   );

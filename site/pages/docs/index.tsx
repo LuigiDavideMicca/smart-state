@@ -1,19 +1,20 @@
-import { Island } from "borgo-framework";
+import { Island, href, useSite, type HeadContext, type LoaderContext } from "borgo-framework";
 import { SponsorNote } from "@/components/Sponsor";
 import { pageCard } from "@/lib/card";
-import { guideOf } from "@/components/DocPage";
-import { IS_FAMILY, SITE, THIS, seo } from "@/lib/site";
-import type { ChildId } from "@/lib/sites";
+import { docHref, guideOf } from "@/components/DocPage";
+import { seo } from "@/lib/site";
+import { here, type SiteData } from "@/sites";
 
 const WORDS = "The smart-state guide, for React, Vue, Nuxt, Solid, Svelte and plain JavaScript: persistence, TTL, validation and migrations, cookies and SSR, cross-tab sync, debounced writes, typed keys and the API of every package.";
 
-export const head = ({ intro }: Props) => seo("/docs", "Docs", intro?.lede ?? WORDS);
+export const head = ({ intro }: Props, { site }: HeadContext) => seo(here(site), "/docs", "Docs", intro?.lede ?? WORDS);
 export const hydrate = false;
 export const revalidate = 3600;
 
-export async function loader() {
-  const { docs, docGroups, version } = await guideOf();
-  const intro = IS_FAMILY ? null : (await import("@/lib/copies")).COPY[SITE as ChildId].docsIndex;
+export async function loader({ site }: LoaderContext) {
+  const own = here(site);
+  const { docs, docGroups, version } = await guideOf(own);
+  const intro = own.id === "family" ? null : (await import("@/lib/copies")).COPY[own.id].docsIndex;
   return {
     version,
     intro,
@@ -29,15 +30,16 @@ export async function loader() {
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
 
-export const card = pageCard<Props>(() => ({ kicker: "docs", title: IS_FAMILY ? "The guide to smart-state, in every framework" : `The guide to ${THIS.pkg}` }));
+export const card = pageCard<Props>((_, site) => ({ kicker: "docs", title: site.id === "family" ? "The guide to smart-state, in every framework" : `The guide to ${site.pkg}` }));
 
 export default function DocsIndex({ version, groups, intro }: Props) {
+  const site = useSite<SiteData>();
   let n = 0;
   return (
     <main className="docs-index">
       <header className="page-head">
         <p className="eyebrow">
-          Docs · {IS_FAMILY ? "smart-state" : THIS.pkg} {version}
+          Docs · {site.id === "family" ? "smart-state" : site.data.pkg} {version}
         </p>
         {intro ? (
           <>
@@ -67,7 +69,7 @@ export default function DocsIndex({ version, groups, intro }: Props) {
           <ul className="doc-cards">
             {g.pages.map((p) => (
               <li key={p.slug}>
-                <a href={`/docs/${p.slug}`} className={p.slug.startsWith("api/") ? "is-api" : undefined}>
+                <a href={docHref(p.slug)} className={p.slug.startsWith("api/") ? "is-api" : undefined}>
                   <span className="dc-n">{String(++n).padStart(2, "0")}</span>
                   <span className="dc-title">{p.title}</span>
                   <span className="dc-say">{p.description}</span>

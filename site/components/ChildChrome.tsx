@@ -1,9 +1,10 @@
+import { href } from "borgo-framework";
 import type { ReactNode } from "react";
 import { GitHubMark, Mark } from "@/components/Chrome";
 import { Logo } from "@/components/Logos";
 import { Heart } from "@/components/Sponsor";
 import { AUTHOR, AUTHOR_SITE, BORGO, ISSUES, RELEASES, REPO, SOURCE_OF_SITE, SPONSOR, npm } from "@/lib/site";
-import { CHILD_IDS, SITES, type ChildId } from "@/lib/sites";
+import { CHILD_IDS, SITES, type ChildId } from "@/sites";
 
 // The frame of a framework's own site: the family bar on top, linking the
 // family's site and every sibling, then the site's nav, then its footer, the
@@ -51,7 +52,7 @@ export function ChildNav({ site, version, here, migrate, toggle }: { site: Child
         Skip to content
       </a>
       <div className="nav-in">
-        <a className="brand child-brand" href="/" aria-label={`${s.pkg}, home`}>
+        <a className="brand child-brand" href={href("/")} aria-label={`${s.pkg}, home`}>
           <Mark size={28} />
           <span className="child-brand-name">
             <span className="child-brand-fw">
@@ -61,28 +62,28 @@ export function ChildNav({ site, version, here, migrate, toggle }: { site: Child
             <span>smart-state</span>
           </span>
         </a>
-        <a className="ver" href="/changelog" title="What changed in this version">
+        <a className="ver" href={href("/changelog")} title="What changed in this version">
           v{version}
         </a>
         <nav className="nav-links" id="nav-links" aria-label="Site">
-          <a href="/docs" aria-current={here.startsWith("/docs") && !here.startsWith("/docs/api") ? "page" : undefined}>
+          <a href={href("/docs")} aria-current={here.startsWith("/docs") && !here.startsWith("/docs/api") ? "page" : undefined}>
             Docs
           </a>
-          <a href="/examples" aria-current={at("/examples")}>
+          <a href={href("/examples")} aria-current={at("/examples")}>
             Examples
           </a>
-          <a href="/docs/api" aria-current={here.startsWith("/docs/api") ? "page" : undefined} className="only-wide">
+          <a href={href("/docs/[slug]", { slug: "api" })} aria-current={here.startsWith("/docs/api") ? "page" : undefined} className="only-wide">
             API
           </a>
           {migrate && (
-            <a href="/migrate" aria-current={at("/migrate")}>
+            <a href={href("/migrate")} aria-current={at("/migrate")}>
               Migrate
             </a>
           )}
-          <a href="/changelog" aria-current={at("/changelog")}>
+          <a href={href("/changelog")} aria-current={at("/changelog")}>
             Changelog
           </a>
-          <a href="/#sponsor" className="nav-sponsor">
+          <a href={href("/", null, { hash: "sponsor" })} className="nav-sponsor">
             <Heart size={14} />
             Sponsor
           </a>
@@ -107,7 +108,7 @@ export function ChildFooter({ site, version, tagline, migrate }: { site: ChildId
     <footer className="foot">
       <div className="foot-in">
         <div className="foot-brand">
-          <a className="brand child-brand" href="/" aria-label={`${s.pkg}, home`}>
+          <a className="brand child-brand" href={href("/")} aria-label={`${s.pkg}, home`}>
             <Mark size={26} />
             <span className="child-brand-name">
               <span className="child-brand-fw">
@@ -130,12 +131,12 @@ export function ChildFooter({ site, version, tagline, migrate }: { site: ChildId
         </div>
         <nav aria-label="Learn">
           <p className="foot-h">Learn</p>
-          <a href="/docs/getting-started">Getting started</a>
-          <a href="/docs">The guide</a>
-          <a href="/examples">Examples</a>
-          <a href="/docs/api">API reference</a>
-          {migrate && <a href="/migrate">Migrate from {s.old}</a>}
-          <a href="/changelog">Changelog</a>
+          <a href={href("/docs/[slug]", { slug: "getting-started" })}>Getting started</a>
+          <a href={href("/docs")}>The guide</a>
+          <a href={href("/examples")}>Examples</a>
+          <a href={href("/docs/[slug]", { slug: "api" })}>API reference</a>
+          {migrate && <a href={href("/migrate")}>Migrate from {s.old}</a>}
+          <a href={href("/changelog")}>Changelog</a>
           <a href="/changelog/feed.xml">Releases feed</a>
         </nav>
         <nav aria-label="The family">
@@ -178,7 +179,7 @@ export function ChildFooter({ site, version, tagline, migrate }: { site: ChildId
         <a href={SOURCE_OF_SITE} rel="noopener">
           Its source
         </a>{" "}
-        is in the family's repository. Visits are counted by Umami on the same server: no cookie, and no IP address stored.
+        is in the family's repository. Visits are counted by Umami on the same server, with no cookie and no IP address stored. Each page also reports how fast it loaded (its path, the timings, phone or desktop), with no cookie and no identifier. The one cookie this site sets is the theme you choose.
       </p>
     </footer>
   );

@@ -3,13 +3,16 @@
 // works and is remembered, the demos follow each other across two tabs in
 // two different frameworks, the five frameworks of the hero share one key,
 // and a TTL runs out on time. Then screenshots, desktop and phone, light and
-// dark. Usage (with `bun run build && bun run start` on 127.0.0.1):
+// dark. Usage (with `bun run build && bun run start` on 127.0.0.1; one
+// process serves the six sites, and --site names the one to check, the
+// family's when absent):
 //
-//   node scripts/e2e.ts http://127.0.0.1:47613 <screenshot dir>
+//   node scripts/e2e.ts http://127.0.0.1:47613 [--site=vue] [screenshot dir]
 import { chromium, type Page } from "playwright";
-import { target } from "./target.ts";
+import { args, target } from "./target.ts";
 
-const [origin = "http://127.0.0.1:47613", shots] = process.argv.slice(2);
+const asked = args();
+const [base = "http://127.0.0.1:47613", shots] = asked.rest;
 
 const FILES = ["/sitemap.xml", "/robots.txt", "/changelog/feed.xml", "/og.png", "/favicon.svg"];
 
@@ -19,26 +22,23 @@ const check = (ok: boolean, what: string) => {
   if (!ok) failures++;
 };
 
-// the visit counter is served by the caddy in front in production: locally
-// /_u/script.js is a 404, and that is the one error allowed
-const allowed = (text: string) => text.includes("/_u/");
-
 function watch(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() === "error" && !allowed(m.text()) && !(m.text().includes("404") && m.location().url.includes("/_u/"))) errors.push(m.text());
+    if (m.type() === "error") errors.push(m.text());
   });
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("requestfailed", (r) => !allowed(r.url()) && errors.push(`request failed: ${r.url()}`));
+  page.on("requestfailed", (r) => errors.push(`request failed: ${r.url()}`));
   return errors;
 }
 
-// the family's site, or a framework's (SITE): the pages and the checks of that site
-const t = await target(origin);
+// the family's site, or a framework's (--site): the pages and the checks of that site
+const t = await target(base, asked.site);
+const origin = t.origin;
 const PAGES = t.pages;
 console.log(`site: ${t.site}, ${PAGES.length} pages`);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: t.args });
 
 // ─── every page: 200, a CSP, no error, no CSP violation
 {
@@ -58,11 +58,45 @@ const browser = await chromium.launch();
     check(res?.status() === 200 && csp.includes("script-src") && !csp.includes("unsafe-eval") && errors.length === 0, `${path} 200, CSP without eval, ${errors.length ? errors.join(" | ") : "no errors"}`);
   }
   for (const path of FILES) {
-    const res = await page.request.get(origin + path);
-    check(res.status() === 200, `${path} ${res.status()}`);
+    const res = await t.get(path);
+    check(res.status === 200, `${path} ${res.status}`);
   }
-  const lost = await page.request.get(origin + "/nothing-here");
-  check(lost.status() === 404, `/nothing-here ${lost.status()}`);
+  const lost = await t.get("/nothing-here");
+  check(lost.status === 404, `/nothing-here ${lost.status}`);
+  await ctx.close();
+}
+
+// ─── the theme: the system's until chosen, then a cookie the server reads
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  const ground = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+  await page.goto(origin + "/docs", { waitUntil: "networkidle" });
+  const light = await ground();
+  check((await page.evaluate(() => document.documentElement.dataset.theme)) === "system", "with no choice made, the theme is the system's");
+  await page.emulateMedia({ colorScheme: "dark" });
+  const night = await ground();
+  check(night !== light, `a dark system is painted dark (${light} -> ${night})`);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.click("[data-theme-toggle]");
+  await page.waitForTimeout(200);
+  check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark" && (await ground()) === night, "the toggle paints the page dark on a light system");
+  check((await page.getAttribute("[data-theme-toggle]", "aria-pressed")) === "true", "the toggle says it is pressed");
+  check((await ctx.cookies()).some((c) => c.name === "borgo_theme" && c.value === "dark"), "the choice is kept in the borgo_theme cookie");
+  check((await t.get("/docs", { cookie: "borgo_theme=dark" })).text.includes('data-theme="dark"'), "the server writes the chosen theme into the document: no flash");
+  await page.goto(origin + "/", { waitUntil: "networkidle" });
+  check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "the next page opens in it");
+  // a choice made before theme.ts lived in localStorage: carried over once
+  await ctx.clearCookies();
+  await page.evaluate(() => localStorage.setItem("smart-state-site:theme", JSON.stringify("dark")));
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(300);
+  check(
+    (await ctx.cookies()).some((c) => c.name === "borgo_theme" && c.value === "dark") && (await page.evaluate(() => localStorage.getItem("smart-state-site:theme"))) === null,
+    "a theme chosen before the cookie is carried into it",
+  );
+  check(errors.length === 0, `theme: ${errors.join(" | ") || "no errors"}`);
   await ctx.close();
 }
 
@@ -190,10 +224,12 @@ if (!t.family) {
   check((await a.getAttribute(`.famibar a[data-fw=${t.site}]`, "aria-current")) === "true", "the family bar marks this site");
   check((await a.getAttribute(".child-site", "data-page-fw")) === t.site, `the frame wears ${t.site}'s colour from the HTML`);
   check((await a.$(".fwpick")) === null && (await a.$(".switcher")) === null, "no framework picker: the site is one framework's");
-  const moved = await a.request.get(origin + "/vue", { maxRedirects: 0 });
-  check(moved.status() === 301 && /smart-state\.luigimicca\.com/.test(moved.headers().location ?? ""), `/vue leads to a site of the family (${moved.status()} ${moved.headers().location})`);
-  const llms = await a.request.get(`${origin}/llms/${t.site}.txt`);
-  check(llms.status() === 200 && (await llms.text()).includes(`https://${host}/docs/`), "llms.txt names this site's pages");
+  const moved = await t.get("/vue");
+  check(moved.status === 301 && /smart-state\.luigimicca\.com/.test(moved.headers.location ?? ""), `/vue leads to a site of the family (${moved.status} ${moved.headers.location})`);
+  const llms = await t.get("/llms.txt");
+  check(llms.status === 200 && llms.text.includes(`https://${host}/docs/`), "llms.txt names this site's pages");
+  const counter = await a.getAttribute('script[src="/_u/script.js"]', "data-domains");
+  check(counter === host, `the visit counter is this site's own (${counter})`);
 
   // the demos run this site's framework; one number in two tabs
   for (const page of [a, b]) {

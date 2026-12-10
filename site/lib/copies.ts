@@ -1,5 +1,5 @@
 import type { SiteCopy } from "@/lib/copy";
-import type { ChildId } from "@/lib/sites";
+import type { ChildId } from "@/sites";
 import { copy as react } from "@/sites/react/copy";
 import { copy as vue } from "@/sites/vue/copy";
 import { copy as nuxt } from "@/sites/nuxt/copy";

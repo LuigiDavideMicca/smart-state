@@ -1,37 +1,44 @@
-import { useEffect } from "react";
-import { useSmartState } from "@smart-state/react";
+import { useEffect, useState } from "react";
+import { useTheme } from "borgo-framework";
 
-type Theme = "light" | "dark";
+// what the site kept the theme in before borgo's theme.ts: a choice made
+// then is carried over once, and the entry removed
+const LEGACY = "smart-state-site:theme";
 
-// The site's own colours are a smart-state: chosen here, kept in
-// localStorage, followed by every open tab. public/theme.js reads the same
-// entry before the first paint, so a dark page never flashes light. The
-// icon is drawn by CSS from the document's theme, not from this state, so
-// the hydration switch from the server's null moves nothing.
+// Light or dark, one button. The theme is borgo's (theme.ts): a cookie the
+// server reads, so the document leaves already painted in it, and until the
+// visitor chooses it is their system's. The icon is drawn by CSS from the
+// document's theme, not from this state, so hydration moves nothing.
 export default function ThemeToggle() {
-  const [theme, setTheme] = useSmartState<Theme | null>(null, {
-    persist: true,
-    storageKey: "smart-state-site:theme",
-    syncTabs: true,
-    parse: (v) => (v === "light" || v === "dark" ? v : null),
-  });
+  const { theme, setTheme } = useTheme();
+  // "system" is the browser's to resolve: unknown on the server
+  const [systemDark, setSystemDark] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const w = window as unknown as { ssTheme?: { apply: (t: Theme | null) => void } };
-    // null is the server's value and the hydration's: the theme the head
-    // script already applied stays until a choice arrives
-    if (theme) w.ssTheme?.apply(theme);
-  }, [theme]);
+    const q = window.matchMedia("(prefers-color-scheme: dark)");
+    const read = () => setSystemDark(q.matches);
+    read();
+    q.addEventListener("change", read);
+    return () => q.removeEventListener("change", read);
+  }, []);
 
+  useEffect(() => {
+    try {
+      const old = JSON.parse(localStorage.getItem(LEGACY) ?? "null") as unknown;
+      localStorage.removeItem(LEGACY);
+      if (old === "light" || old === "dark") setTheme(old);
+    } catch {}
+  }, [setTheme]);
+
+  const dark = theme === "system" ? systemDark : theme === "dark";
   return (
     <button
       type="button"
       className="theme"
       aria-label="Dark theme"
+      aria-pressed={dark ?? undefined}
       data-theme-toggle=""
-      // theme.js sets aria-pressed before hydration, from the stored theme
-      suppressHydrationWarning
-      onClick={() => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark")}
+      onClick={() => setTheme(dark ? "light" : "dark")}
     >
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
         <circle className="t-sun" cx="12" cy="12" r="4.2" fill="currentColor" />

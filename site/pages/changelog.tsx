@@ -1,21 +1,23 @@
+import { href, useSite, type HeadContext, type LoaderContext } from "borgo-framework";
 import { pageCard } from "@/lib/card";
-import { IS_FAMILY, RELEASES, SITE, THIS, seo } from "@/lib/site";
-import type { ChildId } from "@/lib/sites";
+import { RELEASES, seo } from "@/lib/site";
+import { here, type SiteData } from "@/sites";
 
 const WORDS = "What changed in each release of the smart-state family, newest first, generated from every package's CHANGELOG.md.";
 
-export const head = ({ lede }: Props) => seo("/changelog", "Changelog", IS_FAMILY ? WORDS : lede);
+export const head = ({ lede }: Props, { site }: HeadContext) => seo(here(site), "/changelog", "Changelog", lede);
 export const hydrate = false;
 // the same for every reader until the next deploy
 export const revalidate = 3600;
 
 // the family's names every package; a framework's site, its own package's
 // releases (with the ones it made under its old name)
-export async function loader() {
+export async function loader({ site }: LoaderContext) {
+  const own = here(site);
   const { releases, version, released } = await import("@/content.gen");
-  if (IS_FAMILY) return { releases, version, released, lede: WORDS };
-  const lede = (await import("@/lib/copies")).COPY[SITE as ChildId].changelog.lede;
-  return { releases: releases.filter((r) => r.pkg === THIS.pkg), version, released, lede };
+  if (own.id === "family") return { releases, version, released, lede: WORDS };
+  const lede = (await import("@/lib/copies")).COPY[own.id].changelog.lede;
+  return { releases: releases.filter((r) => r.pkg === own.pkg), version, released, lede };
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
@@ -26,6 +28,9 @@ const nice = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(
 const short = (pkg: string) => pkg.replace("@smart-state/", "");
 
 export default function Changelog({ releases, version, released, lede }: Props) {
+  const site = useSite<SiteData>();
+  const IS_FAMILY = site.id === "family";
+  const THIS = site.data;
   return (
     <main className="changelog">
       <header className="page-head">
@@ -67,7 +72,7 @@ export default function Changelog({ releases, version, released, lede }: Props) 
                   {THIS.old ? (
                     <li>
                       The package is now <code>{THIS.pkg}</code>, in the family's repository, with the family's version. <code>{THIS.old}</code> gets a
-                      last release that re-exports it, so nothing breaks; <a href="/migrate">moving takes two lines</a>.
+                      last release that re-exports it, so nothing breaks; <a href={href("/migrate")}>moving takes two lines</a>.
                     </li>
                   ) : (
                     <li>
@@ -90,7 +95,7 @@ export default function Changelog({ releases, version, released, lede }: Props) 
                 <li>
                   <code>smart-state</code>, <code>vue-smart-state</code> and <code>nuxt-smart-state</code> become <code>@smart-state/react</code>,{" "}
                   <code>@smart-state/vue</code> and <code>@smart-state/nuxt</code>, in one repository, with one version. The old names get a last release
-                  that re-exports the new ones, so nothing breaks; <a href="/migrate">moving takes two lines</a>.
+                  that re-exports the new ones, so nothing breaks; <a href={href("/migrate")}>moving takes two lines</a>.
                 </li>
                 <li>
                   <code>@smart-state/core</code>: the framework-free engine every binding runs on, with a vanilla <code>createSmartState</code>.

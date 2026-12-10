@@ -87,7 +87,7 @@ export const ring = (share: number, r = 44) => {
 };
 
 /**
- * The reader's framework, as every island and theme.js read it. Kept, so
+ * The reader's framework, as every island and fw.js read it. Kept, so
  * the next page opens in it, but not synced across tabs: two tabs in two
  * frameworks, following one state, is the demo.
  */

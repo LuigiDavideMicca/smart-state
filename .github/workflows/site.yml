@@ -63,37 +63,49 @@ jobs:
       - name: the image serves its pages, as each of the six sites
         run: |
           set -e
-          page() { curl -fsS -o /dev/null "http://127.0.0.1:$1$2" || { echo "::error::SITE=$3: $2 did not answer"; exit 1; }; }
-          port=3900
+          # one container, started once: borgo tells the six sites apart by
+          # the Host of the request, so each is asked for under its own name
+          docker run -d --name site -e BORGO_METRICS=1 -e BORGO_METRICS_TOKEN=ci-token-ci-token-ci-token-ci-token -e BORGO_VITALS=1 -p 127.0.0.1:3900:3000 smart-state-site:ci
+          at=http://127.0.0.1:3900
+          for i in $(seq 1 60); do curl -fs $at/readyz > /dev/null && break; sleep 1; done
+          curl -fsS $at/readyz
+          code() { curl -s -o /dev/null -w '%{http_code}' -H "Host: $1" "$at$2"; }
           for site in family react vue nuxt solid svelte; do
-            port=$((port + 1))
-            docker run -d --name "site-$site" -e SITE=$site -p 127.0.0.1:$port:3000 smart-state-site:ci
-          done
-          port=3900
-          for site in family react vue nuxt solid svelte; do
-            port=$((port + 1))
-            for i in $(seq 1 60); do curl -fs http://127.0.0.1:$port/readyz > /dev/null && break; sleep 1; done
-            curl -fsS http://127.0.0.1:$port/readyz
             if [ "$site" = family ]; then
-              pages="/ /react /vue /nuxt /solid /svelte /vanilla /docs /docs/getting-started /docs/one-memory /docs/api /docs/api/react /docs/api/svelte /migrate /changelog /llms/family.txt"
+              pages="/ /react /vue /nuxt /solid /svelte /vanilla /docs /docs/getting-started /docs/one-memory /docs/api /docs/api/react /docs/api/svelte /migrate /changelog"
               host=smart-state.luigimicca.com
+              id=6751d532-c316-4080-99db-799d518db5f0
+              test "$(code $host /examples)" = 404
             else
-              pages="/ /docs /docs/getting-started /docs/api /examples /changelog /llms/$site.txt"
+              pages="/ /docs /docs/getting-started /docs/api /examples /changelog"
               host=$site-smart-state.luigimicca.com
               # an old address of each framework's site is still a page
               case $site in
-                react) pages="$pages /migrate /docs/selectors /docs/outside-react" ;;
-                vue) pages="$pages /migrate /docs/reactive-key /docs/options-api" ;;
-                nuxt) pages="$pages /migrate /docs/no-flash-theme /docs/why-the-alias" ;;
+                react) id=e7231413-37c7-4fc0-8067-d9c83d998686; pages="$pages /migrate /docs/selectors /docs/outside-react" ;;
+                vue) id=bb7acf30-495c-424e-8cad-85c104478e61; pages="$pages /migrate /docs/reactive-key /docs/options-api" ;;
+                nuxt) id=037c89cb-da02-423b-8d31-608f6e739ad7; pages="$pages /migrate /docs/no-flash-theme /docs/why-the-alias" ;;
+                solid) id=d5c551e2-d12d-4f95-add0-7dfe8e13d002 ;;
+                svelte) id=04c57130-96c8-459d-a966-5de6345099bb ;;
               esac
-              test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/vue)" = 301
+              test "$(code $host /vue)" = 301
             fi
-            for p in $pages /sitemap.xml /robots.txt /changelog/feed.xml /og.png /counter.js; do page $port $p $site; done
-            curl -fsS http://127.0.0.1:$port/sitemap.xml | grep -q "https://$host/" || { echo "::error::SITE=$site: the sitemap is not under $host"; exit 1; }
-            curl -fsS http://127.0.0.1:$port/ | grep -q "rel=\"canonical\" href=\"https://$host/\"" || { echo "::error::SITE=$site: no canonical on $host"; exit 1; }
-            test "$(curl -fsS -o /dev/null -w '%{content_type}' http://127.0.0.1:$port/og.png)" = image/png
-            test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$port/nothing-here)" = 404
+            for p in $pages /sitemap.xml /robots.txt /llms.txt /changelog/feed.xml /og.png; do
+              curl -fsS -o /dev/null -H "Host: $host" "$at$p" || { echo "::error::$host: $p did not answer"; exit 1; }
+            done
+            home=$(curl -fsS -H "Host: $host" $at/)
+            echo "$home" | grep -q "rel=\"canonical\" href=\"https://$host/\"" || { echo "::error::$host: no canonical of its own"; exit 1; }
+            # each site is counted under its own Umami website
+            echo "$home" | grep -q "data-website-id=\"$id\" data-host-url=\"https://$host/_u\"" || { echo "::error::$host: the visit counter is not its own"; exit 1; }
+            curl -fsS -H "Host: $host" $at/sitemap.xml | grep -q "https://$host/" || { echo "::error::$host: the sitemap is not under its origin"; exit 1; }
+            curl -fsS -H "Host: $host" $at/robots.txt | grep -q "Sitemap: https://$host/sitemap.xml" || { echo "::error::$host: robots.txt names another sitemap"; exit 1; }
+            curl -fsS -H "Host: $host" $at/llms.txt | grep -q "https://$host/docs/" || { echo "::error::$host: llms.txt is not its own"; exit 1; }
+            test "$(curl -fsS -o /dev/null -w '%{content_type}' -H "Host: $host" $at/og.png)" = image/png
+            test "$(code $host /nothing-here)" = 404
           done
+          # a name no site answers under is refused, and /metrics asks for its token
+          test "$(code elsewhere.example.com /)" = 421
+          test "$(code smart-state.luigimicca.com /metrics)" = 404
+          curl -fsS -H "Authorization: Bearer ci-token-ci-token-ci-token-ci-token" $at/metrics | grep -q borgo_web_vitals_reports_total
           docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
       - if: failure()
         run: for c in $(docker ps -aq); do docker logs $c 2>&1 | tail -n 60; done || true

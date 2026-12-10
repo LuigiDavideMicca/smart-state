@@ -5,10 +5,10 @@ import { fwOptions, type Fw } from "@/widgets/shared";
 // The reader's framework: one smart-state, shared by every island that uses
 // it (the picker in the nav, the switcher on the home page, every demo), kept
 // across reloads; each tab keeps its own, so two tabs can run two. The page's samples switch by CSS
-// from <html data-fw>, which public/theme.js sets before the first paint.
+// from <html data-fw>, which public/fw.js sets before the first paint.
 export function useFramework() {
   const [fw, setFw] = useSmartState<Fw>("react", fwOptions);
-  // the first commit is hydration's, with the server's "react": theme.js has
+  // the first commit is hydration's, with the server's "react": fw.js has
   // already set the stored framework, and writing "react" over it would
   // flash every sample for a frame
   const hydrated = useRef(false);

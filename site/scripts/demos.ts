@@ -4,11 +4,12 @@
 // one is scrolled to and waited for. Then full-page screenshots, taken once
 // every demo on the page is up. Usage (with the site running on 127.0.0.1):
 //
-//   node scripts/demos.ts http://127.0.0.1:47613 [screenshot dir]
+//   node scripts/demos.ts http://127.0.0.1:47613 [--site=vue] [screenshot dir]
 import { chromium, type Page } from "playwright";
-import { target } from "./target.ts";
+import { args, target } from "./target.ts";
 
-const [origin = "http://127.0.0.1:47613", shots] = process.argv.slice(2);
+const asked = args();
+const [base = "http://127.0.0.1:47613", shots] = asked.rest;
 const FRAMEWORKS = ["react", "vue", "nuxt", "solid", "svelte", "vanilla"] as const;
 const RUNTIME: Record<(typeof FRAMEWORKS)[number], string> = {
   react: "react",
@@ -79,12 +80,13 @@ async function scrollThrough(page: Page) {
 }
 
 // a framework's own site has its framework's demos, on its home page only
-const t = await target(origin);
+const t = await target(base, asked.site);
+const origin = t.origin;
 const PICKS = t.family ? FRAMEWORKS : FRAMEWORKS.filter((fw) => fw === t.site);
 const pathsOf = (fw: string) => (t.family ? ["/", `/${fw}`] : ["/"]);
 console.log(`site: ${t.site}`);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: t.args });
 for (const viewport of VIEWPORTS) {
   for (const theme of ["light", "dark"] as const) {
     const context = await browser.newContext({
@@ -99,7 +101,7 @@ for (const viewport of VIEWPORTS) {
         const page = await context.newPage();
         const errors: string[] = [];
         page.on("console", (m) => {
-          if (m.type() === "error" && !m.text().includes("/_u/") && !m.location().url.includes("/_u/")) errors.push(m.text());
+          if (m.type() === "error") errors.push(m.text());
         });
         page.on("pageerror", (e) => errors.push(String(e)));
         const url = `${origin}${path}${path === "/" && t.family ? `?fw=${fw}` : ""}`;

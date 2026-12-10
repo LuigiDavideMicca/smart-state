@@ -1,13 +1,15 @@
 # added to the Caddyfile of the caddy that holds 80 and 443 on the machine:
-# the six smart-state sites, each answered by its own container on the
-# "sites" network (docker-compose.yml, beside this file). caddy obtains and
-# renews each certificate by itself once the name's dns points here. That
-# caddy's global options give its own log, where a request it could not
-# pass on is written, the same cuts as the access logs below.
+# the six smart-state sites, all answered by one container on the "sites"
+# network (docker-compose.yml, beside this file). borgo tells them apart by
+# the Host of the request, which caddy passes on as the browser sent it.
+# caddy obtains and renews each certificate by itself once the name's dns
+# points here. That caddy's global options give its own log, where a request
+# it could not pass on is written, the same cuts as the access logs below.
 #
-# The snippet takes the container and the site's id:
-#   import smart_state_site <container> <id>
-# and every block below is one line of it.
+# The snippet takes the name of the site's access log:
+#   import smart_state_site <log name>
+# and every block below is one line of it. The log names are the ones the
+# six containers had, so each site's log goes on in its own file.
 (smart_state_site) {
 	# who came and what they asked for, kept for a month. Addresses are cut
 	# to their network and what identifies a person is dropped: it is there
@@ -44,11 +46,14 @@
 	}
 	# the visit counter, Umami, at this site's own /_u/ (the snippet is
 	# defined in the machine's Caddyfile). Each site counts under its own
-	# Umami website, chosen by the page (public/counter.js)
+	# Umami website: borgo writes the script tag with the site's id
+	# (sites.ts)
 	import umami_counter
-	# llms.txt: each site has its own, generated at build time
-	rewrite /llms.txt /llms/{args[1]}.txt
-	reverse_proxy {args[0]}:3000 {
+	# the server's numbers are not the public's: /metrics is read on the
+	# "sites" network with its token, never through here
+	@metrics path /metrics
+	respond @metrics 404
+	reverse_proxy smart-state-site:3000 {
 		# written from the peer, never from what the client sent
 		header_up X-Real-IP {remote_host}
 		header_up X-Forwarded-For {remote_host}
@@ -61,28 +66,28 @@
 
 # the family: every framework on one site
 smart-state.luigimicca.com {
-	import smart_state_site smart-state-site family
+	import smart_state_site smart-state-site
 }
 
 # one site per framework, written for its own developers. vue- and
 # nuxt-smart-state were the old packages' sites: every address they had is
 # still a page of the new ones, so nothing needs sending elsewhere
 react-smart-state.luigimicca.com {
-	import smart_state_site smart-state-site-react react
+	import smart_state_site smart-state-site-react
 }
 
 vue-smart-state.luigimicca.com {
-	import smart_state_site smart-state-site-vue vue
+	import smart_state_site smart-state-site-vue
 }
 
 nuxt-smart-state.luigimicca.com {
-	import smart_state_site smart-state-site-nuxt nuxt
+	import smart_state_site smart-state-site-nuxt
 }
 
 solid-smart-state.luigimicca.com {
-	import smart_state_site smart-state-site-solid solid
+	import smart_state_site smart-state-site-solid
 }
 
 svelte-smart-state.luigimicca.com {
-	import smart_state_site smart-state-site-svelte svelte
+	import smart_state_site smart-state-site-svelte
 }

@@ -1,10 +1,10 @@
-import type { Head, LoaderContext } from "borgo-framework";
-import { Island, notFound, redirect } from "borgo-framework";
+import type { Head, HeadContext, LoaderContext } from "borgo-framework";
+import { href, Island, notFound, redirect } from "borgo-framework";
 import { Logo } from "@/components/Logos";
 import { pageCard } from "@/lib/card";
 import { BY_ID, FRAMEWORKS, type Cell } from "@/lib/frameworks";
-import { IS_FAMILY, ORIGIN, ld, npm, seo } from "@/lib/site";
-import { SITES, siteOf } from "@/lib/sites";
+import { npm, seo } from "@/lib/site";
+import { SITES, here, siteOf } from "@/sites";
 import { isFw, NAMES, type Fw } from "@/widgets/shared";
 
 // one page per framework, /react to /vanilla: what that package is, its
@@ -16,10 +16,10 @@ import { isFw, NAMES, type Fw } from "@/widgets/shared";
 export const hydrate = false;
 export const revalidate = 3600;
 
-export async function loader({ params }: LoaderContext) {
+export async function loader({ params, site }: LoaderContext) {
   const fw = params.fw;
   if (!isFw(fw)) return notFound();
-  if (!IS_FAMILY) {
+  if (here(site).id !== "family") {
     const own = siteOf(fw);
     return redirect(own ? `${own.origin}/` : `${SITES.family.origin}/vanilla`, 301);
   }
@@ -30,9 +30,23 @@ export async function loader({ params }: LoaderContext) {
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;
 
-export const head = ({ fw }: Props): Head => {
+export const head = ({ fw, version }: Props, { site }: HeadContext): Head => {
   const f = BY_ID[fw];
-  return seo(`/${fw}`, `${f.pkg}: ${f.pitch.replace(/\.$/, "")}`, f.lede);
+  const own = here(site);
+  const software = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    name: f.pkg,
+    description: f.lede,
+    url: `${own.origin}/${fw}`,
+    codeRepository: `https://github.com/LuigiDavideMicca/smart-state/tree/main/packages/${fw === "vanilla" ? "core" : fw}`,
+    programmingLanguage: "TypeScript",
+    runtimePlatform: NAMES[fw as Fw],
+    license: "https://opensource.org/licenses/MIT",
+    version,
+    isPartOf: { "@id": `${own.origin}/#software` },
+  };
+  return seo(own, `/${fw}`, `${f.pkg}: ${f.pitch.replace(/\.$/, "")}`, f.lede, { jsonLd: software });
 };
 export const card = pageCard<Props>(({ fw }) => ({ kicker: BY_ID[fw].pkg, title: BY_ID[fw].pitch, tint: fw }));
 
@@ -50,22 +64,8 @@ const NUXT_CONFIG = `export default defineNuxtConfig({
 export default function FrameworkPage({ fw, version, quick, size }: Props) {
   const f = BY_ID[fw];
   const others = FRAMEWORKS.filter((o) => o.id !== fw);
-  const software = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareSourceCode",
-    name: f.pkg,
-    description: f.lede,
-    url: `${ORIGIN}/${fw}`,
-    codeRepository: `https://github.com/LuigiDavideMicca/smart-state/tree/main/packages/${fw === "vanilla" ? "core" : fw}`,
-    programmingLanguage: "TypeScript",
-    runtimePlatform: NAMES[fw as Fw],
-    license: "https://opensource.org/licenses/MIT",
-    version,
-    isPartOf: { "@id": `${ORIGIN}/#software` },
-  };
   return (
     <main className="fwpage" data-page-fw={fw}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld(software) }} />
       <Island name="Visit" props={{ fw }} />
       <section className="fw-hero">
         <div className="hero-aura" aria-hidden="true" />
@@ -90,7 +90,7 @@ export default function FrameworkPage({ fw, version, quick, size }: Props) {
                   Copy
                 </span>
               </button>
-              <a className="btn primary big" href="/docs/getting-started">
+              <a className="btn primary big" href={href("/docs/[slug]", { slug: "getting-started" })}>
                 Get started <span aria-hidden="true">→</span>
               </a>
             </div>
@@ -100,7 +100,7 @@ export default function FrameworkPage({ fw, version, quick, size }: Props) {
               </li>
               <li>{f.peer}</li>
               <li>
-                <a href={`/docs/api/${fw === "vanilla" ? "core" : fw}`}>API reference</a> ·{" "}
+                <a href={href("/docs/api/[pkg]", { pkg: fw === "vanilla" ? "core" : fw })}>API reference</a> ·{" "}
                 <a href={npm(f.pkg)} rel="noopener">
                   npm
                 </a>
@@ -116,7 +116,7 @@ export default function FrameworkPage({ fw, version, quick, size }: Props) {
             {f.old && (
               <p className="fw-old">
                 Formerly <code>{f.old}</code>, which still works and now re-exports this package.{" "}
-                <a href={`/migrate#${f.old}`}>Moving takes two lines.</a>
+                <a href={href("/migrate", null, { hash: f.old })}>Moving takes two lines.</a>
               </p>
             )}
           </div>
@@ -236,7 +236,7 @@ export default function FrameworkPage({ fw, version, quick, size }: Props) {
           <ul className="fws small">
             {others.map((o) => (
               <li key={o.id} data-reveal>
-                <a className="fwcard" href={`/${o.id}`} data-fw={o.id}>
+                <a className="fwcard" href={href("/[fw]", { fw: o.id })} data-fw={o.id}>
                   <span className="fwcard-top">
                     <span className="fwcard-logo">
                       <Logo fw={o.id} size={20} />
