@@ -24,7 +24,7 @@ services:
       # CLS, FCP, TTFB), per site and per route, on /metrics: answered only
       # with the token, and never through caddy, which refuses the address
       BORGO_METRICS: "1"
-      BORGO_METRICS_TOKEN: ${BORGO_METRICS_TOKEN:?set BORGO_METRICS_TOKEN in .env: openssl rand -hex 32}
+      BORGO_METRICS_TOKEN: "${BORGO_METRICS_TOKEN:?set BORGO_METRICS_TOKEN in .env}"
       BORGO_VITALS: "1"
       # to run one site of the six alone (a second copy, a test), pin it:
       # BORGO_SITE: vue
