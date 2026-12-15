@@ -10,7 +10,8 @@
     "packages/solid",
     "packages/svelte",
     "packages/legacy/*",
-    "packages/conformance"
+    "packages/conformance",
+    "packages/browser"
   ],
   "scripts": {
     "build": "bun run --filter '*' build",

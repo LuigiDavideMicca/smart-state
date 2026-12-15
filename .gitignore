@@ -13,3 +13,7 @@ package-lock.json
 pnpm-lock.yaml
 yarn.lock
 .pack/
+
+# Playwright (packages/browser)
+test-results/
+playwright-report/
