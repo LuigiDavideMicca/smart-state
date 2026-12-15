@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/core@0.4.1...@smart-state/core@0.5.0) (2026-12-08)
+## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/releases/tag/%40smart-state%2Fcore%400.5.0) (2026-12-08)
 
 
 ### Features
