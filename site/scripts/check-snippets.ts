@@ -21,7 +21,7 @@ writeFileSync(
   join(out, 'tsconfig.json'),
   JSON.stringify({ extends: '../../tsconfig.base.json', compilerOptions: { noEmit: true, lib: ['es2022', 'dom'] }, include: ['*.ts'] })
 )
-// the repository's TypeScript, not whatever tsc is on the PATH
-await $`bun ${join(import.meta.dir, '..', '..', 'node_modules', 'typescript', 'bin', 'tsc')} -p ${out}`
+// the site's own TypeScript (CI installs the site alone), not whatever tsc is on the PATH
+await $`bun ${join(import.meta.dir, '..', 'node_modules', 'typescript', 'bin', 'tsc')} -p ${out}`
 console.log(`${count} doc snippets compile`)
 rmSync(out, { recursive: true, force: true })
