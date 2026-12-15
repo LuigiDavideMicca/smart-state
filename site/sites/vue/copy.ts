@@ -6,13 +6,13 @@ import type { SiteCopy } from "@/lib/copy";
 export const copy: SiteCopy = {
   title: "@smart-state/vue: persistent, synced state for Vue 3",
   description:
-    "useState for Vue 3: a real ref that persists to localStorage or a cookie, syncs across tabs, expires, migrates and validates. About 4 kB, engine included.",
+    "useState for Vue 3: a real ref that persists to localStorage or a cookie, syncs across tabs, expires, migrates and validates. About 5.5 kB, engine included.",
   tagline: "A Vue ref that remembers: persisted, synced across tabs, with TTL, migrations and validation.",
 
   hero: {
     h1: "A ref that",
     h1em: "remembers.",
-    lede: "useState returns a real Vue ref, with a setter beside it. Give it a storageKey and it survives reloads, stays in step across components and tabs, expires on time and migrates the shapes your old releases stored. About 4 kB, Vue 3.2 and up.",
+    lede: "useState returns a real Vue ref, with a setter beside it. Give it a storageKey and it survives reloads, stays in step across components and tabs, expires on time and migrates the shapes your old releases stored. About 5.5 kB, Vue 3.2 and up.",
     code: {
       file: "Theme.vue",
       lang: "vue",
@@ -217,7 +217,7 @@ const [sidebar] = useState(true, {
     },
     {
       q: "I use vue-smart-state. Do I have to change anything?",
-      a: "No. vue-smart-state 0.5.0 re-exports @smart-state/vue, so your app keeps working, and the stored data is the same bytes. The old name gets no further releases, so switch when convenient: uninstall vue-smart-state, install @smart-state/vue, and change the import.",
+      a: "Your app keeps working: vue-smart-state 0.5.0 re-exports @smart-state/vue, and the stored data is the same bytes. But the old name is deprecated on npm and stays at 0.5, so 1.0 and every later fix arrive only under the new name: uninstall vue-smart-state, install @smart-state/vue, and change the import.",
     },
   ],
 

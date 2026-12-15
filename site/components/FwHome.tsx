@@ -163,7 +163,7 @@ export function FwHome({ site, copy, version, size, code, demos }: FwHomeProps) 
             </ul>
             {s.old && (
               <p className="fw-old">
-                Formerly <code>{s.old}</code>, which still works and now re-exports this package. <a href={href("/migrate")}>Moving takes two lines.</a>
+                Formerly <code>{s.old}</code>: its last release still works and re-exports this package, but the name is deprecated and stays at 0.5. <a href={href("/migrate")}>Moving takes two lines.</a>
               </p>
             )}
           </div>

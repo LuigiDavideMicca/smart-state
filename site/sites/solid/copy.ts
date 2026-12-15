@@ -188,12 +188,12 @@ export function ThemeToggle() {
   },
 
   fair:
-    "makePersisted from @solid-primitives/storage wraps a signal or a store you already have, and takes async storage such as IndexedDB: for those, it is the better choice. createSmartState makes the signal itself, and adds what you would otherwise write around it: TTL, versioned migrations, schema validation, debounced writes with a flush, state shared by key, and a format every other framework of the family reads.",
+    "makePersisted from @solid-primitives/storage wraps a signal or a store you already have: for those, it is the better choice. createSmartState makes the signal itself, and adds what you would otherwise write around it: TTL, versioned migrations, schema validation, debounced writes with a flush, state shared by key, and a format every other framework of the family reads.",
 
   faq: [
     {
       q: "How is it different from makePersisted in @solid-primitives/storage?",
-      a: "makePersisted adds persistence to a signal or store you create, and supports async storage. createSmartState is the signal, with persistence and more built in: TTL, versioned migrations, Standard Schema validation, debounced writes, state shared by key across components, and cookies the server can read. Use makePersisted for async backends or a createStore; use this when you want the rest.",
+      a: "makePersisted adds persistence to a signal or store you create. createSmartState is the signal, with persistence and more built in: TTL, versioned migrations, Standard Schema validation, debounced writes, state shared by key across components, async storage such as IndexedDB, and cookies the server can read. Use makePersisted for a createStore you already have; use this when you want the rest.",
     },
     {
       q: "Does it work with SolidStart and server rendering?",
@@ -213,7 +213,7 @@ export function ThemeToggle() {
     },
     {
       q: "How big is it?",
-      a: "About 4 kB min+gzip, with the @smart-state/core engine included. It has no other dependency, and solid-js is a peer.",
+      a: "About 5 kB min+gzip, with the @smart-state/core engine included. It has no other dependency, and solid-js is a peer.",
     },
   ],
 
