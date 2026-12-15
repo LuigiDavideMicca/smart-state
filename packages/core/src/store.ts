@@ -1095,6 +1095,8 @@ export function bindSmartState<T>(
   return handle(initialValue, options, false)
 }
 
+const UNSET: unique symbol = Symbol('unset')
+
 function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, hold: boolean): SmartState<T> {
   let store = (smartStore(initialValue, options) ?? localStore(initialValue, options.persist === true)) as Store<T>
   const removers = new Set<() => void>()
@@ -1108,15 +1110,18 @@ function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, h
     }
   }
   const subscribe = (listener: (value: T) => void): (() => void) => {
-    let last = using((live) => live.get())
+    let last: T | typeof UNSET = UNSET
+    // subscribed first, read after: reading first freed the store in between,
+    // and subscribing brought it back with a second read of storage
     const unsubscribe = store.subscribe(() => {
       const value = store.get()
-      if (Object.is(value, last)) return
+      if (last === UNSET || Object.is(value, last)) return
       last = value
       listener(value)
     })
     // adopt() inside subscribe may have moved on to the live store
     while (store.forward) store = store.forward
+    last = store.get()
     let active = true
     const remove = (): void => {
       if (!active) return

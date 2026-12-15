@@ -47,7 +47,8 @@ describe('smartState (svelte 5)', () => {
     stop()
   })
 
-  it('stops listening when no effect reads it, freeing the key', () => {
+  it('stops listening when no effect reads it, freeing the key once idle', () => {
+    vi.useFakeTimers()
     const key = freshKey()
     const state = smartState('a', { persist: true, storageKey: key })
     const stop = $effect.root(() => {
@@ -58,8 +59,11 @@ describe('smartState (svelte 5)', () => {
     flushSync()
     stop()
     flushSync()
+    // held for a second after its last use, then freed: read from storage again
+    vi.advanceTimersByTime(1000)
     localStorage.setItem(key, '"later"')
     expect(state.current).toBe('later')
+    vi.useRealTimers()
   })
 
   it('is a Svelte store: subscribe, set, update, $store', () => {
