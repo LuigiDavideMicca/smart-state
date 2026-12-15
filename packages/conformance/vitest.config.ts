@@ -25,7 +25,13 @@ export default defineConfig({
         extends: true,
         // the browser builds of Solid and Svelte
         resolve: { conditions: ['browser', 'development'] },
-        test: { name: 'browser', environment: 'happy-dom', include: ['tests/*.test.ts'] }
+        test: {
+          name: 'browser',
+          environment: 'happy-dom',
+          include: ['tests/*.test.ts'],
+          // memory.test.ts measures the heap after a full collection
+          execArgv: ['--expose-gc']
+        }
       },
       {
         extends: true,

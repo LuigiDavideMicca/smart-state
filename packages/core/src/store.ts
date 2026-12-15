@@ -133,8 +133,20 @@ export const isClient: boolean = typeof window !== 'undefined'
 const stores = new Map<string, Store<unknown>>()
 const primary = new Map<string, Store<unknown>>()
 const watchers = new Map<string, Set<() => void>>()
-/** Options and initial value of keyed stores freed from memory, to read or write their key later. */
+/**
+ * Options and initial value of keyed stores freed from memory, to read or
+ * write their key later. The most recently freed keys only: ever-changing
+ * keys (`todo:${id}`) would otherwise grow it for the life of the page. A key
+ * that falls out is as if never used: by-key calls no-op until it is used again.
+ */
 const remembered = new Map<string, { options: PersistOptions<unknown>; initial: unknown }>()
+const REMEMBERED_KEYS = 256
+
+const remember = (key: string, options: PersistOptions<unknown>, initial: unknown): void => {
+  remembered.delete(key)
+  remembered.set(key, { options, initial })
+  if (remembered.size > REMEMBERED_KEYS) remembered.delete(remembered.keys().next().value!)
+}
 
 const resolveNext = <T>(next: T | ((current: T) => T), current: T): T =>
   typeof next === 'function' ? (next as (current: T) => T)(current) : next
@@ -557,7 +569,7 @@ const release = (store: Store<unknown> | undefined): void => {
   stores.delete(store.id!)
   if (!isPrimary) return
   primary.delete(key)
-  remembered.set(key, { options: store.options as PersistOptions<unknown>, initial: store.initial })
+  remember(key, store.options as PersistOptions<unknown>, store.initial)
   for (const other of stores.values()) {
     if (other.key === key) {
       primary.set(key, other)
