@@ -254,7 +254,7 @@ Sizes are the tree-shaken import, min+gzip, measured with esbuild.
 
 | | `@smart-state/react` | `zustand` + `persist` | `use-local-storage-state` | hand-rolled hook |
 | --- | :-: | :-: | :-: | :-: |
-| Bundle size | ~4.6 kB, zero third-party deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
+| Bundle size | ~4.6 kB, zero third-party deps | ~1.4 kB (zustand + persist) | ~0.7 kB | 0 kB — you maintain it |
 | TTL / expiry | ✅ | ❌ | ❌ | you write it |
 | Versioned migrations | ✅ | ✅ | ❌ | you write it |
 | Validation (Standard Schema / `parse`) | ✅ | ❌ (bring your own) | ❌ | you write it |
