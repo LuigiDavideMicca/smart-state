@@ -78,11 +78,13 @@ export interface UseStateOptions<T> {
   /** Persist only part of the value; read back over the initial value. */
   partialize?: (value: T) => Partial<T>
   /**
-   * When the stored value is read: `'immediate'` (default) during setup, or
-   * `'mounted'` after the component mounts, so a server-rendered page hydrates
-   * with the initial value and switches to the stored one without a mismatch.
+   * When the stored value is read: `'immediate'` during setup, `'mounted'`
+   * after the component mounts, so a server-rendered page hydrates with the
+   * initial value and switches to the stored one without a mismatch, or
+   * `'auto'` (default): `'mounted'` in a component hydrating server HTML,
+   * `'immediate'` everywhere else.
    */
-  hydrate?: 'immediate' | 'mounted'
+  hydrate?: 'auto' | 'immediate' | 'mounted'
   /** Called instead of `console.warn` when reading, writing or syncing fails. */
   onError?: (error: unknown, context: 'read' | 'write' | 'sync') => void
 }
@@ -158,7 +160,7 @@ export function useState<T>(
     storageKey: keySource = '',
     storage: customStorage,
     deepWatch = false,
-    hydrate = 'immediate'
+    hydrate = 'auto'
   } = options
 
   const reactiveKey = typeof keySource !== 'string'
@@ -189,7 +191,11 @@ export function useState<T>(
   }
 
   let store = open(storageKey)
-  const deferRead = hydrate === 'mounted' && getCurrentInstance() !== null && store !== undefined
+  const instance = getCurrentInstance()
+  // a component hydrating server HTML already has its element at setup
+  const hydrating = isClient && instance !== null && instance.vnode.el !== null
+  const deferRead =
+    store !== undefined && instance !== null && (hydrate === 'mounted' || (hydrate === 'auto' && hydrating))
   const state = (shallow ? shallowRef : ref)(deferRead || !store ? freshDefaults() : store.get()) as Ref<UnwrapRef<T>>
 
   // A value that came from the store must not go back into it. Without
