@@ -11,5 +11,5 @@ export default defineConfig({
       '#app': fileURLToPath(new URL('./tests/nuxt-app.ts', import.meta.url))
     }
   },
-  test: { environment: 'happy-dom' }
+  test: { environment: 'happy-dom', setupFiles: ['./tests/setup.ts'] }
 })

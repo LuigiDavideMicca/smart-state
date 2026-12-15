@@ -4,6 +4,7 @@
 import {
   decodeStored,
   encodeEnvelope,
+  isEnvelope,
   isPromise,
   json,
   andThen,
@@ -130,6 +131,20 @@ export interface SmartStore<T> {
   readonly controls: SmartStateControls
   /** Listen to changes; returns the unsubscribe function. */
   readonly subscribe: (listener: () => void) => () => void
+  /**
+   * Persist and announce the current value as `set` would, though it is the
+   * same object: for a binding whose state is mutated in place (Vue).
+   */
+  readonly touch: (onlyIfChanged?: boolean) => void
+}
+
+/**
+ * Options only bindings pass: `fresh` gives a new copy of the initial value
+ * wherever the store would hand out the initial value itself, for bindings
+ * whose state is mutated in place and must never alias the defaults.
+ */
+export interface BindingOptions<T> {
+  fresh?: () => T
 }
 
 type StoreOptions<T> = Omit<Partial<PersistOptions<T>>, 'persist'>
@@ -149,6 +164,8 @@ interface Store<T> extends SmartStore<T> {
   readonly pause: () => void
   /** Re-arm a paused store and catch up with storage. */
   readonly resume: () => void
+  /** Drop everything: timers, channel, listeners (`resetStores`). */
+  readonly dispose: () => void
   /** Set when a paused store was replaced by a newer one for the same id. */
   forward?: Store<T>
   warned?: boolean
@@ -222,7 +239,8 @@ function createStore<T>(
   persisted = storage !== undefined
 ): Store<T> {
   const session = id !== undefined && id.startsWith('session:')
-  let value = initial
+  const fresh = (): T => (options as BindingOptions<T>).fresh?.() ?? initial
+  let value = fresh()
   /** the first read of storage has started */
   let started = !storage
   /** a read has ended: what `hydrated()` reports */
@@ -295,7 +313,7 @@ function createStore<T>(
   const expire = (): void => {
     disarm()
     expiresAt = undefined
-    value = initial
+    value = fresh()
   }
 
   const track = (expires: number | undefined): void => {
@@ -312,8 +330,23 @@ function createStore<T>(
       armed = undefined
       if (expiresAt === undefined) return
       if (Date.now() <= expiresAt) return track(expiresAt)
+      // storage may hold a renewal another tab wrote without telling this one
+      if (storage && key !== undefined && timer === undefined && !inFlight) {
+        try {
+          const raw = storage.getItem(key)
+          if (!isPromise(raw) && raw !== null && raw !== lastWritten) {
+            if (load(raw, 'sync')) notify()
+            if (expiresAt !== undefined && Date.now() <= expiresAt) return
+          }
+        } catch (error) {
+          onError(error, 'read')
+        }
+      }
       expire()
       notify()
+      // the dead entry goes too, not left behind for the next read; other
+      // tabs expire it on their own
+      if (lastWritten !== null) writeNow(false, true)
     }, delay)
   }
 
@@ -322,7 +355,7 @@ function createStore<T>(
    * the value changed. `mirror`: also store it here (sessionStorage is per tab).
    */
   const apply = (raw: string | null, decoded: Decoded<T> | undefined, context: 'read' | 'sync', mirror?: boolean): boolean => {
-    let next = initial
+    let next = fresh()
     let expires: number | undefined
     let migrated = false
     if (decoded) {
@@ -343,7 +376,7 @@ function createStore<T>(
         migrated = decoded.migrated === true
         const merge = store.options.mergeDefaults ?? (store.options.partialize ? true : undefined)
         if (merge !== undefined && merge !== false && isPlainObject(next) && isPlainObject(initial)) {
-          next = merge === true ? { ...initial, ...next } : merge(next, initial)
+          next = merge === true ? { ...fresh(), ...next } : merge(next, fresh())
         }
       }
     }
@@ -477,6 +510,31 @@ function createStore<T>(
     }
   }
 
+  /**
+   * Whether storage already holds the current value, the envelope's expiry
+   * aside (false when that cannot be told now: an async serializer).
+   */
+  const unchanged = (): boolean => {
+    if (!storage || key === undefined || lastWritten === undefined) return false
+    try {
+      const { serializer = json as Serializer<T>, partialize } = store.options
+      const written = serializer.write(partialize ? (partialize(value) as T) : value)
+      if (isPromise(written)) return false
+      // nothing stored: unchanged while the value is still the defaults
+      if (lastWritten === null) return value === undefined || serializer.write(fresh()) === written
+      let payload: string = lastWritten
+      try {
+        const parsed: unknown = JSON.parse(lastWritten)
+        if (isEnvelope(parsed)) payload = parsed.value
+      } catch {
+        // a plain, non-JSON payload
+      }
+      return payload === written
+    } catch {
+      return false
+    }
+  }
+
   /** Resolves once no write is in flight or queued. */
   const drained = async (): Promise<void> => {
     while (inFlight) await inFlight
@@ -527,6 +585,15 @@ function createStore<T>(
       if (expiresAt !== undefined && Date.now() > expiresAt) expire()
       return value
     },
+    touch: (onlyIfChanged) => {
+      if (store.forward) return store.forward.touch(onlyIfChanged)
+      if (onlyIfChanged && timer === undefined && unchanged()) return
+      const debounce = store.options.writeDebounce
+      assign(value, debounce !== undefined)
+      if (debounce === undefined) writeNow()
+      else schedule(Date.now() + debounce)
+      notify()
+    },
     set: (next) => {
       if (store.forward) return store.forward.set(next)
       const resolved = resolveNext(next, store.get())
@@ -541,14 +608,14 @@ function createStore<T>(
       reset: () => {
         if (store.forward) return store.forward.controls.reset()
         store.get()
-        assign(initial)
+        assign(fresh())
         writeNow()
         notify()
       },
       clear: () => {
         if (store.forward) return store.forward.controls.clear()
         store.get()
-        assign(initial)
+        assign(fresh())
         // through the queue: a write still on its way must not land after the removal
         writeNow(true, true)
         track(undefined)
@@ -590,6 +657,7 @@ function createStore<T>(
         watched()?.forEach((listener) => listener())
       }
       const wanted =
+        isClient &&
         store.listeners.size + (watched()?.size ?? 0) > 0 &&
         storage !== undefined &&
         key !== undefined &&
@@ -618,6 +686,15 @@ function createStore<T>(
         writeNow()
       }
       return drained()
+    },
+    dispose: () => {
+      clearTimeout(timer)
+      timer = undefined
+      queued = undefined
+      store.listeners.clear()
+      channel?.close()
+      channel = undefined
+      store.pause()
     },
     pause: () => {
       disarm()
@@ -795,6 +872,18 @@ export const watchSmartState = (key: string, listener: () => void): (() => void)
 /** The value of a key's live store, without reviving a freed one (undefined when there is none). */
 export const peekSmartState = (key: string): unknown => primary.get(key)?.get()
 
+/**
+ * Forget every store of this tab, dropping pending writes and timers: a
+ * fresh page, for test suites that clear storage between tests.
+ */
+export const resetStores = (): void => {
+  stores.forEach((store) => store.dispose())
+  stores.clear()
+  primary.clear()
+  watchers.clear()
+  remembered.clear()
+}
+
 /** Whether a key's live store has hydrated (false when there is none, and on the server). */
 export const isHydrated = (key: string): boolean => primary.get(key)?.controls.hydrated() ?? false
 
@@ -882,6 +971,14 @@ export function smartStore<T>(
  * `persisted`: it stands in for a persisted state where storage cannot be
  * read (the server), so it never reports itself hydrated.
  */
+/**
+ * A persisted store of one user only, not shared nor registered: a request's
+ * own on the server, over a storage that reads that request (Nuxt's cookies).
+ */
+export function privateStore<T>(initialValue: T | (() => T), options: PersistOptions<T> & BindingOptions<T>): SmartStore<T> {
+  return createStore(resolveInitial(initialValue), options, options.storage, options.storageKey, undefined, undefined, true)
+}
+
 export function localStore<T>(initialValue: T | (() => T), persisted = false): SmartStore<T> {
   return createStore(resolveInitial(initialValue), {}, undefined, undefined, undefined, undefined, persisted)
 }

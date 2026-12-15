@@ -14,6 +14,7 @@ import {
 import {
   useState,
   type SetState,
+  type AsyncStorageLike,
   type StorageLike,
   type UseStateControls,
   type UseStateOptions,
@@ -85,7 +86,7 @@ const unwrapEnvelope = (raw: string, version?: number): string | undefined => {
   return version !== undefined && version !== 0 ? undefined : raw
 }
 
-const resolveStorage = <T>(options: UseStateOptions<T>): StorageLike | undefined => {
+const resolveStorage = <T>(options: UseStateOptions<T>): AsyncStorageLike | undefined => {
   const { persist, storageKey, storage, storageType = 'local' } = options
   if (!persist || !storageKey) return undefined
   if (storage || isServer) return storage
@@ -215,7 +216,10 @@ function useServerState<T>(
       if (unset?.value) unset.value = false
       remove()
     },
-    flush: () => {}
+    flush: () => Promise.resolve(),
+    hydrated: () => false,
+    onHydrated: () => () => {},
+    rehydrate: () => Promise.resolve()
   }
   return [state as unknown as UseStateReturn<T>[0], setState, controls]
 }
@@ -250,7 +254,7 @@ function useClientState<T>(
   const defer =
     storage !== undefined &&
     ((nuxtApp.isHydrating === true &&
-      (prerendered || !isServerReadable(storage)) &&
+      (prerendered || !isServerReadable(storage as StorageLike)) &&
       options.hydrate === undefined) ||
       (options.hydrate === 'mounted' && getCurrentInstance() !== null))
 
@@ -272,7 +276,10 @@ function useClientState<T>(
     if (!storage) return false
     let raw: string | null
     try {
-      raw = storage.getItem(storageKey)
+      const read = storage.getItem(storageKey)
+      // an async storage answers later: nothing known yet
+      if (typeof read !== 'string' && read !== null) return false
+      raw = read
     } catch {
       return false
     }
@@ -343,7 +350,10 @@ function useClientState<T>(
         leaveServerView()
         controls.clear()
       },
-      flush: controls.flush
+      flush: controls.flush,
+      hydrated: controls.hydrated,
+      onHydrated: controls.onHydrated,
+      rehydrate: controls.rehydrate
     }
   ]
 }

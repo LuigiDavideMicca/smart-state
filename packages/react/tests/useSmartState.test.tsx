@@ -68,10 +68,12 @@ describe('persistence', () => {
     const opts = { persist: true, storageKey: KEY, ttl: 60_000 }
     const first = renderHook(() => useSmartState('a', opts))
     act(() => first.result.current[1]('b'))
-    vi.advanceTimersByTime(61_000)
-    localStorage.getItem(KEY) // envelope still there, but expired
     const raw = localStorage.getItem(KEY)!
     expect(JSON.parse(raw).__vss).toBe(1)
+    act(() => void vi.advanceTimersByTime(61_000))
+    // the open tab expired it: back to the initial value, the dead entry removed
+    expect(first.result.current[0]).toBe('a')
+    expect(localStorage.getItem(KEY)).toBeNull()
     // a brand-new key store in another "app run" is simulated via direct decode:
     // expired envelope must fall back to the initial value
     const freshKey = `k${seq++}`

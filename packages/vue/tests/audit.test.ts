@@ -97,6 +97,8 @@ describe('same-tab peer bookkeeping', () => {
     const [b, setB] = useState('a', { persist: true, storageKey: 'deb-edit' })
     setB(`${b.value}!`)
     await nextTick()
+    // one store per key: its writeDebounce applies to b's edit too
+    await new Promise((resolve) => setTimeout(resolve, 250))
     expect([a.value, b.value, localStorage.getItem('deb-edit')]).toEqual(['typed!', 'typed!', '"typed!"'])
   })
 })
@@ -157,7 +159,8 @@ describe('serialization work', () => {
     calls.read = 0
     set({ n: 1 })
     await nextTick()
-    expect(calls).toEqual({ read: 1, write: 2 })
+    // one store for both instances: one write, and nothing to decode
+    expect(calls).toEqual({ read: 0, write: 1 })
   })
 
   it('a plain JSON value is parsed once when read', () => {

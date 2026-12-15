@@ -6,9 +6,10 @@ import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { existsSync } from 'node:fs'
 
-// per entry: the main entries 5 kB (1.0 added async storage, a write queue
-// and the hydration API to every entry), the core's opt-in subpaths less
-const BUDGET = 5120
+// per entry: the main entries 5.5 kB (1.0 added async storage, a write queue
+// and the hydration API to every entry, and Vue now carries the core engine),
+// the core's opt-in subpaths less
+const BUDGET = 5632
 const SUBPATH_BUDGET: Record<string, number> = {
   '@smart-state/core/idb': 1024,
   '@smart-state/core/serializers': 1024,

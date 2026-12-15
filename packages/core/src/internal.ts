@@ -5,6 +5,8 @@ export {
   bindSmartState,
   smartStore,
   localStore,
+  privateStore,
+  resetStores,
   releaseStore,
   watchSmartState,
   onAnyChange,
@@ -13,7 +15,7 @@ export {
   persistOf,
   resolveInitial
 } from './store'
-export type { SmartStore } from './store'
+export type { BindingOptions, SmartStore } from './store'
 export { cookieValue } from './cookie'
 export { andThen, decodeStored, encodeEnvelope, isEnvelope, isPromise } from './envelope'
 export type { Decoded, Envelope } from './envelope'

@@ -44,3 +44,15 @@ describe('hydration API', () => {
     state.destroy()
   })
 })
+
+describe('ttl in an open tab', () => {
+  it('an expired value is removed from storage, not left behind', async () => {
+    const state = createSmartState('init', { persist: true, storageKey: 'ttl-open', ttl: 20 })
+    state.set('secret')
+    expect(localStorage.getItem('ttl-open')).not.toBeNull()
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    expect(state.get()).toBe('init')
+    expect(localStorage.getItem('ttl-open')).toBeNull()
+    state.destroy()
+  })
+})
