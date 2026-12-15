@@ -97,7 +97,7 @@ const [prefs, setPrefs] = useState<Prefs>({ theme: 'light', fontSize: 14 }, {
 
 The state type comes from the type parameter (or the initial value); the schema has to produce that type, so a mismatch between the two is a compile error. Annotate it as above when the initial value is wider than the schema — a plain `'light'` literal would let `setPrefs({ theme: 'nope' })` compile.
 
-The schema runs on hydration and on values arriving from other tabs. Only synchronous validation is supported — an async schema is reported to `onError` and the initial value is kept. No schema library? A plain guard works too:
+The schema runs on hydration and on values arriving from other tabs. An async schema is supported as well: the stored value arrives once it has settled. No schema library? A plain guard works too:
 
 ```ts
 const [count] = useState(0, {
@@ -151,7 +151,7 @@ The merge is **shallow** and only happens when both the stored and the initial v
 
 ## Custom storage & cookies
 
-Anything with `getItem`/`setItem`/`removeItem` (synchronous) works as a backend via the `storage` option — it takes precedence over `storageType`:
+Anything with `getItem`/`setItem`/`removeItem`, sync or async, works as a backend via the `storage` option — it takes precedence over `storageType`:
 
 ```ts
 import { useState, cookieStorage } from '@smart-state/vue'

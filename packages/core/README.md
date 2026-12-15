@@ -76,7 +76,8 @@ They address a key a store has used (the options are remembered after it was fre
 | `persist` | `boolean` | `false` | Persist the value (requires `storageKey`, enforced by the types). |
 | `storageKey` | `string` | — | Storage key; also the sharing key. |
 | `storageType` | `'local' \| 'session'` | `'local'` | Which web storage. |
-| `storage` | `StorageLike` | — | Custom synchronous storage (`cookieStorage()`, memory…); wins over `storageType`. |
+| `storage` | `AsyncStorageLike` | — | Custom storage, sync or async (`cookieStorage()`, `indexedDBStorage()`, memory…); wins over `storageType`. |
+| `partialize` | `(value) => Partial<T>` | — | Persist only part of the value; merged over the initial value when read back. |
 | `syncTabs` | `boolean \| 'storage' \| 'broadcast'` | `false` | Follow other tabs: the `storage` event, or a BroadcastChannel (`vss:<key>`, `vss:session:<key>`). |
 | `ttl` | `number` | — | Milliseconds a value stays fresh after its last write; then back to the initial value, in memory too. |
 | `writeDebounce` | `number` | — | Debounce storage writes; flushed on page hide, when the last listener leaves, and by `flush()`. |

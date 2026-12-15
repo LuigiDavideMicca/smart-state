@@ -57,7 +57,7 @@ All five write the same bytes to storage (`"dark"`, or `{"__vss":1,"value":"\"da
 
 ## What every package does
 
-- **Persistence**: restore on load, write on change; `localStorage`, `sessionStorage`, `cookieStorage()` or any synchronous `getItem`/`setItem`/`removeItem`.
+- **Persistence**: restore on load, write on change; `localStorage`, `sessionStorage`, `cookieStorage()`, `indexedDBStorage()` or any `getItem`/`setItem`/`removeItem`, sync or async.
 - **Shared by key**: every user of a key in the page sees the same value; no context, no provider. A key is freed from memory when its last user leaves.
 - **Cross-tab sync**: the `storage` event, or a `BroadcastChannel` that also covers sessionStorage and cookies.
 - **TTL**: a value expires after its last write, in open tabs too.
@@ -66,6 +66,10 @@ All five write the same bytes to storage (`"dark"`, or `{"__vss":1,"value":"\"da
 - **Debounced writes**, flushed when the page is hidden, when the last user leaves, or on demand.
 - **SSR**: the server renders the initial value and never shares state between requests; cookies make the stored value available to the server, with no flash.
 - **Typed keys**: augment `SmartStateRegistry` once and every by-key API is typed.
+- **Hydration status**: `hydrated()`, `onHydrated()`, `rehydrate()` (and `useSmartHydrated` in React) say when the stored value has arrived.
+- **Opt-in extras**: `partialize`, `richJson` for Date/Map/Set/BigInt, AES-GCM `encrypted()` storage, and Redux DevTools with time travel.
+
+Version 1.0 keeps everything [the stability policy](https://smart-state.luigimicca.com/docs/stability) lists stable across every 1.x release, and the stored format across majors too. Coming from 0.5: [upgrading to 1.0](https://smart-state.luigimicca.com/docs/migrate-1.0).
 
 ## Coming from smart-state, vue-smart-state or nuxt-smart-state?
 

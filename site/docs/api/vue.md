@@ -42,7 +42,7 @@ The [shared options](/docs/api#options), and these, only in Vue:
 | `storageKey` | `string \| Ref<string> \| ComputedRef<string> \| () => string` | `''` | A changing key: a pending write goes to the old key, and the state is read from the new one. |
 | `shallow` | `boolean` | `false` | A `shallowRef` instead of a deep `ref`. |
 | `deepWatch` | `boolean` | `false` | Persist nested, in-place edits too. |
-| `hydrate` | `'immediate' \| 'mounted'` | `'immediate'` | Read storage during setup, or after mount so a server-rendered page hydrates without a mismatch. |
+| `hydrate` | `'auto' \| 'immediate' \| 'mounted'` | `'auto'` | When storage is read: after mount in a component hydrating server HTML (`'auto'`), always during setup (`'immediate'`), or always after mount (`'mounted'`). |
 
 `persist` is a plain boolean, and the options are one flat object: a `persist` with an empty `storageKey` warns at runtime instead of failing to compile.
 
@@ -61,6 +61,16 @@ const [draft] = useState('', {
 ## Sharing a key
 
 Instances using one key in a tab stay in step, each keeping its own initial value for `reset()` and `clear()`. They follow the engine's stores on the same key too: a Vue widget inside a React or Svelte page sees their writes in the same tick. See [One memory](/docs/one-memory).
+
+## `useSmartSelector` and by key
+
+```ts
+function useSmartSelector<T, S>(storageKey: string | Ref<string> | (() => string), selector: (value: T | undefined) => S, isEqual?: (a: S, b: S) => boolean): Readonly<Ref<S>>
+```
+
+A slice of a keyed state that changes only when the slice does. `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState` are exported too: see [by key](/docs/outside-react).
+
+The controls (`useState`'s third element) carry `hydrated()`, `onHydrated()` and `rehydrate()`; `flush()` returns a promise.
 
 ## `SmartStatePlugin`
 

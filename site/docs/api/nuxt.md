@@ -29,6 +29,10 @@ It takes every [`@smart-state/vue` option](/docs/api/vue) except a reactive `sto
 - **On the client**, a value the visitor persisted wins over the server's, which wins over the initial value. The payload is validated with `schema` or `parse` like stored values.
 - **Hydration**: storage the server can read (`useCookieStorage()`) is read during setup, so the page hydrates straight into the stored value. Any other storage is applied after mount while hydrating. Pass `hydrate` to choose yourself.
 
+## `useSmartSelector`
+
+Auto-imported, from `@smart-state/vue`: a slice of a keyed state as a read-only ref. A state on `sessionStorage` gets its own payload slot (`session:<storageKey>`), so one key can be used on both storages.
+
 ## `useCookieStorage`
 
 ```ts

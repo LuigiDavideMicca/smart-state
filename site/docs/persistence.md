@@ -14,19 +14,19 @@ Persistence is opt-in, per state: `persist: true` and a `storageKey`. The key na
 | --- | --- |
 | `storageType: 'local'` (default) | `localStorage`: survives a reload and a restart of the browser. |
 | `storageType: 'session'` | `sessionStorage`: survives a reload, lives as long as the tab. |
-| `storage: myBackend` | Anything with `getItem`, `setItem` and `removeItem`. Wins over `storageType`. |
+| `storage: myBackend` | Anything with `getItem`, `setItem` and `removeItem`, sync or async. Wins over `storageType`. |
 
-A custom backend is a `StorageLike`:
+A custom backend is an `AsyncStorageLike`, whose methods may return promises:
 
 ```ts
-interface StorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-  removeItem: (key: string) => void
+interface AsyncStorageLike {
+  getItem: (key: string) => string | null | Promise<string | null>
+  setItem: (key: string, value: string) => void | Promise<void>
+  removeItem: (key: string) => void | Promise<void>
 }
 ```
 
-Backends are synchronous by design: async storage is out of scope. Every package ships one backend, [`cookieStorage()`](/docs/cookies-and-ssr), which the server can read too; Nuxt adds `useCookieStorage()`, which reads and writes cookies on the server as well.
+Every package ships [`cookieStorage()`](/docs/cookies-and-ssr), which the server can read too; Nuxt adds `useCookieStorage()`, which reads and writes cookies on the server as well. `@smart-state/core/idb` adds [`indexedDBStorage()`](/docs/async-storage).
 
 ## Shared by key
 

@@ -27,6 +27,14 @@ function useSmartSelector<T, S>(
 
 Re-renders only when the selected slice changes. See [Slices and selectors](/docs/selectors).
 
+## `useSmartHydrated`
+
+```ts
+function useSmartHydrated(storageKey: string): boolean
+```
+
+`false` on the server, while hydrating and until an async storage answers; then `true`. See [hydration](/docs/hydration). The third element of `useSmartState` carries `hydrated()`, `onHydrated()` and `rehydrate()` too, and `flush()` returns a promise.
+
 ## By key
 
 `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `subscribeSmartState`, re-exported from the core: see [By key, from anywhere](/docs/outside-react).

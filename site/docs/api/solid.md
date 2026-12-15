@@ -34,6 +34,10 @@ function Volume() {
 - **Hydration.** While hydrating it renders the initial value, as the server did, and switches to the stored one once mounted. Client-only renders read storage at once.
 - **Solid 1 and 2.** The APIs that moved between them (`onMount` and `onSettled`, the hydration flag) are looked up at runtime, so one build serves both.
 
+## `destroy()` and a changing key
+
+The controls carry `destroy()`: inside a component or root, the owner's cleanup calls it; for a state made outside any owner, call it yourself to let go of its key. `storageKey` may be an accessor: the state follows the key it names, and the old key keeps what it had. The controls also carry `hydrated()`, `onHydrated()` and `rehydrate()`.
+
 ## By key, cookies
 
 `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `subscribeSmartState`, `cookieStorage` and `readSmartCookie`, re-exported from the core: see [By key](/docs/outside-react) and [Cookies and SSR](/docs/cookies-and-ssr).

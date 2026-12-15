@@ -29,7 +29,8 @@ function smartState<T>(initialValue: T | (() => T), options?: SmartStateOptions<
 | `set(next)` | A value or an updater, as the store contract's `set`. |
 | `update(fn)` | The store contract's `update`. |
 | `subscribe(run)` | The store contract: `run(value)` now and on every change; returns the unsubscribe function. |
-| `reset()`, `clear()`, `flush()` | The controls. |
+| `reset()`, `clear()`, `flush()` | The controls; `flush()` returns a promise. |
+| `hydrated()`, `onHydrated(listener)`, `rehydrate()` | See [hydration](/docs/hydration). While a page hydrates server HTML, a state made by a component shows its initial value, as the server did, and the stored value once mounted. |
 
 `SmartState` is also a class: `new SmartState(initial, options)` is the same thing.
 
@@ -39,7 +40,7 @@ It satisfies the store contract, so `$theme` works in components, and it plugs i
 
 ## Lifetime
 
-Reading `.current` in a template or an effect subscribes; when nothing reads it any more, the subscription ends and the key can be freed. With nothing reading it, `writeDebounce` has nothing to wait for and each write goes straight to storage.
+Reading `.current` in a template or an effect subscribes; when nothing reads it any more, the subscription ends and the key can be freed. Used where no effect tracks it (an event handler, a script), a state stays in memory for a second after its last use: reads don't decode storage again, and `writeDebounce` applies.
 
 ## Server
 
