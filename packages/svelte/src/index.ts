@@ -9,12 +9,14 @@
 // `.svelte` components, `.svelte.js/.ts` modules and on the server alike.
 import { createSubscriber } from 'svelte/reactivity'
 import {
-  bindSmartState,
   type SetSmartState,
   type SmartState as CoreSmartState,
   type SmartStateControls,
   type SmartStateOptions
 } from '@smart-state/core'
+import {
+  bindSmartState
+} from '@smart-state/core/internal'
 
 export {
   clearSmartState,

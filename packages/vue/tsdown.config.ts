@@ -8,7 +8,7 @@ export default defineConfig({
   dts: true,
   sourcemap: true,
   clean: true,
-  deps: { neverBundle: ['vue', '@smart-state/core'] },
+  deps: { neverBundle: ['vue', '@smart-state/core', '@smart-state/core/internal'] },
   // like tsup: JSDoc is for the .d.ts, not the shipped JavaScript
   outputOptions: { comments: { legal: true, annotation: true, jsdoc: false } },
   // keep tsup's file names: index.js / index.cjs, index.d.ts / index.d.cts

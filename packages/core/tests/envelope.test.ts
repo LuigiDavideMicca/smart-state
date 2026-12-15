@@ -2,13 +2,15 @@
 // needed. Behaviour in a browser, per adapter, is the conformance suite's.
 import { describe, expect, it } from 'bun:test'
 import {
-  decodeStored,
-  encodeEnvelope,
-  isEnvelope,
   json,
   readSmartCookie,
   type StandardSchemaV1
 } from '../src/index'
+import {
+  decodeStored,
+  encodeEnvelope,
+  isEnvelope
+} from '../src/internal'
 import fixtures from './fixtures/envelopes.json'
 
 const header = (key: string, raw: string): string => `a=1; ${encodeURIComponent(key)}=${encodeURIComponent(raw)}; b=2`

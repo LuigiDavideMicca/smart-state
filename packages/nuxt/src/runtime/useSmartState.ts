@@ -19,7 +19,9 @@ import {
   type UseStateOptions,
   type UseStateReturn
 } from '@smart-state/vue'
-import { encodeEnvelope } from '@smart-state/core'
+import {
+  encodeEnvelope
+} from '@smart-state/core/internal'
 import { configOf, isServer, isServerReadable, type SmartStateDefaults } from './shared'
 
 export { cookieStorage } from '@smart-state/vue'

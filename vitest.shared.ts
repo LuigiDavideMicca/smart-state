@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 const source = (path: string): string => fileURLToPath(new URL(path, import.meta.url))
 
 export const workspaceAlias: Record<string, string> = {
+  // the subpath first: an alias also matches what starts with its key
+  '@smart-state/core/internal': source('./packages/core/src/internal.ts'),
   '@smart-state/core': source('./packages/core/src/index.ts'),
   '@smart-state/vue': source('./packages/vue/src/index.ts')
 }

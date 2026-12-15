@@ -1,7 +1,13 @@
 // The vanilla store lives until destroy(): no subscriber needed for
 // debounced writes, the TTL or tab sync. Bindings use bindSmartState, which
 // lives only while something subscribes.
-import { bindSmartState, createSmartState, getSmartState } from '@smart-state/core'
+import {
+  createSmartState,
+  getSmartState
+} from '@smart-state/core'
+import {
+  bindSmartState
+} from '@smart-state/core/internal'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 let counter = 0

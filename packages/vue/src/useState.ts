@@ -14,6 +14,12 @@ import {
   type UnwrapRef
 } from 'vue'
 import {
+  type DecodeOptions as CoreDecodeOptions,
+  type Serializer,
+  type StandardSchemaV1,
+  type StorageLike
+} from '@smart-state/core'
+import {
   channelName,
   decodeStored,
   encodeEnvelope,
@@ -21,13 +27,9 @@ import {
   joinChannel,
   listenToStorage,
   peersOf,
-  type DecodeOptions as CoreDecodeOptions,
   type Peer,
-  type PeerMessage,
-  type Serializer,
-  type StandardSchemaV1,
-  type StorageLike
-} from '@smart-state/core'
+  type PeerMessage
+} from '@smart-state/core/internal'
 
 export type {
   Serializer,

@@ -1,5 +1,8 @@
 import { renderHook, act } from '@testing-library/react'
-import { createSmartState as createVanilla, type SmartStateOptions } from '@smart-state/core'
+import {
+  createSmartState as createVanilla,
+  type SmartStateOptions
+} from '@smart-state/core'
 import { useSmartState } from '@smart-state/react'
 import { createSmartState as createSolid } from '@smart-state/solid'
 import { smartState } from '@smart-state/svelte'

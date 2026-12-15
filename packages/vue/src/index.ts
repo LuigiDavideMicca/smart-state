@@ -3,4 +3,6 @@
 export * from './useState'
 export * from './cookieStorage'
 export * from './plugin'
-export type { SmartStateRegistry } from '@smart-state/core'
+export type {
+  SmartStateRegistry
+} from '@smart-state/core'

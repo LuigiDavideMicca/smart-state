@@ -10,7 +10,7 @@ const shared: UserConfig = {
   minify: true,
   // the engine is a dependency, never bundled: one module, one registry of
   // keyed stores, shared with every other binding in the app
-  deps: { neverBundle: ['react', '@smart-state/core'] }
+  deps: { neverBundle: ['react', '@smart-state/core', '@smart-state/core/internal'] }
 }
 
 export default defineConfig([

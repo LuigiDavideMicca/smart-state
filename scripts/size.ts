@@ -4,11 +4,22 @@
 import { build } from 'esbuild'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import { existsSync } from 'node:fs'
 
+// per entry: the main entries 4 kB, the core's opt-in subpaths less
 const BUDGET = 4096
+const SUBPATH_BUDGET: Record<string, number> = {
+  '@smart-state/core/idb': 1024,
+  '@smart-state/core/serializers': 1024,
+  '@smart-state/core/crypto': 1024,
+  '@smart-state/core/devtools': 1536
+}
 
 const entries: Array<{ name: string; entry: string; external: string[] }> = [
   { name: '@smart-state/core', entry: 'packages/core/dist/index.js', external: [] },
+  ...Object.keys(SUBPATH_BUDGET)
+    .map((name) => ({ name, entry: `packages/core/dist/${name.split('/').pop()}.js`, external: [] }))
+    .filter(({ entry }) => existsSync(fileURLToPath(new URL(`../${entry}`, import.meta.url)))),
   { name: '@smart-state/react', entry: 'packages/react/dist/index.js', external: ['react'] },
   { name: '@smart-state/react/server', entry: 'packages/react/dist/server.js', external: ['react'] },
   { name: '@smart-state/vue', entry: 'packages/vue/dist/index.js', external: ['vue'] },
@@ -36,12 +47,13 @@ for (const { name, entry, external } of entries) {
   })
   const code = result.outputFiles[0]!.contents
   const gzip = gzipSync(code, { level: 9 }).length
-  const over = gzip > BUDGET
+  const budget = SUBPATH_BUDGET[name] ?? BUDGET
+  const over = gzip > budget
   failed ||= over
   rows.push(
-    `${over ? 'FAIL' : 'ok  '}  ${name.padEnd(28)} ${String(code.length).padStart(6)} B min  ${String(gzip).padStart(5)} B min+gzip  (${(gzip / 1024).toFixed(2)} kB)`
+    `${over ? 'FAIL' : 'ok  '}  ${name.padEnd(28)} ${String(code.length).padStart(6)} B min  ${String(gzip).padStart(5)} B min+gzip  (${(gzip / 1024).toFixed(2)} kB, budget ${budget})`
   )
 }
 console.log(rows.join('\n'))
-console.log(`budget: ${BUDGET} B (${BUDGET / 1024} kB) min+gzip per entry, core included`)
+console.log(`budget: ${BUDGET} B min+gzip per main entry, core included; the core's subpaths have their own`)
 if (failed) process.exit(1)

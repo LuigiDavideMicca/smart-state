@@ -3,17 +3,19 @@
 // the hook over it. Built with a 'use client' banner.
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 import {
-  localStore,
-  peekSmartState,
-  smartStore,
-  watchSmartState,
   type RegistryKey,
   type SmartStateOptions,
   type SmartStateControls,
   type SmartStateRegistry,
-  type SetSmartState,
-  type SmartStore
+  type SetSmartState
 } from '@smart-state/core'
+import {
+  localStore,
+  peekSmartState,
+  smartStore,
+  watchSmartState,
+  type SmartStore
+} from '@smart-state/core/internal'
 
 export {
   clearSmartState,

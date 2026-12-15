@@ -4,12 +4,14 @@
 import * as solid from 'solid-js'
 import { createSignal, getOwner, onCleanup, type Accessor } from 'solid-js'
 import {
-  bindSmartState as createStore,
   isClient,
   type SetSmartState,
   type SmartStateControls,
   type SmartStateOptions
 } from '@smart-state/core'
+import {
+  bindSmartState as createStore
+} from '@smart-state/core/internal'
 
 export {
   clearSmartState,

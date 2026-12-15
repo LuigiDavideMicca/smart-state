@@ -12,5 +12,5 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   minify: true,
-  deps: { neverBundle: ['solid-js', '@smart-state/core'] }
+  deps: { neverBundle: ['solid-js', '@smart-state/core', '@smart-state/core/internal'] }
 })

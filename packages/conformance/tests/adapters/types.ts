@@ -1,6 +1,8 @@
 // What the conformance suite needs from an adapter: mount a smart state the
 // way the framework does, read it, set it, and unmount it.
-import type { StorageLike } from '@smart-state/core'
+import type {
+  StorageLike
+} from '@smart-state/core'
 
 /** The options every adapter takes under the same names. */
 export interface Options<T> {
