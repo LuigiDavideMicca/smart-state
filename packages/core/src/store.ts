@@ -270,10 +270,18 @@ function createStore<T>(
     if (key !== undefined && changeListeners.size > 0) changeListeners.forEach((listener) => listener(key, value))
   }
 
-  const markReady = (): void => {
+  /**
+   * A read has ended. `ping`: it ended later than the read that started it
+   * (async), so bindings that render the hydration status are told to re-read
+   * it; a sync read was seen by whoever asked for the value.
+   */
+  const markReady = (ping = false): void => {
     if (!persisted) return
     ready = true
     hydratedListeners.forEach((listener) => listener())
+    if (!ping) return
+    store.listeners.forEach((listener) => listener())
+    watched()?.forEach((listener) => listener())
   }
 
   const tellPeers = (message: PeerMessage): void =>
@@ -398,7 +406,7 @@ function createStore<T>(
         if (mine === epoch) onError(error, context)
       }
     ).finally(() => {
-      if (context === 'read') markReady()
+      if (context === 'read') markReady(true)
     })
     return false
   }
@@ -703,6 +711,7 @@ const storeId = (options: PersistOptions<unknown>): string =>
   `${options.storage ? 'custom' : (options.storageType ?? 'local')}:${options.storageKey}`
 
 const register = (store: Store<unknown>): void => {
+  listen()
   stores.set(store.id!, store)
   if (!primary.has(store.key!)) primary.set(store.key!, store)
 }
@@ -786,7 +795,15 @@ export const watchSmartState = (key: string, listener: () => void): (() => void)
 /** The value of a key's live store, without reviving a freed one (undefined when there is none). */
 export const peekSmartState = (key: string): unknown => primary.get(key)?.get()
 
-function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)): Store<T> {
+/** Whether a key's live store has hydrated (false when there is none, and on the server). */
+export const isHydrated = (key: string): boolean => primary.get(key)?.controls.hydrated() ?? false
+
+/**
+ * The keyed store of `options`, created if needed. `peek`: a new one is not
+ * registered (nor listening to the window) until something subscribes to it,
+ * so a render that never commits leaves nothing behind.
+ */
+function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T), peek = false): Store<T> {
   const { storageKey: key, storage: custom, storageType } = options
   const id = storeId(options as PersistOptions<unknown>)
   let store = stores.get(id) as Store<T> | undefined
@@ -812,8 +829,7 @@ function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)):
       )
     }
     store = createStore(resolveInitial(initialValue), options, storage, key, signature, id)
-    register(store as Store<unknown>)
-    listen()
+    if (!peek) register(store as Store<unknown>)
   } else {
     store.options = { ...store.options, ...options }
     if (
@@ -843,18 +859,22 @@ function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)):
 export function smartStore<T>(
   initialValue: T | (() => T),
   options: SmartStateOptions<T>,
-  attached?: SmartStore<T>
+  attached?: SmartStore<T>,
+  peek = false
 ): SmartStore<T> | undefined {
   const persisted = persistOf(options)
   if (!persisted || !isClient) return undefined
-  const existing = stores.get(storeId(persisted as PersistOptions<unknown>)) as Store<T> | undefined
-  if (existing && existing === attached) {
+  const id = storeId(persisted as PersistOptions<unknown>)
+  const existing = stores.get(id) as Store<T> | undefined
+  const mine = attached as Store<T> | undefined
+  // the live store, or the not-yet-registered one this binding peeked last render
+  if ((existing && existing === mine) || (!existing && peek && mine?.id === id && !mine.forward)) {
     // Options changed on a re-render (a new onError closure, a toggled
     // syncTabs or writeDebounce…) apply from now on.
-    existing.options = { ...existing.options, ...persisted }
-    return existing
+    mine!.options = { ...mine!.options, ...persisted }
+    return mine
   }
-  return keyedStore(persisted, initialValue)
+  return keyedStore(persisted, initialValue, peek)
 }
 
 /**

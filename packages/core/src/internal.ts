@@ -9,6 +9,7 @@ export {
   watchSmartState,
   onAnyChange,
   peekSmartState,
+  isHydrated,
   persistOf,
   resolveInitial
 } from './store'
