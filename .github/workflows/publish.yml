@@ -31,8 +31,10 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - run: bun run typecheck
+      # build first: the legacy nuxt-smart-state types read @smart-state/nuxt's
+      # built declarations, as in ci.yml
       - run: bun run build
+      - run: bun run typecheck
       - run: bun run test
       - run: bun run size
       # bun pm pack turns workspace:^ into real ranges; npm publishes the tarballs
@@ -48,7 +50,8 @@ jobs:
         env:
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
         run: |
-          for name in smart-state-core smart-state-react smart-state-vue smart-state-solid smart-state-svelte smart-state-nuxt smart-state vue-smart-state nuxt-smart-state; do
+          # the legacy names stay at their final 0.5.0: never published again
+          for name in smart-state-core smart-state-react smart-state-vue smart-state-solid smart-state-svelte smart-state-nuxt; do
             tarball=$(ls .pack/${name}-[0-9]*.tgz)
             echo "::group::$tarball"
             npm publish "$tarball" --provenance --access public $DRY_RUN
