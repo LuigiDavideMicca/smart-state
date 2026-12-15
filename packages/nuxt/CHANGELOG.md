@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.0.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/nuxt@0.5.0...@smart-state/nuxt@1.0.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* **vue:** one engine — useState binds to the core store
+* **core:** async storage, serializers, schema and migrate, with a public hydration API
+* **core:** plumbing moves to @smart-state/core/internal
+
+### Features
+
+* **core:** async storage, serializers, schema and migrate, with a public hydration API ([edafb71](https://github.com/LuigiDavideMicca/smart-state/commit/edafb71c00b1e4de1bd93325c11b3c642fad3522))
+* **core:** plumbing moves to @smart-state/core/internal ([63fb58a](https://github.com/LuigiDavideMicca/smart-state/commit/63fb58a1e7030ebb629a7fa26e92f590e4359e70))
+
+
+### Bug Fixes
+
+* **nuxt:** one state per storage and key; nuxt in conformance ([69afcb6](https://github.com/LuigiDavideMicca/smart-state/commit/69afcb648b4eaa8035c985210d1a814cab3dd4ee))
+
+
+### Code Refactoring
+
+* **vue:** one engine — useState binds to the core store ([c502d10](https://github.com/LuigiDavideMicca/smart-state/commit/c502d103afec39739ade1b529da6b934d7be73a6))
+
 ## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/nuxt@0.4.0...@smart-state/nuxt@0.5.0) (2026-12-08)
 
 
