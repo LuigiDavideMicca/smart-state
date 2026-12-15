@@ -10,7 +10,7 @@ export const copy: SiteCopy = {
     h1: "Runes that",
     h1em: "remember.",
     lede:
-      "smartState() gives you a .current that you read and assign like any rune. It survives a reload, can follow every tab, expires on time and upgrades old data. It is a Svelte store too, so $theme works. About 4 kB, plain JavaScript, nothing for your compiler to do.",
+      "smartState() gives you a .current that you read and assign like any rune. It survives a reload, can follow every tab, expires on time and upgrades old data. It is a Svelte store too, so $theme works. About 5 kB, plain JavaScript, nothing for your compiler to do.",
     code: {
       file: "Theme.svelte",
       lang: "svelte",

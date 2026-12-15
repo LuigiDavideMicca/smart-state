@@ -151,7 +151,7 @@ useHead({ htmlAttrs: { class: theme } })
     },
     {
       q: "I use nuxt-smart-state. Do I have to change anything?",
-      a: "No. nuxt-smart-state 0.5.0 re-exports @smart-state/nuxt, so existing apps keep working, and stored data is the same byte for byte. It gets no further releases: swap the package and the modules entry when it suits you.",
+      a: "Existing apps keep working: nuxt-smart-state 0.5.0 re-exports @smart-state/nuxt, and stored data is the same byte for byte. But the old name is deprecated on npm and stays at 0.5, so 1.0 and every later fix arrive only under the new name: swap the package and the modules entry.",
     },
     {
       q: "How much does it add to the client bundle?",

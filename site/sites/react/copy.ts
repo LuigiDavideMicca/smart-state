@@ -132,7 +132,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     href: "/docs/nextjs",
   },
 
-  fair: "If your app already keeps its state in a Zustand store, its persist middleware is the natural choice: it takes async storage, persists part of a store with partialize, and migrates versions too. use-local-storage-state is smaller still, when all you need is a value in localStorage. @smart-state/react is for state that lives in components: one hook per value, with TTL, schema validation, debounced writes and a cookie the server can read, behind the useState API you already write.",
+  fair: "If your app already keeps its state in a Zustand store, its persist middleware is the natural choice: it persists the store you already have, with async storage, partialize and versioned migrations. use-local-storage-state is smaller still, when all you need is a value in localStorage. @smart-state/react is for state that lives in components: one hook per value, with TTL, schema validation, debounced writes and a cookie the server can read, behind the useState API you already write.",
 
   faq: [
     {
@@ -153,11 +153,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     },
     {
       q: "How is it different from Zustand's persist or use-local-storage-state?",
-      a: "Zustand persists a whole store, with async storage and partialize; use-local-storage-state is a small hook for one localStorage value. @smart-state/react sits between them: a hook per value, shared by key, with TTL, Standard Schema validation, versioned migrations, debounced writes, BroadcastChannel sync and cookie storage the server can read. It has no async storage: if you need IndexedDB, look at Zustand.",
+      a: "Zustand persists a whole store, with async storage and partialize; use-local-storage-state is a small hook for one localStorage value. @smart-state/react sits between them: a hook per value, shared by key, with TTL, Standard Schema validation, versioned migrations, debounced writes, BroadcastChannel sync cookie storage the server can read, and async storage such as IndexedDB.",
     },
     {
       q: "I use the smart-state package. Do I need to change anything?",
-      a: "Not today: smart-state 0.5.0 re-exports @smart-state/react, and stored data is the same byte for byte. To move, install @smart-state/react and replace the import paths, smart-state/server included. It is a search and replace.",
+      a: "Your app keeps working: smart-state 0.5.0 re-exports @smart-state/react, and stored data is the same byte for byte. But the name is deprecated on npm and stays at 0.5, so 1.0 and every later fix arrive only under the new name. To move, install @smart-state/react and replace the import paths, smart-state/server included. It is a search and replace.",
     },
   ],
 

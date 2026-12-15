@@ -115,7 +115,7 @@ export default function FrameworkPage({ fw, version, quick, size }: Props) {
             )}
             {f.old && (
               <p className="fw-old">
-                Formerly <code>{f.old}</code>, which still works and now re-exports this package.{" "}
+                Formerly <code>{f.old}</code>: its last release still works and re-exports this package, but the name is deprecated and stays at 0.5.{" "}
                 <a href={href("/migrate", null, { hash: f.old })}>Moving takes two lines.</a>
               </p>
             )}
