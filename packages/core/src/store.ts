@@ -55,11 +55,12 @@ export interface PersistOptions<T> extends CommonOptions, DecodeOptions<T> {
    */
   storage?: AsyncStorageLike
   /**
-   * Keep the value in sync across browser tabs. `true`/`'storage'` use the
+   * Keep the value in sync across browser tabs. `'storage'` uses the
    * `storage` event (localStorage only); `'broadcast'` uses a BroadcastChannel
    * (`vss:<key>`, `vss:session:<key>` for sessionStorage), which also covers
-   * sessionStorage and custom storage, and falls back to the
-   * `storage` event where BroadcastChannel is unavailable.
+   * sessionStorage and custom storage, and falls back to the `storage` event
+   * where BroadcastChannel is unavailable. `true` is `'storage'`, or
+   * `'broadcast'` with a custom `storage` (IndexedDB fires no storage event).
    */
   syncTabs?: boolean | 'storage' | 'broadcast'
   /**
@@ -239,6 +240,12 @@ function createStore<T>(
     store.options.onError
       ? store.options.onError(error, context)
       : console.warn(`[smart-state] ${context} failed${key ? ` for key "${key}"` : ''}`, error)
+
+  /** The sync mode in effect: `true` on a custom storage means broadcast. */
+  const syncMode = (): PersistOptions<T>['syncTabs'] => {
+    const mode = store.options.syncTabs
+    return mode === true && store.options.storage ? 'broadcast' : mode
+  }
 
   const watched = (): Set<() => void> | undefined =>
     key !== undefined && primary.get(key) === store ? watchers.get(key) : undefined
@@ -562,7 +569,7 @@ function createStore<T>(
         store.listeners.size + (watched()?.size ?? 0) > 0 &&
         storage !== undefined &&
         key !== undefined &&
-        store.options.syncTabs === 'broadcast' &&
+        syncMode() === 'broadcast' &&
         typeof BroadcastChannel !== 'undefined'
       if (wanted && !channel) {
         // sessionStorage gets its own channel: a localStorage store on the same
@@ -603,7 +610,7 @@ function createStore<T>(
       if (readStorage('sync')) notify()
     },
     onStorage: (event) => {
-      const sync = store.options.syncTabs
+      const sync = syncMode()
       if (
         !sync ||
         (sync === 'broadcast' && typeof BroadcastChannel !== 'undefined') ||
@@ -777,6 +784,16 @@ function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)):
       storage = custom ?? (storageType === 'session' ? window.sessionStorage : window.localStorage) ?? undefined
     } catch (error) {
       ;(options.onError ?? console.warn)(error, 'read')
+    }
+    if (
+      typeof process !== 'undefined' &&
+      process.env.NODE_ENV !== 'production' &&
+      custom &&
+      options.syncTabs === 'storage'
+    ) {
+      console.warn(
+        `[smart-state] "${key}": syncTabs 'storage' never fires for a custom storage - use 'broadcast' (or true)`
+      )
     }
     store = createStore(resolveInitial(initialValue), options, storage, key, signature, id)
     register(store as Store<unknown>)

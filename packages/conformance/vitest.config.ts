@@ -8,6 +8,7 @@ const source = (path: string): string => fileURLToPath(new URL(path, import.meta
 // an app that uses several frameworks.
 const alias = {
   '@smart-state/core/internal': source('../core/src/internal.ts'),
+  '@smart-state/core/idb': source('../core/src/idb.ts'),
   '@smart-state/core': source('../core/src/index.ts'),
   '@smart-state/react/server': source('../react/src/server.ts'),
   '@smart-state/react': source('../react/src/index.ts'),

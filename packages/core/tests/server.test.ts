@@ -40,3 +40,13 @@ describe('hydration on the server', () => {
     expect(state.hydrated()).toBe(false)
   })
 })
+
+describe('indexedDBStorage on the server', () => {
+  it('idb on the server is inert', async () => {
+    const { indexedDBStorage } = await import('../src/idb')
+    const storage = indexedDBStorage()
+    expect(await storage.getItem('k')).toBeNull()
+    await storage.setItem('k', 'v')
+    expect(await storage.getItem('k')).toBeNull()
+  })
+})

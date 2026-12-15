@@ -27,6 +27,16 @@
         "default": "./dist/internal.cjs"
       }
     },
+    "./idb": {
+      "import": {
+        "types": "./dist/idb.d.ts",
+        "default": "./dist/idb.js"
+      },
+      "require": {
+        "types": "./dist/idb.d.cts",
+        "default": "./dist/idb.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [

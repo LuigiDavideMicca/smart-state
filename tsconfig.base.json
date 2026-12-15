@@ -25,6 +25,9 @@
       "@smart-state/core/internal": [
         "./packages/core/src/internal.ts"
       ],
+      "@smart-state/core/idb": [
+        "./packages/core/src/idb.ts"
+      ],
       "@smart-state/vue": [
         "./packages/vue/src/index.ts"
       ],
