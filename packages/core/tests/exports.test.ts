@@ -11,6 +11,7 @@ const PUBLIC = [
   'isClient',
   'json',
   'readSmartCookie',
+  'readSmartCookieAsync',
   'resetSmartState',
   'setSmartState',
   'subscribeSmartState'

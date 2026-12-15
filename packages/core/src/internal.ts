@@ -13,7 +13,7 @@ export {
 } from './store'
 export type { SmartStore } from './store'
 export { cookieValue } from './cookie'
-export { decodeStored, encodeEnvelope, isEnvelope } from './envelope'
+export { andThen, decodeStored, encodeEnvelope, isEnvelope, isPromise } from './envelope'
 export type { Decoded, Envelope } from './envelope'
 export { channelName, forgetPeers, joinChannel, listenToStorage, peersOf } from './tab'
 export type { ChannelListener, JoinedChannel, Peer, PeerMessage } from './tab'

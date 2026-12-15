@@ -68,7 +68,14 @@ export function createSmartState<T>(
   options: SmartStateOptions<T> = {}
 ): SmartSignal<T> {
   const state = createStore(initialValue, options)
-  const controls: SmartStateControls = { reset: state.reset, clear: state.clear, flush: state.flush }
+  const controls: SmartStateControls = {
+    reset: state.reset,
+    clear: state.clear,
+    flush: state.flush,
+    hydrated: state.hydrated,
+    onHydrated: state.onHydrated,
+    rehydrate: state.rehydrate
+  }
   if (!isClient) return [state.get, state.set, controls]
 
   const [version, bump] = createSignal(0, { equals: false })

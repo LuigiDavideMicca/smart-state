@@ -30,3 +30,13 @@ describe('core on the server', () => {
     expect(cookieStorage({ days: 1 })).toBe(storage)
   })
 })
+
+describe('hydration on the server', () => {
+  it('hydrated is false on the server and rehydrate resolves', async () => {
+    const state = createSmartState('initial', { persist: true, storageKey: 'server-hydration' })
+    expect(state.hydrated()).toBe(false)
+    await state.rehydrate()
+    expect(state.get()).toBe('initial')
+    expect(state.hydrated()).toBe(false)
+  })
+})

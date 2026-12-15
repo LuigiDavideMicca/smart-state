@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cookieStorage, getSmartState, setSmartState, subscribeSmartState, useSmartSelector, useSmartState, type SmartStateOptions, type StandardSchemaV1, type StorageLike } from '../src/index'
 
@@ -248,9 +248,8 @@ describe('standard schema validation', () => {
     expect(parse).not.toHaveBeenCalled()
   })
 
-  it('rejects async schemas at runtime with a console.error', () => {
+  it('an async schema hydrates once it settles', async () => {
     localStorage.setItem(KEY, '5')
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const asyncSchema: StandardSchemaV1<unknown, number> = {
       '~standard': {
         version: 1,
@@ -262,7 +261,8 @@ describe('standard schema validation', () => {
       useSmartState(0, { persist: true, storageKey: KEY, schema: asyncSchema })
     )
     expect(result.current[0]).toBe(0)
-    expect(error).toHaveBeenCalledOnce()
+    await waitFor(() => expect(result.current[0]).toBe(5))
+    expect(result.current[2].hydrated()).toBe(true)
   })
 
   it('validates cross-tab messages', () => {

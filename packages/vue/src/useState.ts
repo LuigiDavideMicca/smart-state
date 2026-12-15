@@ -24,6 +24,7 @@ import {
   decodeStored,
   encodeEnvelope,
   forgetPeers,
+  isPromise,
   joinChannel,
   listenToStorage,
   peersOf,
@@ -224,19 +225,24 @@ export function useState<T>(
     migrate
   }
   const decode = (raw: string, context: 'read' | 'sync'): T | undefined => {
-    const decoded = decodeStored(raw, decodeOptions, storageKey)
+    const result = decodeStored(raw, decodeOptions, storageKey)
+    // async steps are the core store's: this binding moves onto it for 1.0
+    if (isPromise(result)) {
+      result.catch(() => undefined)
+      onError(new Error(`async serializer, migrate or schema for key "${storageKey}" is not supported by this binding yet`), 'read')
+      return undefined
+    }
+    const decoded = result
     decodedExpires = decoded.expires
     decodedExpired = decoded.expired === true
     decodedMigrated = decoded.migrated === true
     // rejected like a throwing parse would be, falling back all the same
     if (decoded.rejected) onError(decoded.rejected, context)
-    // an async schema is reported as a read failure, whatever the context
-    if (decoded.unsupported) onError(decoded.unsupported, 'read')
     return decoded.value === undefined ? undefined : withDefaults(decoded.value)
   }
 
   const payloadOf = (val: unknown): string | undefined =>
-    val === undefined ? undefined : serializer.write(toRaw(val) as T)
+    val === undefined ? undefined : (serializer.write(toRaw(val) as T) as string)
 
   /** The stored string for a serializer payload: itself, or an envelope with a ttl/version. */
   let encodedExpires: number | undefined

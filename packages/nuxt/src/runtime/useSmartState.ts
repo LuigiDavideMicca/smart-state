@@ -99,6 +99,7 @@ const resolveStorage = <T>(options: UseStateOptions<T>): StorageLike | undefined
 /** The string @smart-state/vue persists for a value: plain, or an envelope with a ttl/version. */
 const encodeFor = <T>(value: T, options: UseStateOptions<T>): string => {
   const written = options.serializer ? options.serializer.write(value) : JSON.stringify(value)
+  if (typeof written !== 'string') throw new Error('an async serializer cannot write a cookie during server rendering')
   const { ttl, version } = options
   return encodeEnvelope(written, ttl === undefined ? undefined : Date.now() + ttl, version)
 }

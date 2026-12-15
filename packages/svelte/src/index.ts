@@ -89,8 +89,17 @@ export class SmartState<T> implements SmartStateControls {
   /** Remove the persisted entry and go back to the initial value. */
   clear = (): void => this.#state.clear()
 
-  /** Write a pending debounced value to storage right now. */
-  flush = (): void => this.#state.flush()
+  /** Write a pending debounced value to storage now; resolves when it has landed. */
+  flush = (): Promise<void> => this.#state.flush()
+
+  /** Whether the stored value has been read (see the core's `hydrated`). */
+  hydrated = (): boolean => this.#state.hydrated()
+
+  /** Called when a (re)hydration ends; returns the remover. */
+  onHydrated = (listener: () => void): (() => void) => this.#state.onHydrated(listener)
+
+  /** Read storage again; resolves once the value read is applied. */
+  rehydrate = (): Promise<void> => this.#state.rehydrate()
 }
 
 /**
