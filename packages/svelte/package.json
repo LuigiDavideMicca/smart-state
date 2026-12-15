@@ -54,13 +54,13 @@
   },
   "funding": "https://github.com/sponsors/LuigiDavideMicca",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "dependencies": {
     "@smart-state/core": "workspace:^"
   },
   "peerDependencies": {
-    "svelte": ">=5.7.0"
+    "svelte": "^5.7.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

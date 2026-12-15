@@ -61,7 +61,7 @@
   },
   "funding": "https://github.com/sponsors/LuigiDavideMicca",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "dependencies": {
     "@nuxt/kit": "^3.15.0 || ^4.0.0",

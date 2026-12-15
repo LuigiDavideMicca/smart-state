@@ -131,6 +131,13 @@ const apps: Record<string, App> = {
   }
 }
 
+// the floors of the peer ranges: the same apps, on the oldest versions the
+// ranges promise
+apps.react18 = { ...apps['react-vite']! }
+apps.vue33 = { ...apps['vue-vite']! }
+apps.nuxt3 = { ...apps.nuxt! }
+apps.svelte57 = { ...apps.sveltekit! }
+
 const only = process.argv.slice(2)
 mkdirSync(work, { recursive: true })
 const results: string[] = []
