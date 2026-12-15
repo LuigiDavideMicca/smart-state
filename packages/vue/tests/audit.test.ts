@@ -218,14 +218,19 @@ describe('ttl expiry', () => {
   })
 
   it('a renewal written by another tab keeps the value', async () => {
+    // fake timers: with real ones, a loaded machine ran the expiry before
+    // the renewal was written
+    vi.useFakeTimers()
     const [v, set] = useState('init', { persist: true, storageKey: 'ttl-3', ttl: 60 })
     set('kept')
     await nextTick()
-    await tick(30)
+    vi.advanceTimersByTime(30)
     localStorage.setItem('ttl-3', JSON.stringify({ __vss: 1, value: '"renewed"', expires: Date.now() + 60 }))
-    await tick(50)
+    vi.advanceTimersByTime(50)
+    await nextTick()
     expect(v.value).toBe('renewed')
     expect(localStorage.getItem('ttl-3')).not.toBeNull()
+    vi.useRealTimers()
   })
 
   it('stops the expiry timer with the scope', async () => {
