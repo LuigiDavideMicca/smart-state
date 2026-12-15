@@ -4,8 +4,18 @@ import { workspaceAlias } from '../../vitest.shared'
 
 // one page per binding, each from the workspace sources
 const pages = ['react', 'vue', 'solid', 'svelte', 'vanilla']
+const source = (path: string): string => resolve(__dirname, '..', path)
 export default defineConfig({
-  resolve: { alias: workspaceAlias, conditions: ['browser'] },
+  // every binding from its sources, built or not
+  resolve: {
+    alias: {
+      ...workspaceAlias,
+      '@smart-state/react': source('react/src/index.ts'),
+      '@smart-state/solid': source('solid/src/index.ts'),
+      '@smart-state/svelte': source('svelte/src/index.ts')
+    },
+    conditions: ['browser']
+  },
   define: { 'process.env.NODE_ENV': '"production"' },
   build: {
     outDir: 'dist',
