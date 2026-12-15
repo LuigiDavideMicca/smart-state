@@ -1,6 +1,6 @@
 {
   "name": "@smart-state/nuxt",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "Nuxt 3/4 module for @smart-state/vue: auto-imported, SSR-safe useSmartState composable with persistence, cookie storage without hydration flash, schema validation, versioned migrations, cross-tab sync, TTL and debounced writes, plus app-wide defaults in nuxt.config. Nitro 2 and 3. Part of the smart-state family.",
   "type": "module",
   "exports": {

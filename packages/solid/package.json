@@ -1,6 +1,6 @@
 {
   "name": "@smart-state/solid",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "A Solid signal that remembers: persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation, cookie storage readable on the server, debounced writes, SSR-safe. Solid 1.8+ and 2. Part of the smart-state family.",
   "type": "module",
   "module": "./dist/index.js",
