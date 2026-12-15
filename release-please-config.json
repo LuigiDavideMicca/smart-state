@@ -17,33 +17,27 @@
   "packages": {
     "packages/core": {
       "component": "@smart-state/core",
-      "package-name": "@smart-state/core",
-      "release-as": "1.0.0"
+      "package-name": "@smart-state/core"
     },
     "packages/react": {
       "component": "@smart-state/react",
-      "package-name": "@smart-state/react",
-      "release-as": "1.0.0"
+      "package-name": "@smart-state/react"
     },
     "packages/vue": {
       "component": "@smart-state/vue",
-      "package-name": "@smart-state/vue",
-      "release-as": "1.0.0"
+      "package-name": "@smart-state/vue"
     },
     "packages/nuxt": {
       "component": "@smart-state/nuxt",
-      "package-name": "@smart-state/nuxt",
-      "release-as": "1.0.0"
+      "package-name": "@smart-state/nuxt"
     },
     "packages/solid": {
       "component": "@smart-state/solid",
-      "package-name": "@smart-state/solid",
-      "release-as": "1.0.0"
+      "package-name": "@smart-state/solid"
     },
     "packages/svelte": {
       "component": "@smart-state/svelte",
-      "package-name": "@smart-state/svelte",
-      "release-as": "1.0.0"
+      "package-name": "@smart-state/svelte"
     }
   },
   "plugins": [
