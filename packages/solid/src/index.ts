@@ -5,6 +5,7 @@ import * as solid from 'solid-js'
 import { createSignal, getOwner, onCleanup, type Accessor } from 'solid-js'
 import {
   isClient,
+  type PersistOptions,
   type SetSmartState,
   type SmartStateControls,
   type SmartStateOptions
@@ -37,8 +38,17 @@ export type {
   StorageLike
 } from '@smart-state/core'
 
-/** `[value, setValue, controls]`: an accessor, a setter and reset/clear/flush. */
-export type SmartSignal<T> = [Accessor<T>, SetSmartState<T>, SmartStateControls]
+/** reset/clear/flush, the hydration API, and destroy() for a state made outside any owner. */
+export interface SmartSignalControls extends SmartStateControls {
+  /** Let go of the state: stop listening and free the key if nothing else uses it. Done by the owner's cleanup inside one. */
+  destroy: () => void
+}
+
+/** `[value, setValue, controls]`: an accessor, a setter and the controls. */
+export type SmartSignal<T> = [Accessor<T>, SetSmartState<T>, SmartSignalControls]
+
+/** The options of `createSmartState`: the core's, with a storage key that may be an accessor. */
+export type SolidSmartStateOptions<T> = SmartStateOptions<T> | (Omit<PersistOptions<T>, 'storageKey'> & { storageKey: Accessor<string> })
 
 type Lifecycle = (fn: () => void) => void
 const api = solid as unknown as {
@@ -65,26 +75,47 @@ const hydrating = (): boolean =>
  */
 export function createSmartState<T>(
   initialValue: T | (() => T),
-  options: SmartStateOptions<T> = {}
+  options: SolidSmartStateOptions<T> = {}
 ): SmartSignal<T> {
-  const state = createStore(initialValue, options)
-  const controls: SmartStateControls = {
-    reset: state.reset,
-    clear: state.clear,
-    flush: state.flush,
-    hydrated: state.hydrated,
-    onHydrated: state.onHydrated,
-    rehydrate: state.rehydrate
+  const source = (options as { storageKey?: string | Accessor<string> }).storageKey
+  const keyOf = (): string | undefined => (typeof source === 'function' ? source() : source)
+  const open = (key: string | undefined) => createStore(initialValue, { ...options, storageKey: key } as SmartStateOptions<T>)
+  let key = keyOf()
+  let state = open(key)
+  /** the store of the key the accessor names now (a reactive key switches it) */
+  const live = () => {
+    const next = keyOf()
+    if (next !== key) {
+      unsubscribe?.()
+      key = next
+      state = open(key)
+      if (isClient) unsubscribe = state.subscribe(() => bump(0))
+    }
+    return state
   }
-  if (!isClient) return [state.get, state.set, controls]
-
+  let unsubscribe: (() => void) | undefined
+  const controls: SmartSignalControls = {
+    reset: () => live().reset(),
+    clear: () => live().clear(),
+    flush: () => live().flush(),
+    hydrated: () => !serverView && live().hydrated(),
+    onHydrated: (listener) => live().onHydrated(listener),
+    rehydrate: () => live().rehydrate(),
+    destroy: () => {
+      unsubscribe?.()
+      unsubscribe = undefined
+    }
+  }
   const [version, bump] = createSignal(0, { equals: false })
+  if (!isClient) return [() => live().get(), (next) => live().set(next), controls]
+
   let serverView = getOwner() !== null && hydrating()
   const value: Accessor<T> = () => {
     version()
-    return serverView ? state.initial : state.get()
+    const current = live()
+    return serverView ? current.initial : current.get()
   }
-  const unsubscribe = state.subscribe(() => bump(0))
+  unsubscribe = state.subscribe(() => bump(0))
   if (serverView) {
     const afterMount = api.onSettled ?? api.onMount
     afterMount?.(() => {
@@ -92,14 +123,14 @@ export function createSmartState<T>(
       bump(0)
     })
   }
-  if (getOwner()) onCleanup(unsubscribe)
+  if (getOwner()) onCleanup(() => controls.destroy())
 
   const set: SetSmartState<T> = (next) => {
     if (serverView) {
       serverView = false
       bump(0)
     }
-    state.set(next)
+    live().set(next)
   }
   return [value, set, controls]
 }
