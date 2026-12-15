@@ -7,6 +7,7 @@ export {
   localStore,
   releaseStore,
   watchSmartState,
+  onAnyChange,
   peekSmartState,
   persistOf,
   resolveInitial

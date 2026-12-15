@@ -180,6 +180,15 @@ const remember = (key: string, options: PersistOptions<unknown>, initial: unknow
   if (remembered.size > REMEMBERED_KEYS) remembered.delete(remembered.keys().next().value!)
 }
 
+/** Listeners of every keyed change in this tab (devtools). */
+const changeListeners = new Set<(key: string, value: unknown) => void>()
+
+/** Listen to every change of every keyed state in this tab; returns the remover. */
+export const onAnyChange = (listener: (key: string, value: unknown) => void): (() => void) => {
+  changeListeners.add(listener)
+  return () => changeListeners.delete(listener)
+}
+
 const resolveNext = <T>(next: T | ((current: T) => T), current: T): T =>
   typeof next === 'function' ? (next as (current: T) => T)(current) : next
 
@@ -258,6 +267,7 @@ function createStore<T>(
   const notify = (): void => {
     store.listeners.forEach((listener) => listener())
     watched()?.forEach((listener) => listener())
+    if (key !== undefined && changeListeners.size > 0) changeListeners.forEach((listener) => listener(key, value))
   }
 
   const markReady = (): void => {

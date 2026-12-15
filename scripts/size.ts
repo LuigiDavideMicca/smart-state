@@ -16,10 +16,19 @@ const SUBPATH_BUDGET: Record<string, number> = {
   '@smart-state/core/devtools': 1536
 }
 
-const entries: Array<{ name: string; entry: string; external: string[] }> = [
+// `marginal`: an opt-in subpath of the core is measured without the engine
+// chunk it shares with the main entry, which an app pays for already.
+const shared = {
+  name: 'core-engine-is-paid',
+  setup(b: { onResolve: (o: { filter: RegExp }, f: (a: { path: string }) => { path: string; external: boolean }) => void }) {
+    b.onResolve({ filter: /^\.\/(store|cookie|envelope)-[\w-]+\.js$/ }, (args) => ({ path: args.path, external: true }))
+  }
+}
+
+const entries: Array<{ name: string; entry: string; external: string[]; marginal?: boolean }> = [
   { name: '@smart-state/core', entry: 'packages/core/dist/index.js', external: [] },
   ...Object.keys(SUBPATH_BUDGET)
-    .map((name) => ({ name, entry: `packages/core/dist/${name.split('/').pop()}.js`, external: [] }))
+    .map((name) => ({ name, entry: `packages/core/dist/${name.split('/').pop()}.js`, external: [], marginal: true }))
     .filter(({ entry }) => existsSync(fileURLToPath(new URL(`../${entry}`, import.meta.url)))),
   { name: '@smart-state/react', entry: 'packages/react/dist/index.js', external: ['react'] },
   { name: '@smart-state/react/server', entry: 'packages/react/dist/server.js', external: ['react'] },
@@ -31,7 +40,7 @@ const entries: Array<{ name: string; entry: string; external: string[] }> = [
 const root = fileURLToPath(new URL('..', import.meta.url))
 let failed = false
 const rows: string[] = []
-for (const { name, entry, external } of entries) {
+for (const { name, entry, external, marginal } of entries) {
   const result = await build({
     entryPoints: [entry],
     absWorkingDir: root,
@@ -44,6 +53,7 @@ for (const { name, entry, external } of entries) {
     // resolve @smart-state/core to its build, as an app would
     conditions: ['import'],
     define: { 'process.env.NODE_ENV': '"production"' },
+    plugins: marginal ? [shared] : [],
     logLevel: 'silent'
   })
   const code = result.outputFiles[0]!.contents

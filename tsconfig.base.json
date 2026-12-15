@@ -34,6 +34,9 @@
       "@smart-state/core/crypto": [
         "./packages/core/src/crypto.ts"
       ],
+      "@smart-state/core/devtools": [
+        "./packages/core/src/devtools.ts"
+      ],
       "@smart-state/vue": [
         "./packages/vue/src/index.ts"
       ],
