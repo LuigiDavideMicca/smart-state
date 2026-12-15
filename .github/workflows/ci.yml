@@ -12,8 +12,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
@@ -23,7 +23,7 @@ jobs:
         run: bun run typecheck
       - name: Test (each package + the conformance suite)
         run: bun run test
-      - name: Size budget (4 kB min+gzip per binding, engine included)
+      - name: Size budget (5.5 kB min+gzip per binding, engine included; the core's subpaths less)
         run: bun run size
       - name: Pack every package and check the tarballs
         run: bun run pack
@@ -36,17 +36,43 @@ jobs:
   smoke:
     needs: verify
     runs-on: ubuntu-latest
+    # the Node lines engines.node promises
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
     steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: Pack the tarballs the smoke apps install
         run: bun run pack
-      - name: Install the tarballs in fresh apps (React, Next.js, Vue, Nuxt, Solid, Svelte) and build them
+      - name: Install the tarballs in fresh apps (React 18/19, Next.js, Vue 3.3/3.5, Nuxt 3/4, Solid 1/2, Svelte 5.7/latest) and build them
         run: bun run smoke
+
+  browser:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - name: Chromium, Firefox and WebKit, with what they need
+        working-directory: packages/browser
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Every binding in real browsers
+        working-directory: packages/browser
+        env:
+          CI: 'true'
+        run: npx vite build && npx playwright test
