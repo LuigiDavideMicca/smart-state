@@ -28,6 +28,9 @@
       "@smart-state/core/idb": [
         "./packages/core/src/idb.ts"
       ],
+      "@smart-state/core/serializers": [
+        "./packages/core/src/serializers.ts"
+      ],
       "@smart-state/vue": [
         "./packages/vue/src/index.ts"
       ],

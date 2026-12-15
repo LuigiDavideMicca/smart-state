@@ -77,6 +77,11 @@ export interface PersistOptions<T> extends CommonOptions, DecodeOptions<T> {
    * or a custom merge function. Runs after `parse`/`schema`/`migrate`.
    */
   mergeDefaults?: boolean | ((stored: T, defaults: T) => T)
+  /**
+   * Persist only part of the value: what it returns is written, and read
+   * back over the initial value (`mergeDefaults` defaults to true with it).
+   */
+  partialize?: (value: T) => Partial<T>
 }
 
 export interface EphemeralOptions extends CommonOptions {
@@ -318,7 +323,7 @@ function createStore<T>(
         next = decoded.value as T
         expires = decoded.expires
         migrated = decoded.migrated === true
-        const merge = store.options.mergeDefaults
+        const merge = store.options.mergeDefaults ?? (store.options.partialize ? true : undefined)
         if (merge !== undefined && merge !== false && isPlainObject(next) && isPlainObject(initial)) {
           next = merge === true ? { ...initial, ...next } : merge(next, initial)
         }
@@ -399,9 +404,10 @@ function createStore<T>(
   }
 
   const encode = (current: T): MaybePromise<string> => {
-    const { serializer = json as Serializer<T>, ttl, version } = store.options
+    const { serializer = json as Serializer<T>, ttl, version, partialize } = store.options
     const expires = ttl === undefined ? undefined : (expiresAt ?? Date.now() + ttl)
-    return andThen(serializer.write(current), (written) => encodeEnvelope(written, expires, version))
+    const kept = partialize ? (partialize(current) as T) : current
+    return andThen(serializer.write(kept), (written) => encodeEnvelope(written, expires, version))
   }
 
   /** Put a raw value (null: remove) in storage now; a promise if storage or serializer is async. */
@@ -673,7 +679,7 @@ const signatureOf = (o: StoreOptions<unknown>, initial: unknown): string | undef
       o.version,
       o.writeDebounce,
       o.syncTabs,
-      [o.serializer, o.parse, o.schema, o.migrate, o.mergeDefaults].map((option) =>
+      [o.serializer, o.parse, o.schema, o.migrate, o.mergeDefaults, o.partialize].map((option) =>
         typeof option === 'function' || typeof option === 'object' ? 1 : option
       ),
       typeof initial === 'function' ? 0 : initial

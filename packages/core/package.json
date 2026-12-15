@@ -37,6 +37,16 @@
         "default": "./dist/idb.cjs"
       }
     },
+    "./serializers": {
+      "import": {
+        "types": "./dist/serializers.d.ts",
+        "default": "./dist/serializers.js"
+      },
+      "require": {
+        "types": "./dist/serializers.d.cts",
+        "default": "./dist/serializers.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [
