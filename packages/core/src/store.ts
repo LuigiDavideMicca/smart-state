@@ -410,6 +410,8 @@ function createStore<T>(
    * `pending`.
    */
   let pending: Promise<void> | undefined
+  /** an async read is on its way: catching up with storage would only race it */
+  let reading = false
   const load = (raw: MaybePromise<string | null>, context: 'read' | 'sync', mirror?: boolean): boolean => {
     const mine = ++epoch
     const decode = (text: string | null): MaybePromise<Decoded<T> | undefined> =>
@@ -428,6 +430,7 @@ function createStore<T>(
       if (context === 'read') markReady()
       return changed
     }
+    reading = true
     pending = decoded.then(
       (result) => {
         if (mine !== epoch) return
@@ -439,6 +442,7 @@ function createStore<T>(
         if (mine === epoch) onError(error, context)
       }
     ).finally(() => {
+      reading = false
       if (context === 'read') markReady(true)
     })
     return false
@@ -494,7 +498,7 @@ function createStore<T>(
       ) {
         debounceWarned = true
         console.warn(
-          `[smart-state] "${key}": writeDebounce with an async storage or serializer - a write still pending when the page closes (pagehide) may not land`
+          `[smart-state] "${key}": writeDebounce on async storage - a write pending at pagehide may not land`
         )
       }
       inFlight = done
@@ -670,7 +674,7 @@ function createStore<T>(
         channel.onmessage = (event: MessageEvent) => {
           if (load(event.data as string | null, 'sync', session)) notify()
         }
-        if (started && timer === undefined && !inFlight) {
+        if (started && timer === undefined && !inFlight && !reading) {
           if (readStorage('sync')) notify()
         }
       } else if (!wanted && channel) {
@@ -707,7 +711,7 @@ function createStore<T>(
     resume: () => {
       join()
       track(expiresAt)
-      if (!started || !storage || timer !== undefined || inFlight) return
+      if (!started || !storage || timer !== undefined || inFlight || reading) return
       if (readStorage('sync')) notify()
     },
     onStorage: (event) => {

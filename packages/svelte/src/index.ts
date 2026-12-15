@@ -29,6 +29,7 @@ export {
   subscribeSmartState
 } from '@smart-state/core'
 export type {
+  AsyncStorageLike,
   CookieStorageOptions,
   DecodeOptions,
   EphemeralOptions,

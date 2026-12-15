@@ -1,7 +1,8 @@
 // What the conformance suite needs from an adapter: mount a smart state the
 // way the framework does, read it, set it, and unmount it.
 import type {
-  StorageLike
+  AsyncStorageLike,
+  Serializer
 } from '@smart-state/core'
 
 /** The options every adapter takes under the same names. */
@@ -9,7 +10,9 @@ export interface Options<T> {
   persist?: boolean
   storageKey?: string
   storageType?: 'local' | 'session'
-  storage?: StorageLike
+  storage?: AsyncStorageLike
+  serializer?: Serializer<T>
+  partialize?: (value: T) => Partial<T>
   syncTabs?: boolean | 'storage' | 'broadcast'
   ttl?: number
   writeDebounce?: number

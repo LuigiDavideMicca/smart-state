@@ -173,7 +173,7 @@ export function useState<T>(
 
   const persisting = persist && (storageKey !== '' || reactiveKey) && (customStorage !== undefined || isClient)
   if (persist && storageKey === '' && !reactiveKey && isClient) {
-    console.warn('[smart-state] `persist` is on but `storageKey` is empty — nothing will be stored')
+    console.warn('[smart-state] persist without a storageKey: nothing is stored')
   }
 
   /** The core store of a key: shared in the browser, the request's own on the server. */
