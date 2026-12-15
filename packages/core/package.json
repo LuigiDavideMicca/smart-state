@@ -17,6 +17,56 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./internal": {
+      "import": {
+        "types": "./dist/internal.d.ts",
+        "default": "./dist/internal.js"
+      },
+      "require": {
+        "types": "./dist/internal.d.cts",
+        "default": "./dist/internal.cjs"
+      }
+    },
+    "./idb": {
+      "import": {
+        "types": "./dist/idb.d.ts",
+        "default": "./dist/idb.js"
+      },
+      "require": {
+        "types": "./dist/idb.d.cts",
+        "default": "./dist/idb.cjs"
+      }
+    },
+    "./serializers": {
+      "import": {
+        "types": "./dist/serializers.d.ts",
+        "default": "./dist/serializers.js"
+      },
+      "require": {
+        "types": "./dist/serializers.d.cts",
+        "default": "./dist/serializers.cjs"
+      }
+    },
+    "./crypto": {
+      "import": {
+        "types": "./dist/crypto.d.ts",
+        "default": "./dist/crypto.js"
+      },
+      "require": {
+        "types": "./dist/crypto.d.cts",
+        "default": "./dist/crypto.cjs"
+      }
+    },
+    "./devtools": {
+      "import": {
+        "types": "./dist/devtools.d.ts",
+        "default": "./dist/devtools.js"
+      },
+      "require": {
+        "types": "./dist/devtools.d.cts",
+        "default": "./dist/devtools.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -58,6 +108,6 @@
   },
   "funding": "https://github.com/sponsors/LuigiDavideMicca",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

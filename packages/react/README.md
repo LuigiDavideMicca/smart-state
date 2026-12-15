@@ -1,6 +1,6 @@
 # @smart-state/react
 
-React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe**, with no provider, zero third-party dependencies and **~3.8 kB** min+gzip (engine included).
+React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe**, with no provider, zero third-party dependencies and **~4.6 kB** min+gzip (engine included).
 
 [![npm](https://img.shields.io/npm/v/@smart-state/react)](https://www.npmjs.com/package/@smart-state/react)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -100,7 +100,7 @@ const [user, setUser] = useSmartState(guest, {
 })
 ```
 
-The schema runs on every read and cross-tab message, after `migrate`. Validation is synchronous by design: an async schema is rejected at runtime with a `console.error` and the initial value is used. No schema library? The lighter `parse` option — any `(value: unknown) => T` that throws — does the same job; when both are provided, `schema` wins and `parse` is ignored. `version`/`migrate` upgrade values persisted by previous releases instead of crashing on old shapes. A migrated value is written back once, with the new `version` and its original expiry, so it is not migrated again on every load (in the browser only, and only when storage is available). A value stored with a *newer* `version` than the app's (say, after rolling back a release) is never passed to `migrate`: the initial value is used, `onError` receives the error (`'read'`, or `'sync'` for another tab), and the stored data is left untouched until the user sets a new value, so rolling forward again finds it intact.
+The schema runs on every read and cross-tab message, after `migrate`. A schema (and `migrate`) may be async: the stored value then arrives once it has settled. No schema library? The lighter `parse` option — any `(value: unknown) => T` that throws — does the same job; when both are provided, `schema` wins and `parse` is ignored. `version`/`migrate` upgrade values persisted by previous releases instead of crashing on old shapes. A migrated value is written back once, with the new `version` and its original expiry, so it is not migrated again on every load (in the browser only, and only when storage is available). A value stored with a *newer* `version` than the app's (say, after rolling back a release) is never passed to `migrate`: the initial value is used, `onError` receives the error (`'read'`, or `'sync'` for another tab), and the stored data is left untouched until the user sets a new value, so rolling forward again finds it intact.
 
 ### Defaults for new fields
 
@@ -116,7 +116,7 @@ useSmartState({ theme: 'light', density: 'normal' }, {
 
 ## Custom storage and the no-flash cookie recipe
 
-`storage` accepts anything with `getItem`/`setItem`/`removeItem` and takes precedence over `storageType`. Adapters are synchronous by design — async storage is out of scope. The built-in `cookieStorage()` writes to `document.cookie`, which means **the server can read the value too**. Read it with `readSmartCookie` from `@smart-state/react/server` and hand it to the hook as the initial value: server and client then render the same thing, so there is nothing to flash and nothing to mismatch (Next.js App Router shown):
+`storage` accepts anything with `getItem`/`setItem`/`removeItem` and takes precedence over `storageType`. It may be async (IndexedDB, AsyncStorage): see `indexedDBStorage()` in `@smart-state/core/idb` and `useSmartHydrated`. The built-in `cookieStorage()` writes to `document.cookie`, which means **the server can read the value too**. Read it with `readSmartCookie` from `@smart-state/react/server` and hand it to the hook as the initial value: server and client then render the same thing, so there is nothing to flash and nothing to mismatch (Next.js App Router shown):
 
 ```tsx
 // theme.tsx
@@ -254,17 +254,17 @@ Sizes are the tree-shaken import, min+gzip, measured with esbuild.
 
 | | `@smart-state/react` | `zustand` + `persist` | `use-local-storage-state` | hand-rolled hook |
 | --- | :-: | :-: | :-: | :-: |
-| Bundle size | ~3.8 kB, zero third-party deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
+| Bundle size | ~4.6 kB, zero third-party deps | ~1.3 kB | ~0.7 kB | 0 kB — you maintain it |
 | TTL / expiry | ✅ | ❌ | ❌ | you write it |
 | Versioned migrations | ✅ | ✅ | ❌ | you write it |
 | Validation (Standard Schema / `parse`) | ✅ | ❌ (bring your own) | ❌ | you write it |
 | Debounced writes + flush on page hide | ✅ | ❌ | ❌ | you write it |
 | Shared state, no provider | ✅ | ✅ (store API) | ✅ | you write it |
-| Cross-tab sync | ✅ storage + broadcast | third-party middleware | ✅ storage event | you write it |
-| Custom storage | ✅ sync | ✅ sync + async | ❌ | you write it |
+| Cross-tab sync | ✅ storage + broadcast | a recipe in the docs | ✅ storage event | you write it |
+| Custom storage | ✅ sync + async | ✅ sync + async | ❌ | you write it |
 | Cookie/SSR no-flash recipe | ✅ built-in `cookieStorage` | possible via custom storage | ❌ | you write it |
 
-To be fair: zustand's persist middleware is excellent — it has custom and async storage, `partialize`, and versioned `migrate`. If you need async adapters or partial persistence of a large store, use it. `@smart-state/react` trades those for a drop-in `useState` API with TTL, schema validation, debounce and a cookie recipe included in one call.
+To be fair: zustand's persist middleware is excellent and small — custom and async storage, `partialize`, versioned `migrate` and hydration hooks, on a store you already use. If your state lives in a zustand store, persist it there. `@smart-state/react` is a drop-in `useState` with the same features, plus TTL, validation on every read, debounced writes, encryption and a cookie recipe, in a format every framework of the family reads.
 
 Built on `useSyncExternalStore`: concurrent-mode correct, tearing-safe, and re-renders only the components that use the key.
 

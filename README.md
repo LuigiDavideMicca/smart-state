@@ -1,6 +1,6 @@
 # smart-state
 
-**State that remembers, in every framework.** One small engine for state that persists (localStorage, sessionStorage, cookies or your own storage), is shared by key with no provider, stays in sync across tabs, expires with a TTL, migrates old shapes, validates what comes back (Standard Schema) and debounces its writes. It is SSR-safe, and each binding is under 4 kB min+gzip with the engine included.
+**State that remembers, in every framework.** One small engine for state that persists (localStorage, sessionStorage, cookies or your own storage), is shared by key with no provider, stays in sync across tabs, expires with a TTL, migrates old shapes, validates what comes back (Standard Schema) and debounces its writes. It is SSR-safe, and each binding is about 5 kB min+gzip with the engine included.
 
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/LuigiDavideMicca/smart-state)](./LICENSE)
@@ -57,7 +57,7 @@ All five write the same bytes to storage (`"dark"`, or `{"__vss":1,"value":"\"da
 
 ## What every package does
 
-- **Persistence**: restore on load, write on change; `localStorage`, `sessionStorage`, `cookieStorage()` or any synchronous `getItem`/`setItem`/`removeItem`.
+- **Persistence**: restore on load, write on change; `localStorage`, `sessionStorage`, `cookieStorage()`, `indexedDBStorage()` or any `getItem`/`setItem`/`removeItem`, sync or async.
 - **Shared by key**: every user of a key in the page sees the same value; no context, no provider. A key is freed from memory when its last user leaves.
 - **Cross-tab sync**: the `storage` event, or a `BroadcastChannel` that also covers sessionStorage and cookies.
 - **TTL**: a value expires after its last write, in open tabs too.
@@ -66,6 +66,10 @@ All five write the same bytes to storage (`"dark"`, or `{"__vss":1,"value":"\"da
 - **Debounced writes**, flushed when the page is hidden, when the last user leaves, or on demand.
 - **SSR**: the server renders the initial value and never shares state between requests; cookies make the stored value available to the server, with no flash.
 - **Typed keys**: augment `SmartStateRegistry` once and every by-key API is typed.
+- **Hydration status**: `hydrated()`, `onHydrated()`, `rehydrate()` (and `useSmartHydrated` in React) say when the stored value has arrived.
+- **Opt-in extras**: `partialize`, `richJson` for Date/Map/Set/BigInt, AES-GCM `encrypted()` storage, and Redux DevTools with time travel.
+
+Version 1.0 keeps everything [the stability policy](https://smart-state.luigimicca.com/docs/stability) lists stable across every 1.x release, and the stored format across majors too. Coming from 0.5: [upgrading to 1.0](https://smart-state.luigimicca.com/docs/migrate-1.0).
 
 ## Coming from smart-state, vue-smart-state or nuxt-smart-state?
 
@@ -81,15 +85,15 @@ Then change the imports (`'smart-state'` → `'@smart-state/react'`, `'smart-sta
 
 ## Sizes
 
-Each binding's ESM entry bundled with the engine (esbuild, minified, gzip level 9, the framework left external). CI fails above 4 kB.
+Each binding's ESM entry bundled with the engine (esbuild, minified, gzip level 9, the framework left external). CI fails above 6 kB.
 
 | Package | min+gzip |
 | --- | --- |
-| `@smart-state/react` | 3.71 kB |
-| `@smart-state/vue` | 3.73 kB |
-| `@smart-state/solid` | 3.89 kB |
-| `@smart-state/svelte` | 3.83 kB |
-| `@smart-state/core` (every export) | 3.98 kB |
+| `@smart-state/react` | 4.61 kB |
+| `@smart-state/vue` | 5.53 kB |
+| `@smart-state/solid` | 4.95 kB |
+| `@smart-state/svelte` | 5.08 kB |
+| `@smart-state/core` (main entry) | 4.62 kB |
 | `@smart-state/react/server` | 1.06 kB |
 
 ## This repository
@@ -113,7 +117,7 @@ bun install
 bun run typecheck   # every package, type tests included
 bun run test        # each package's own suite + the conformance suite
 bun run build
-bun run size        # the 4 kB budget
+bun run size        # the 6 kB budget
 bun run pack        # pack every package as it would be published, and check the tarballs
 bun run smoke       # install the tarballs in fresh React, Vue, Nuxt, Solid and Svelte apps and build them
 ```

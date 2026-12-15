@@ -54,6 +54,8 @@ const expect = (ok: boolean, message: string): void => {
 interface App {
   packages: string[]
   steps: (dir: string) => Promise<void>
+  /** the oldest Node the app's own toolchain runs on (SvelteKit 3 needs 22) */
+  minNode?: number
 }
 
 const npm = (dir: string) => (script: string) => $`npm run ${script}`.cwd(dir)
@@ -118,6 +120,7 @@ const apps: Record<string, App> = {
     }
   },
   sveltekit: {
+    minNode: 22,
     packages: ['@smart-state/core', '@smart-state/svelte'],
     steps: async (dir) => {
       await $`npx svelte-kit sync`.cwd(dir)
@@ -131,12 +134,27 @@ const apps: Record<string, App> = {
   }
 }
 
+// the floors of the peer ranges: the same apps, on the oldest versions the
+// ranges promise
+apps.react18 = { ...apps['react-vite']! }
+apps.vue33 = { ...apps['vue-vite']! }
+apps.nuxt3 = { ...apps.nuxt! }
+// SvelteKit 2: the toolchain of Svelte 5.7's time, which runs on Node 20 too
+apps.svelte57 = { ...apps.sveltekit!, minNode: undefined }
+
+// the Node the apps are built with: the one on the PATH, not Bun's
+const nodeMajor = Number((await $`node -v`.text()).trim().replace(/^v/, '').split('.')[0])
+
 const only = process.argv.slice(2)
 mkdirSync(work, { recursive: true })
 const results: string[] = []
 let failed = false
 for (const [name, app] of Object.entries(apps)) {
   if (only.length > 0 && !only.includes(name)) continue
+  if (app.minNode !== undefined && nodeMajor < app.minNode) {
+    results.push(`skip  ${name}: its toolchain needs Node ${app.minNode}, this is Node ${nodeMajor}`)
+    continue
+  }
   const dir = join(work, name)
   rmSync(dir, { recursive: true, force: true })
   cpSync(join(templates, name), dir, { recursive: true })

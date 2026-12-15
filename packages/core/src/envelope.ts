@@ -4,9 +4,20 @@
 // Locked by byte-level fixtures (tests/fixtures): React, Vue, Solid, Svelte
 // and vanilla stores read each other's values, in one tab or across tabs.
 
+/** A value, or a promise of it: what an async storage, serializer or migration may return. */
+export type MaybePromise<T> = T | Promise<T>
+
+export const isPromise = (value: unknown): value is Promise<unknown> =>
+  typeof (value as { then?: unknown } | null)?.then === 'function'
+
+/** `f` on a value now, or once its promise settles: sync stays sync. */
+export const andThen = <A, B>(value: MaybePromise<A>, f: (a: A) => MaybePromise<B>): MaybePromise<B> =>
+  isPromise(value) ? value.then(f) : f(value)
+
+/** Turns a value to the stored string and back. Either side may be async (encryption, compression). */
 export interface Serializer<T> {
-  read: (raw: string) => T
-  write: (value: T) => string
+  read: (raw: string) => MaybePromise<T>
+  write: (value: T) => MaybePromise<string>
 }
 
 /** Minimal synchronous storage contract; `localStorage`-compatible. */
@@ -14,6 +25,16 @@ export interface StorageLike {
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
   removeItem: (key: string) => void
+}
+
+/**
+ * A storage whose methods may return promises: IndexedDB, React Native's
+ * AsyncStorage, localForage, a server. Every `StorageLike` is one.
+ */
+export interface AsyncStorageLike {
+  getItem: (key: string) => MaybePromise<string | null>
+  setItem: (key: string, value: string) => MaybePromise<void>
+  removeItem: (key: string) => MaybePromise<void>
 }
 
 export type StandardSchemaResult<Output> =
@@ -33,24 +54,25 @@ export interface StandardSchemaV1<Input = unknown, Output = Input> {
 
 /** Options that shape how a persisted value is decoded; shared by every adapter and `readSmartCookie`. */
 export interface DecodeOptions<T> {
-  /** Custom (de)serialization; defaults to JSON (so NaN, Date, Map, Set… need one). */
+  /** Custom (de)serialization, sync or async; defaults to JSON (so NaN, Date, Map, Set… need one). */
   serializer?: Serializer<T>
   /** Validate untrusted data from storage or other tabs: return the value or throw. */
   parse?: (value: unknown) => T
   /**
    * Standard Schema (zod 4, valibot, arktype…) run on hydration and cross-tab
    * data; invalid values fall back to the initial value. Wins over `parse`.
-   * Sync schemas only: async validation is rejected at runtime.
+   * An async schema makes hydration async: see `hydrated()`.
    */
   schema?: StandardSchemaV1<unknown, T>
   /** Schema version of the persisted value. Bump it when the shape changes. */
   version?: number
   /**
    * Upgrade values persisted with an older version; return undefined to discard
-   * them. A value with a newer version is never passed here: the initial value
-   * is used, `onError` is called and storage keeps it until the next write.
+   * them. May be async. A value with a newer version is never passed here: the
+   * initial value is used, `onError` is called and storage keeps it until the
+   * next write.
    */
-  migrate?: (value: unknown, fromVersion: number) => T | undefined
+  migrate?: (value: unknown, fromVersion: number) => MaybePromise<T | undefined>
 }
 
 /** The persisted envelope, used when a ttl or a version is set. Plain values keep working. */
@@ -101,16 +123,16 @@ export interface Decoded<T> {
   migrated?: true
   /** why the stored value was rejected (schema issues, a newer version): to report, not throw */
   rejected?: Error
-  /** the schema is async, which is not supported: the initial value is used */
-  unsupported?: Error
 }
 
 /**
  * A stored string back to a value: envelope (ttl, version), serializer,
- * migrate, then schema or parse. Throws what the serializer, `migrate` or
- * `parse` throw; schema issues and newer versions come back as `rejected`.
+ * migrate, then schema or parse. Synchronous when every step is, a promise
+ * as soon as one of them is async. Throws (or rejects with) what the
+ * serializer, `migrate` or `parse` throw; schema issues and newer versions
+ * come back as `rejected`.
  */
-export function decodeStored<T>(raw: string, options: DecodeOptions<T>, key: string): Decoded<T> {
+export function decodeStored<T>(raw: string, options: DecodeOptions<T>, key: string): MaybePromise<Decoded<T>> {
   const { serializer, parse, schema, version, migrate } = options
   let payload = raw
   let fromVersion = 0
@@ -131,47 +153,41 @@ export function decodeStored<T>(raw: string, options: DecodeOptions<T>, key: str
   } catch {
     // not an envelope (or not JSON at all): fall through with version 0
   }
-  if (!parsed || serializer) value = (serializer ?? json).read(payload)
-  let migrated = false
-  if (version !== undefined && fromVersion !== version) {
+  const read: MaybePromise<unknown> = !parsed || serializer ? (serializer ?? json).read(payload) : value
+
+  const validate = (current: unknown, migrated: boolean): MaybePromise<Decoded<T>> => {
+    const done = (final: unknown): Decoded<T> =>
+      migrated ? { value: final as T, expires, migrated } : { value: final as T, expires }
+    if (schema) {
+      return andThen(schema['~standard'].validate(current), (result) => {
+        if (result.issues) {
+          const messages = result.issues.map((issue) => issue.message).join('; ')
+          return {
+            value: undefined,
+            expires,
+            rejected: new Error(`schema validation failed for key "${key}": ${messages}`)
+          }
+        }
+        return done(result.value)
+      })
+    }
+    return done(parse ? parse(current) : current)
+  }
+
+  return andThen(read, (current) => {
+    if (version === undefined || fromVersion === version) return validate(current, false)
     // Written by a newer release (the app was rolled back): migrate only knows
     // older shapes, and the data stays for the release that wrote it.
     if (fromVersion > version) {
       return {
         value: undefined,
         expires,
-        rejected: new Error(
-          `stored version ${fromVersion} of key "${key}" is newer than version ${version}`
-        )
+        rejected: new Error(`stored version ${fromVersion} of key "${key}" is newer than version ${version}`)
       }
     }
     if (!migrate) return { value: undefined, expires, discarded: true }
-    value = migrate(value, fromVersion)
-    if (value === undefined) return { value: undefined, expires, discarded: true }
-    migrated = true
-  }
-  if (schema) {
-    const result = schema['~standard'].validate(value)
-    if (result instanceof Promise) {
-      return {
-        value: undefined,
-        expires,
-        unsupported: new Error(
-          `async schema validation is not supported for key "${key}"`
-        )
-      }
-    }
-    if (result.issues) {
-      const messages = result.issues.map((issue) => issue.message).join('; ')
-      return {
-        value: undefined,
-        expires,
-        rejected: new Error(`schema validation failed for key "${key}": ${messages}`)
-      }
-    }
-    value = result.value
-  } else if (parse) {
-    value = parse(value)
-  }
-  return migrated ? { value: value as T, expires, migrated } : { value: value as T, expires }
+    return andThen(migrate(current, fromVersion), (upgraded) =>
+      upgraded === undefined ? { value: undefined, expires, discarded: true } : validate(upgraded, true)
+    )
+  })
 }

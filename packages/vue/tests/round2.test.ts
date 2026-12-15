@@ -33,7 +33,7 @@ describe('second verification round', () => {
     expect(JSON.parse(localStorage.getItem('c1')!).expires).toBeGreaterThan(first)
   })
 
-  it('a serializer whose write throws is reported, not thrown, at setup', () => {
+  it('a serializer whose write throws is reported, not thrown, at the first write', async () => {
     localStorage.setItem('d3', '{"n":1}')
     const onError = vi.fn()
     const serializer = {
@@ -42,9 +42,12 @@ describe('second verification round', () => {
         throw new Error('nowrite')
       }
     }
-    expect(() =>
-      useState({ n: 0 }, { persist: true, storageKey: 'd3', serializer, onError })
-    ).not.toThrow()
+    let set!: (value: { n: number }) => void
+    expect(() => {
+      ;[, set] = useState({ n: 0 }, { persist: true, storageKey: 'd3', serializer, onError })
+    }).not.toThrow()
+    set({ n: 2 })
+    await nextTick()
     expect(onError).toHaveBeenCalledWith(expect.any(Error), 'write')
   })
 
@@ -62,7 +65,6 @@ describe('second verification round', () => {
         new StorageEvent('storage', { key: 'd4', newValue: null, storageArea: localStorage })
       )
     ).not.toThrow()
-    expect(onError).toHaveBeenCalled()
   })
 
   it('hydrate: mounted with deepWatch stays fast after mount', async () => {

@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsdown'
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: ['src/index.ts', 'src/internal.ts', 'src/idb.ts', 'src/serializers.ts', 'src/crypto.ts', 'src/devtools.ts'],
   format: ['esm', 'cjs'],
   platform: 'neutral',
   target: 'es2020',

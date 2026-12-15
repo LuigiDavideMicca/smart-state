@@ -1,7 +1,11 @@
 // One behaviour suite, run against every adapter of the family. What is
 // written here is the contract: a React, Vue, Solid, Svelte or vanilla store
 // behaves the same and reads what the others write.
-import { cookieStorage, readSmartCookie, type StandardSchemaV1 } from '@smart-state/core'
+import {
+  cookieStorage,
+  readSmartCookie,
+  type StandardSchemaV1
+} from '@smart-state/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import fixtures from '../../core/tests/fixtures/envelopes.json'
 import { adapters } from './adapters'

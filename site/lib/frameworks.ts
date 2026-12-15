@@ -49,7 +49,7 @@ export const FRAMEWORKS: Framework[] = [
         { what: "Async storage backends", cells: [["no", "sync only"], ["yes"], ["no"], ["partial", "you write it"]] },
         { what: "Cookie / SSR no-flash recipe", cells: [["yes", "cookieStorage"], ["partial", "custom storage"], ["no"], ["no", "you write it"]] },
       ],
-      fair: "zustand's persist middleware is excellent: async storage, partialize and versioned migrate. If you need async adapters or partial persistence of a large store, use it. smart-state trades those for a drop-in useState with TTL, validation, debounced writes and a cookie recipe built in.",
+      fair: "zustand's persist middleware is excellent and small: async storage, partialize, versioned migrate and hydration hooks, on a store you already use. If your state lives in a zustand store, persist it there. smart-state is a drop-in useState with the same features, plus TTL, validation on every read, debounced writes, encryption and a cookie recipe, in one format every framework reads.",
     },
   },
   {
@@ -141,7 +141,7 @@ export const FRAMEWORKS: Framework[] = [
         { what: "Async storage backends", cells: [["no", "sync only"], ["yes"], ["partial", "you write it"]] },
         { what: "Cookie storage the server reads", cells: [["yes"], ["yes"], ["no", "you write it"]] },
       ],
-      fair: "makePersisted is flexible: it wraps any signal or store and takes async storage. Pick it for async backends. This one brings TTL, migrations, validation and debounced writes, and the same format as every other framework.",
+      fair: "makePersisted is flexible: it wraps any signal or store, with many storages and sync options. If you persist an existing signal, use it. This one brings TTL, migrations, validation, debounced writes and encryption, and the same format as every other framework.",
     },
   },
   {
@@ -199,7 +199,7 @@ export const FRAMEWORKS: Framework[] = [
         { what: "Debounced writes + flush on page hide", cells: [["yes"], ["no", "you write it"], ["no"]] },
         { what: "Same format as React, Vue, Solid, Svelte", cells: [["yes"], ["no"], ["no"]] },
       ],
-      fair: "If a value never expires, never changes shape and lives in one tab, localStorage is enough. The engine earns its 4 kB the first time a stored shape changes for users who already have the old one.",
+      fair: "If a value never expires, never changes shape and lives in one tab, localStorage is enough. The engine earns its 5 kB the first time a stored shape changes for users who already have the old one.",
     },
   },
 ];

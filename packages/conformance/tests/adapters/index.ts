@@ -1,12 +1,16 @@
 import { renderHook, act } from '@testing-library/react'
-import { createSmartState as createVanilla, type SmartStateOptions } from '@smart-state/core'
+import {
+  createSmartState as createVanilla,
+  type SmartStateOptions
+} from '@smart-state/core'
 import { useSmartState } from '@smart-state/react'
 import { createSmartState as createSolid } from '@smart-state/solid'
 import { smartState } from '@smart-state/svelte'
 import { useState } from '@smart-state/vue'
+import { useSmartState as useNuxtSmartState } from '@smart-state/nuxt/runtime'
 import { createRoot } from 'solid-js'
 import { flushSync } from 'svelte'
-import { effectScope, nextTick, toRaw } from 'vue'
+import { createApp, defineComponent, effectScope, nextTick, toRaw } from 'vue'
 import type { Adapter, Mounted, Options } from './types'
 
 /** The adapters' option types are unions that require storageKey with persist: the suite always passes it. */
@@ -107,4 +111,38 @@ const vanilla: Adapter = {
   }
 }
 
-export const adapters: Adapter[] = [react, vue, solid, svelte, vanilla]
+// Nuxt's client path (payload, shared instances per key) over Nuxt's app
+// stand-in from @smart-state/nuxt's own tests
+const nuxt: Adapter = {
+  name: 'nuxt',
+  // inside a component, as in an app: Nuxt counts the users of a key by
+  // component, and lets the key go when the last one unmounts
+  mount: <T>(initial: T, options: Options<T>): Mounted<T> => {
+    let result!: ReturnType<typeof useNuxtSmartState<T>>
+    const app = createApp(
+      defineComponent({
+        setup() {
+          result = useNuxtSmartState<T>(initial, options)
+          return () => null
+        }
+      })
+    )
+    app.mount(document.createElement('div'))
+    const [state, set, controls] = result
+    const run = async (fn: () => void): Promise<void> => {
+      fn()
+      await nextTick()
+    }
+    return {
+      get: () => toRaw(state.value) as T,
+      set: (next) => run(() => set(next)),
+      reset: () => run(controls.reset),
+      clear: () => run(controls.clear),
+      flush: () => run(controls.flush),
+      settle: () => nextTick(),
+      unmount: async () => app.unmount()
+    }
+  }
+}
+
+export const adapters: Adapter[] = [react, vue, nuxt, solid, svelte, vanilla]

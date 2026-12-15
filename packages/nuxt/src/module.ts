@@ -29,6 +29,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     // Aliased: Nuxt ships its own (server-oriented) useState.
     addImports([
       { name: 'useSmartState', from: composable },
+      { name: 'useSmartSelector', from: composable },
       { name: 'cookieStorage', from: composable },
       { name: 'useCookieStorage', from: resolver.resolve('./runtime/useCookieStorage') },
       ...[

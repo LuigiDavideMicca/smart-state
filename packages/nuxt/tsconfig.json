@@ -15,6 +15,7 @@
     "paths": {
       "#app": ["./node_modules/nuxt/dist/app"],
       "@smart-state/core": ["../core/src/index.ts"],
+      "@smart-state/core/internal": ["../core/src/internal.ts"],
       "@smart-state/vue": ["../vue/src/index.ts"]
     }
   },

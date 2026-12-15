@@ -1,25 +1,19 @@
 // @smart-state/core: the framework-free heart of the smart-state family.
+// Its public API, covered by semver; what the adapters need beyond it is in
+// ./internal.
 // No framework imports and no 'use client': safe on the server, where every
 // store is a plain in-memory value and nothing touches storage.
-import { readCookie } from './cookie'
+import { readCookie, readCookieAsync } from './cookie'
 import type { DecodeOptions } from './envelope'
 import type { RegistryKey, SmartStateRegistry } from './store'
 
 export {
   createSmartState,
-  bindSmartState,
   getSmartState,
   setSmartState,
   resetSmartState,
   clearSmartState,
   subscribeSmartState,
-  smartStore,
-  localStore,
-  releaseStore,
-  watchSmartState,
-  peekSmartState,
-  persistOf,
-  resolveInitial,
   isClient
 } from './store'
 export type {
@@ -31,23 +25,20 @@ export type {
   SmartState,
   SmartStateControls,
   SmartStateOptions,
-  SmartStateRegistry,
-  SmartStore
+  SmartStateRegistry
 } from './store'
-export { cookieStorage, cookieValue, COOKIE_LIMIT } from './cookie'
+export { cookieStorage, COOKIE_LIMIT } from './cookie'
 export type { CookieStorageOptions } from './cookie'
-export { decodeStored, encodeEnvelope, isEnvelope, json } from './envelope'
+export { json } from './envelope'
 export type {
-  Decoded,
+  AsyncStorageLike,
   DecodeOptions,
-  Envelope,
+  MaybePromise,
   Serializer,
   StandardSchemaResult,
   StandardSchemaV1,
   StorageLike
 } from './envelope'
-export { channelName, forgetPeers, joinChannel, listenToStorage, peersOf } from './tab'
-export type { ChannelListener, JoinedChannel, Peer, PeerMessage } from './tab'
 
 /**
  * Read a value written by `cookieStorage` on the server, from a raw `Cookie`
@@ -71,4 +62,26 @@ export function readSmartCookie<T>(
   options: DecodeOptions<T> = {}
 ): T | undefined {
   return readCookie(cookieHeader, storageKey, options)
+}
+
+/**
+ * `readSmartCookie` for a key whose serializer, `migrate` or schema is async:
+ * resolves to the value (or undefined when missing, expired or invalid).
+ */
+export function readSmartCookieAsync<K extends RegistryKey>(
+  cookieHeader: string | null | undefined,
+  storageKey: K,
+  options?: DecodeOptions<SmartStateRegistry[K]>
+): Promise<SmartStateRegistry[K] | undefined>
+export function readSmartCookieAsync<T>(
+  cookieHeader: string | null | undefined,
+  storageKey: string,
+  options?: DecodeOptions<T>
+): Promise<T | undefined>
+export function readSmartCookieAsync<T>(
+  cookieHeader: string | null | undefined,
+  storageKey: string,
+  options: DecodeOptions<T> = {}
+): Promise<T | undefined> {
+  return readCookieAsync(cookieHeader, storageKey, options)
 }

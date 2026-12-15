@@ -45,7 +45,8 @@ describe('schema failures', () => {
       new StorageEvent('storage', { key: 'sc2', newValue: '"text"', storageArea: localStorage })
     )
     expect(onError).toHaveBeenCalledWith(expect.any(Error), 'sync')
-    expect(state.value).toBe(1)
+    // an invalid value from another tab is reported and the state stays as it was
+    expect(state.value).toBe(4)
     scope.stop()
   })
 })

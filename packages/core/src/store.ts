@@ -4,10 +4,15 @@
 import {
   decodeStored,
   encodeEnvelope,
+  isEnvelope,
+  isPromise,
   json,
+  andThen,
+  type AsyncStorageLike,
   type DecodeOptions,
-  type Serializer,
-  type StorageLike
+  type Decoded,
+  type MaybePromise,
+  type Serializer
 } from './envelope'
 import { channelName, forgetPeers, peersOf, type Peer, type PeerMessage } from './tab'
 
@@ -44,14 +49,19 @@ export interface PersistOptions<T> extends CommonOptions, DecodeOptions<T> {
   storageKey: string
   /** `local` (default) or `session`. `storage`-event sync only works with `local`. */
   storageType?: StorageType
-  /** Custom synchronous storage backend; takes precedence over `storageType`. */
-  storage?: StorageLike
   /**
-   * Keep the value in sync across browser tabs. `true`/`'storage'` use the
+   * Custom storage backend, sync or async (IndexedDB, AsyncStorage…); takes
+   * precedence over `storageType`. With an async one the value arrives after
+   * the first read: see `hydrated()` / `onHydrated()`.
+   */
+  storage?: AsyncStorageLike
+  /**
+   * Keep the value in sync across browser tabs. `'storage'` uses the
    * `storage` event (localStorage only); `'broadcast'` uses a BroadcastChannel
    * (`vss:<key>`, `vss:session:<key>` for sessionStorage), which also covers
-   * sessionStorage and custom storage, and falls back to the
-   * `storage` event where BroadcastChannel is unavailable.
+   * sessionStorage and custom storage, and falls back to the `storage` event
+   * where BroadcastChannel is unavailable. `true` is `'storage'`, or
+   * `'broadcast'` with a custom `storage` (IndexedDB fires no storage event).
    */
   syncTabs?: boolean | 'storage' | 'broadcast'
   /**
@@ -68,6 +78,11 @@ export interface PersistOptions<T> extends CommonOptions, DecodeOptions<T> {
    * or a custom merge function. Runs after `parse`/`schema`/`migrate`.
    */
   mergeDefaults?: boolean | ((stored: T, defaults: T) => T)
+  /**
+   * Persist only part of the value: what it returns is written, and read
+   * back over the initial value (`mergeDefaults` defaults to true with it).
+   */
+  partialize?: (value: T) => Partial<T>
 }
 
 export interface EphemeralOptions extends CommonOptions {
@@ -83,8 +98,25 @@ export interface SmartStateControls {
   reset: () => void
   /** Remove the persisted entry and go back to the initial value. */
   clear: () => void
-  /** Write a pending debounced value to storage right now (no-op without one). */
-  flush: () => void
+  /**
+   * Write a pending debounced value to storage now; resolves when every
+   * write has landed (at once with a sync storage).
+   */
+  flush: () => Promise<void>
+  /**
+   * Whether the stored value has been read: true after the first read with
+   * a sync storage, after the stored value arrived with an async one (or an
+   * async serializer, schema or migration), and from the start without
+   * persistence. Never on the server, where nothing is read.
+   */
+  hydrated: () => boolean
+  /**
+   * Called each time a (re)hydration ends, the first included; called at
+   * once (in a microtask) if it already ended. Returns the remover.
+   */
+  onHydrated: (listener: () => void) => () => void
+  /** Read storage again; resolves once the value read is applied. */
+  rehydrate: () => Promise<void>
 }
 
 /**
@@ -99,16 +131,31 @@ export interface SmartStore<T> {
   readonly controls: SmartStateControls
   /** Listen to changes; returns the unsubscribe function. */
   readonly subscribe: (listener: () => void) => () => void
+  /**
+   * Persist and announce the current value as `set` would, though it is the
+   * same object: for a binding whose state is mutated in place (Vue).
+   */
+  readonly touch: (onlyIfChanged?: boolean) => void
+}
+
+/**
+ * Options only bindings pass: `fresh` gives a new copy of the initial value
+ * wherever the store would hand out the initial value itself, for bindings
+ * whose state is mutated in place and must never alias the defaults.
+ */
+export interface BindingOptions<T> {
+  fresh?: () => T
 }
 
 type StoreOptions<T> = Omit<Partial<PersistOptions<T>>, 'persist'>
+
 
 interface Store<T> extends SmartStore<T> {
   readonly key: string | undefined
   options: StoreOptions<T>
   readonly listeners: Set<() => void>
   readonly sync: () => void
-  readonly flush: () => void
+  readonly flush: () => Promise<void>
   readonly onStorage: (event: StorageEvent) => void
   readonly signature: string | undefined
   /** `storeId`, keyed stores only. */
@@ -117,6 +164,8 @@ interface Store<T> extends SmartStore<T> {
   readonly pause: () => void
   /** Re-arm a paused store and catch up with storage. */
   readonly resume: () => void
+  /** Drop everything: timers, channel, listeners (`resetStores`). */
+  readonly dispose: () => void
   /** Set when a paused store was replaced by a newer one for the same id. */
   forward?: Store<T>
   warned?: boolean
@@ -133,8 +182,29 @@ export const isClient: boolean = typeof window !== 'undefined'
 const stores = new Map<string, Store<unknown>>()
 const primary = new Map<string, Store<unknown>>()
 const watchers = new Map<string, Set<() => void>>()
-/** Options and initial value of keyed stores freed from memory, to read or write their key later. */
+/**
+ * Options and initial value of keyed stores freed from memory, to read or
+ * write their key later. The most recently freed keys only: ever-changing
+ * keys (`todo:${id}`) would otherwise grow it for the life of the page. A key
+ * that falls out is as if never used: by-key calls no-op until it is used again.
+ */
 const remembered = new Map<string, { options: PersistOptions<unknown>; initial: unknown }>()
+const REMEMBERED_KEYS = 256
+
+const remember = (key: string, options: PersistOptions<unknown>, initial: unknown): void => {
+  remembered.delete(key)
+  remembered.set(key, { options, initial })
+  if (remembered.size > REMEMBERED_KEYS) remembered.delete(remembered.keys().next().value!)
+}
+
+/** Listeners of every keyed change in this tab (devtools). */
+const changeListeners = new Set<(key: string, value: unknown) => void>()
+
+/** Listen to every change of every keyed state in this tab; returns the remover. */
+export const onAnyChange = (listener: (key: string, value: unknown) => void): (() => void) => {
+  changeListeners.add(listener)
+  return () => changeListeners.delete(listener)
+}
 
 const resolveNext = <T>(next: T | ((current: T) => T), current: T): T =>
   typeof next === 'function' ? (next as (current: T) => T)(current) : next
@@ -162,14 +232,27 @@ export const persistOf = <T>(options: SmartStateOptions<T>): PersistOptions<T> |
 function createStore<T>(
   initial: T,
   options: StoreOptions<T>,
-  storage?: StorageLike,
+  storage?: AsyncStorageLike,
   key?: string,
   signature?: string,
-  id?: string
+  id?: string,
+  persisted = storage !== undefined
 ): Store<T> {
   const session = id !== undefined && id.startsWith('session:')
-  let value = initial
-  let hydrated = !storage
+  const fresh = (): T => (options as BindingOptions<T>).fresh?.() ?? initial
+  let value = fresh()
+  /** the first read of storage has started */
+  let started = !storage
+  /** a read has ended: what `hydrated()` reports */
+  let ready = !persisted
+  const hydratedListeners = new Set<() => void>()
+  /**
+   * Bumped by every local change and every read: an async read applies its
+   * value only if nothing happened since it started, so a set made while the
+   * stored value was on its way wins over it, and an older read never lands
+   * on a newer one.
+   */
+  let epoch = 0
   let lastWritten: string | null | undefined
   let expiresAt: number | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -180,16 +263,41 @@ function createStore<T>(
   let announced = false
   /** Same-tab users of the key from other engines (Vue's useState). */
   let samePeers: Set<Peer> | undefined
+  /** The write in flight on an async storage or serializer, and whether another is due after it. */
+  let inFlight: Promise<void> | undefined
+  let queued: [broadcast: boolean, remove: boolean] | undefined
+  let debounceWarned = false
 
   const onError = (error: unknown, context: ErrorContext): void =>
     store.options.onError
       ? store.options.onError(error, context)
       : console.warn(`[smart-state] ${context} failed${key ? ` for key "${key}"` : ''}`, error)
 
+  /** The sync mode in effect: `true` on a custom storage means broadcast. */
+  const syncMode = (): PersistOptions<T>['syncTabs'] => {
+    const mode = store.options.syncTabs
+    return mode === true && store.options.storage ? 'broadcast' : mode
+  }
+
   const watched = (): Set<() => void> | undefined =>
     key !== undefined && primary.get(key) === store ? watchers.get(key) : undefined
 
   const notify = (): void => {
+    store.listeners.forEach((listener) => listener())
+    watched()?.forEach((listener) => listener())
+    if (key !== undefined && changeListeners.size > 0) changeListeners.forEach((listener) => listener(key, value))
+  }
+
+  /**
+   * A read has ended. `ping`: it ended later than the read that started it
+   * (async), so bindings that render the hydration status are told to re-read
+   * it; a sync read was seen by whoever asked for the value.
+   */
+  const markReady = (ping = false): void => {
+    if (!persisted) return
+    ready = true
+    hydratedListeners.forEach((listener) => listener())
+    if (!ping) return
     store.listeners.forEach((listener) => listener())
     watched()?.forEach((listener) => listener())
   }
@@ -205,7 +313,7 @@ function createStore<T>(
   const expire = (): void => {
     disarm()
     expiresAt = undefined
-    value = initial
+    value = fresh()
   }
 
   const track = (expires: number | undefined): void => {
@@ -214,7 +322,8 @@ function createStore<T>(
     // so a write per keystroke doesn't cost a clearTimeout + setTimeout.
     if (expires !== undefined && armed !== undefined && armed <= expires + 1) return
     disarm()
-    if (expires === undefined) return
+    // on the server a store lives for one request: no timer outlives it
+    if (expires === undefined || !isClient) return
     // setTimeout fires at once past ~24.8 days: wait in steps and re-arm.
     const delay = Math.min(Math.max(expires - Date.now(), 0) + 1, 2 ** 31 - 1)
     armed = Date.now() + delay
@@ -222,42 +331,54 @@ function createStore<T>(
       armed = undefined
       if (expiresAt === undefined) return
       if (Date.now() <= expiresAt) return track(expiresAt)
+      // storage may hold a renewal another tab wrote without telling this one
+      if (storage && key !== undefined && timer === undefined && !inFlight) {
+        try {
+          const raw = storage.getItem(key)
+          if (!isPromise(raw) && raw !== null && raw !== lastWritten) {
+            if (load(raw, 'sync')) notify()
+            if (expiresAt !== undefined && Date.now() <= expiresAt) return
+          }
+        } catch (error) {
+          onError(error, 'read')
+        }
+      }
       expire()
       notify()
+      // the dead entry goes too, not left behind for the next read; other
+      // tabs expire it on their own
+      if (lastWritten !== null) writeNow(false, true)
     }, delay)
   }
 
   /**
-   * Apply a raw value read from storage or another tab; returns whether the
-   * value changed. `mirror`: also store it here (sessionStorage is per tab).
+   * Apply a decoded value read from storage or another tab; returns whether
+   * the value changed. `mirror`: also store it here (sessionStorage is per tab).
    */
-  const load = (raw: string | null, context: 'read' | 'sync', mirror?: boolean): boolean => {
-    if (raw !== null && raw === lastWritten) return false
-    let next = initial
+  const apply = (raw: string | null, decoded: Decoded<T> | undefined, context: 'read' | 'sync', mirror?: boolean): boolean => {
+    let next = fresh()
     let expires: number | undefined
     let migrated = false
-    if (raw !== null) {
-      try {
-        const decoded = decodeStored(raw, store.options, key ?? '')
-        if (decoded.rejected) throw decoded.rejected
-        if (decoded.unsupported) {
-          console.error('[smart-state]', decoded.unsupported.message)
-        }
-        if (decoded.expired && storage && key !== undefined) {
-          storage.removeItem(key)
-          raw = null
-        } else if (!decoded.discarded && !decoded.unsupported) {
-          next = decoded.value as T
-          expires = decoded.expires
-          migrated = decoded.migrated === true
-          const merge = store.options.mergeDefaults
-          if (merge !== undefined && merge !== false && isPlainObject(next) && isPlainObject(initial)) {
-            next = merge === true ? { ...initial, ...next } : merge(next, initial)
-          }
-        }
-      } catch (error) {
-        onError(error, context)
+    if (decoded) {
+      if (decoded.rejected) {
+        onError(decoded.rejected, context)
         return false
+      }
+      if (decoded.expired && storage && key !== undefined) {
+        try {
+          andThen(storage.removeItem(key), () => undefined)
+        } catch (error) {
+          onError(error, 'write')
+        }
+        raw = null
+      } else if (!decoded.discarded) {
+        next = decoded.value as T
+        expires = decoded.expires
+        migrated = decoded.migrated === true
+        const merge = store.options.mergeDefaults ?? (store.options.partialize ? true : undefined)
+        if (merge !== undefined && merge !== false && isPlainObject(next) && isPlainObject(initial)) {
+          next = merge === true ? { ...fresh(), ...next } : merge(next, fresh())
+        }
       }
     }
     if (mirror && storage && key !== undefined) {
@@ -278,34 +399,157 @@ function createStore<T>(
     value = next
     // Store the upgraded shape once, so the next load does not migrate again.
     // Not broadcast: other tabs migrate on their own.
-    if (migrated && context === 'read') writeNow(false)
+    if (migrated && context === 'read' && isClient) writeNow(false)
     return changed
   }
 
-  const encode = (current: T): string => {
-    const { serializer = json as Serializer<T>, ttl, version } = store.options
-    return encodeEnvelope(
-      serializer.write(current),
-      ttl === undefined ? undefined : (expiresAt ?? Date.now() + ttl),
-      version
-    )
+  /**
+   * Read a raw value (or a promise of one) through the decode pipeline and
+   * apply it. Sync all the way: applied now, returns whether it changed. Any
+   * async step: applied when it settles (unless something happened since),
+   * listeners notified then; returns false now and the settled promise in
+   * `pending`.
+   */
+  let pending: Promise<void> | undefined
+  /** an async read is on its way: catching up with storage would only race it */
+  let reading = false
+  const load = (raw: MaybePromise<string | null>, context: 'read' | 'sync', mirror?: boolean): boolean => {
+    const mine = ++epoch
+    const decode = (text: string | null): MaybePromise<Decoded<T> | undefined> =>
+      text === null || text === lastWritten ? undefined : decodeStored(text, store.options, key ?? '')
+    let decoded: MaybePromise<Decoded<T> | undefined>
+    let text: MaybePromise<string | null> = raw
+    try {
+      decoded = andThen(raw, (resolved) => ((text = resolved), decode(resolved)))
+    } catch (error) {
+      onError(error, context)
+      if (context === 'read') markReady()
+      return false
+    }
+    if (!isPromise(decoded)) {
+      const changed = text !== null && text === lastWritten ? false : apply(text as string | null, decoded, context, mirror)
+      if (context === 'read') markReady()
+      return changed
+    }
+    reading = true
+    pending = decoded.then(
+      (result) => {
+        if (mine !== epoch) return
+        const resolved = text as string | null
+        if (resolved !== null && resolved === lastWritten) return
+        if (apply(resolved, result, context, mirror)) notify()
+      },
+      (error: unknown) => {
+        if (mine === epoch) onError(error, context)
+      }
+    ).finally(() => {
+      reading = false
+      if (context === 'read') markReady(true)
+    })
+    return false
   }
 
-  const writeNow = (broadcast = true): void => {
-    if (!storage || key === undefined) return
+  const readStorage = (context: 'read' | 'sync'): boolean => {
     try {
-      const raw = value === undefined ? null : encode(value)
-      if (raw === lastWritten) return
-      if (raw === null) storage.removeItem(key)
-      else storage.setItem(key, raw)
-      lastWritten = raw
-      if (broadcast) {
-        channel?.postMessage(raw)
-        tellPeers({ raw })
+      return load(storage!.getItem(key!), context)
+    } catch (error) {
+      onError(error, context)
+      if (context === 'read') markReady()
+      return false
+    }
+  }
+
+  const encode = (current: T): MaybePromise<string> => {
+    const { serializer = json as Serializer<T>, ttl, version, partialize } = store.options
+    const expires = ttl === undefined ? undefined : (expiresAt ?? Date.now() + ttl)
+    const kept = partialize ? (partialize(current) as T) : current
+    return andThen(serializer.write(kept), (written) => encodeEnvelope(written, expires, version))
+  }
+
+  /** Put a raw value (null: remove) in storage now; a promise if storage or serializer is async. */
+  const persist = (raw: MaybePromise<string | null>, broadcast: boolean): MaybePromise<void> =>
+    andThen(raw, (text) => {
+      if (text === lastWritten) return
+      return andThen(text === null ? storage!.removeItem(key!) : storage!.setItem(key!, text), () => {
+        lastWritten = text
+        if (broadcast) {
+          if (channel) channel.postMessage(text)
+          else if (isClient && syncMode() === 'broadcast' && typeof BroadcastChannel !== 'undefined') {
+            // nobody listens in this tab (a by-key write to a freed key):
+            // the other tabs still hear it, through a channel of the moment
+            const once = new BroadcastChannel(channelName(key!, session))
+            once.postMessage(text)
+            once.close()
+          }
+          tellPeers({ raw: text })
+        }
+      })
+    })
+
+  /**
+   * Write the current value. One write in flight at a time: a write asked
+   * for while one is on its way runs after it, with the value current then,
+   * so the last value always lands last.
+   */
+  const writeNow = (broadcast = true, remove = false): void => {
+    if (!storage || key === undefined) return
+    // the latest request wins: a set after a clear writes, a clear after a set removes
+    if (inFlight) return void (queued = [broadcast || (queued?.[0] ?? false), remove])
+    try {
+      const done = persist(remove || value === undefined ? null : encode(value), broadcast)
+      if (!isPromise(done)) return
+      if (
+        typeof process !== 'undefined' &&
+        process.env.NODE_ENV !== 'production' &&
+        store.options.writeDebounce !== undefined &&
+        !debounceWarned
+      ) {
+        debounceWarned = true
+        console.warn(
+          `[smart-state] "${key}": writeDebounce on async storage - a write pending at pagehide may not land`
+        )
       }
+      inFlight = done
+        .catch((error: unknown) => onError(error, 'write'))
+        .finally(() => {
+          inFlight = undefined
+          const next = queued
+          queued = undefined
+          if (next) writeNow(...next)
+        })
     } catch (error) {
       onError(error, 'write')
     }
+  }
+
+  /**
+   * Whether storage already holds the current value, the envelope's expiry
+   * aside (false when that cannot be told now: an async serializer).
+   */
+  const unchanged = (): boolean => {
+    if (!storage || key === undefined || lastWritten === undefined) return false
+    try {
+      const { serializer = json as Serializer<T>, partialize } = store.options
+      const written = serializer.write(partialize ? (partialize(value) as T) : value)
+      if (isPromise(written)) return false
+      // nothing stored: unchanged while the value is still the defaults
+      if (lastWritten === null) return value === undefined || serializer.write(fresh()) === written
+      let payload: string = lastWritten
+      try {
+        const parsed: unknown = JSON.parse(lastWritten)
+        if (isEnvelope(parsed)) payload = parsed.value
+      } catch {
+        // a plain, non-JSON payload
+      }
+      return payload === written
+    } catch {
+      return false
+    }
+  }
+
+  /** Resolves once no write is in flight or queued. */
+  const drained = async (): Promise<void> => {
+    while (inFlight) await inFlight
   }
 
   /** Debounced write: when it is due, and when its timer fires. */
@@ -327,6 +571,7 @@ function createStore<T>(
   }
 
   const assign = (next: T, debounced?: boolean): void => {
+    epoch++
     if (!debounced) {
       clearTimeout(timer)
       timer = undefined
@@ -345,21 +590,28 @@ function createStore<T>(
     listeners: new Set(),
     get: () => {
       if (store.forward) return store.forward.get()
-      if (!hydrated) {
-        hydrated = true
-        try {
-          load(storage!.getItem(key!), 'read')
-        } catch (error) {
-          onError(error, 'read')
-        }
+      if (!started) {
+        started = true
+        readStorage('read')
       }
       if (expiresAt !== undefined && Date.now() > expiresAt) expire()
       return value
     },
+    touch: (onlyIfChanged) => {
+      if (store.forward) return store.forward.touch(onlyIfChanged)
+      if (onlyIfChanged && timer === undefined && unchanged()) return
+      const debounce = store.options.writeDebounce
+      assign(value, debounce !== undefined)
+      if (debounce === undefined) writeNow()
+      else schedule(Date.now() + debounce)
+      notify()
+    },
     set: (next) => {
       if (store.forward) return store.forward.set(next)
       const resolved = resolveNext(next, store.get())
-      if (Object.is(resolved, value)) return
+      // before the stored value has arrived, the same value is still a choice
+      // the user made: it must win over what storage holds
+      if (Object.is(resolved, value) && (ready || !started)) return
       const debounce = store.options.writeDebounce
       assign(resolved, debounce !== undefined)
       if (debounce === undefined) writeNow()
@@ -370,26 +622,35 @@ function createStore<T>(
       reset: () => {
         if (store.forward) return store.forward.controls.reset()
         store.get()
-        assign(initial)
+        assign(fresh())
         writeNow()
         notify()
       },
       clear: () => {
         if (store.forward) return store.forward.controls.clear()
         store.get()
-        assign(initial)
-        try {
-          if (key !== undefined) storage?.removeItem(key)
-          channel?.postMessage(null)
-          tellPeers({ raw: null })
-        } catch (error) {
-          onError(error, 'write')
-        }
-        lastWritten = null
+        assign(fresh())
+        // through the queue: a write still on its way must not land after the removal
+        writeNow(true, true)
         track(undefined)
         notify()
       },
-      flush: () => store.flush()
+      flush: () => store.flush(),
+      hydrated: () => (store.forward ? store.forward.controls.hydrated() : ready),
+      onHydrated: (listener) => {
+        if (store.forward) return store.forward.controls.onHydrated(listener)
+        hydratedListeners.add(listener)
+        if (ready && persisted) queueMicrotask(() => hydratedListeners.has(listener) && listener())
+        return () => hydratedListeners.delete(listener)
+      },
+      rehydrate: async () => {
+        if (store.forward) return store.forward.controls.rehydrate()
+        if (!storage || key === undefined) return
+        started = true
+        pending = undefined
+        if (readStorage('read')) notify()
+        if (pending) await pending
+      }
     },
     subscribe: (listener) => {
       const target = adopt(store)
@@ -399,7 +660,7 @@ function createStore<T>(
         target.listeners.delete(listener)
         // The last user of the store is gone: write what it typed now, then
         // free the store if nothing else uses it.
-        if (target.listeners.size === 0) target.flush()
+        if (target.listeners.size === 0) void target.flush()
         target.sync()
         release(target as Store<unknown>)
       }
@@ -410,10 +671,11 @@ function createStore<T>(
         watched()?.forEach((listener) => listener())
       }
       const wanted =
+        isClient &&
         store.listeners.size + (watched()?.size ?? 0) > 0 &&
         storage !== undefined &&
         key !== undefined &&
-        store.options.syncTabs === 'broadcast' &&
+        syncMode() === 'broadcast' &&
         typeof BroadcastChannel !== 'undefined'
       if (wanted && !channel) {
         // sessionStorage gets its own channel: a localStorage store on the same
@@ -422,12 +684,8 @@ function createStore<T>(
         channel.onmessage = (event: MessageEvent) => {
           if (load(event.data as string | null, 'sync', session)) notify()
         }
-        if (hydrated && timer === undefined) {
-          try {
-            if (load(storage.getItem(key as string), 'sync')) notify()
-          } catch (error) {
-            onError(error, 'sync')
-          }
+        if (started && timer === undefined && !inFlight && !reading) {
+          if (readStorage('sync')) notify()
         }
       } else if (!wanted && channel) {
         channel.close()
@@ -436,10 +694,21 @@ function createStore<T>(
     },
     flush: () => {
       if (store.forward) return store.forward.flush()
-      if (timer === undefined) return
+      if (timer !== undefined) {
+        clearTimeout(timer)
+        timer = undefined
+        writeNow()
+      }
+      return drained()
+    },
+    dispose: () => {
       clearTimeout(timer)
       timer = undefined
-      writeNow()
+      queued = undefined
+      store.listeners.clear()
+      channel?.close()
+      channel = undefined
+      store.pause()
     },
     pause: () => {
       disarm()
@@ -452,20 +721,16 @@ function createStore<T>(
     resume: () => {
       join()
       track(expiresAt)
-      if (!hydrated || !storage || timer !== undefined) return
-      try {
-        if (load(storage.getItem(key!), 'sync')) notify()
-      } catch (error) {
-        onError(error, 'sync')
-      }
+      if (!started || !storage || timer !== undefined || inFlight || reading) return
+      if (readStorage('sync')) notify()
     },
     onStorage: (event) => {
-      const sync = store.options.syncTabs
+      const sync = syncMode()
       if (
         !sync ||
         (sync === 'broadcast' && typeof BroadcastChannel !== 'undefined') ||
         !storage ||
-        event.storageArea !== storage ||
+        event.storageArea !== (storage as unknown) ||
         (event.key !== null && event.key !== key)
       )
         return
@@ -479,6 +744,7 @@ function createStore<T>(
   const self: Peer = {
     receive: (message) => {
       if (message.unset) {
+        epoch++
         clearTimeout(timer)
         timer = undefined
         lastWritten = null
@@ -490,7 +756,7 @@ function createStore<T>(
       }
       if (load(message.raw, 'sync')) notify()
     },
-    flush: () => store.flush()
+    flush: () => void store.flush()
   }
   const join = (): void => {
     if (!isClient || !storage || key === undefined || samePeers) return
@@ -522,7 +788,7 @@ const signatureOf = (o: StoreOptions<unknown>, initial: unknown): string | undef
       o.version,
       o.writeDebounce,
       o.syncTabs,
-      [o.serializer, o.parse, o.schema, o.migrate, o.mergeDefaults].map((option) =>
+      [o.serializer, o.parse, o.schema, o.migrate, o.mergeDefaults, o.partialize].map((option) =>
         typeof option === 'function' || typeof option === 'object' ? 1 : option
       ),
       typeof initial === 'function' ? 0 : initial
@@ -536,6 +802,7 @@ const storeId = (options: PersistOptions<unknown>): string =>
   `${options.storage ? 'custom' : (options.storageType ?? 'local')}:${options.storageKey}`
 
 const register = (store: Store<unknown>): void => {
+  listen()
   stores.set(store.id!, store)
   if (!primary.has(store.key!)) primary.set(store.key!, store)
 }
@@ -557,7 +824,7 @@ const release = (store: Store<unknown> | undefined): void => {
   stores.delete(store.id!)
   if (!isPrimary) return
   primary.delete(key)
-  remembered.set(key, { options: store.options as PersistOptions<unknown>, initial: store.initial })
+  remember(key, store.options as PersistOptions<unknown>, store.initial)
   for (const other of stores.values()) {
     if (other.key === key) {
       primary.set(key, other)
@@ -619,7 +886,27 @@ export const watchSmartState = (key: string, listener: () => void): (() => void)
 /** The value of a key's live store, without reviving a freed one (undefined when there is none). */
 export const peekSmartState = (key: string): unknown => primary.get(key)?.get()
 
-function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)): Store<T> {
+/**
+ * Forget every store of this tab, dropping pending writes and timers: a
+ * fresh page, for test suites that clear storage between tests.
+ */
+export const resetStores = (): void => {
+  stores.forEach((store) => store.dispose())
+  stores.clear()
+  primary.clear()
+  watchers.clear()
+  remembered.clear()
+}
+
+/** Whether a key's live store has hydrated (false when there is none, and on the server). */
+export const isHydrated = (key: string): boolean => primary.get(key)?.controls.hydrated() ?? false
+
+/**
+ * The keyed store of `options`, created if needed. `peek`: a new one is not
+ * registered (nor listening to the window) until something subscribes to it,
+ * so a render that never commits leaves nothing behind.
+ */
+function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T), peek = false): Store<T> {
   const { storageKey: key, storage: custom, storageType } = options
   const id = storeId(options as PersistOptions<unknown>)
   let store = stores.get(id) as Store<T> | undefined
@@ -628,15 +915,24 @@ function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)):
       ? signatureOf(options as StoreOptions<unknown>, initialValue)
       : undefined
   if (!store) {
-    let storage: StorageLike | undefined
+    let storage: AsyncStorageLike | undefined
     try {
       storage = custom ?? (storageType === 'session' ? window.sessionStorage : window.localStorage) ?? undefined
     } catch (error) {
       ;(options.onError ?? console.warn)(error, 'read')
     }
+    if (
+      typeof process !== 'undefined' &&
+      process.env.NODE_ENV !== 'production' &&
+      custom &&
+      options.syncTabs === 'storage'
+    ) {
+      console.warn(
+        `[smart-state] "${key}": syncTabs 'storage' never fires for a custom storage - use 'broadcast' (or true)`
+      )
+    }
     store = createStore(resolveInitial(initialValue), options, storage, key, signature, id)
-    register(store as Store<unknown>)
-    listen()
+    if (!peek) register(store as Store<unknown>)
   } else {
     store.options = { ...store.options, ...options }
     if (
@@ -666,23 +962,39 @@ function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T)):
 export function smartStore<T>(
   initialValue: T | (() => T),
   options: SmartStateOptions<T>,
-  attached?: SmartStore<T>
+  attached?: SmartStore<T>,
+  peek = false
 ): SmartStore<T> | undefined {
   const persisted = persistOf(options)
   if (!persisted || !isClient) return undefined
-  const existing = stores.get(storeId(persisted as PersistOptions<unknown>)) as Store<T> | undefined
-  if (existing && existing === attached) {
+  const id = storeId(persisted as PersistOptions<unknown>)
+  const existing = stores.get(id) as Store<T> | undefined
+  const mine = attached as Store<T> | undefined
+  // the live store, or the not-yet-registered one this binding peeked last render
+  if ((existing && existing === mine) || (!existing && peek && mine?.id === id && !mine.forward)) {
     // Options changed on a re-render (a new onError closure, a toggled
     // syncTabs or writeDebounce…) apply from now on.
-    existing.options = { ...existing.options, ...persisted }
-    return existing
+    mine!.options = { ...mine!.options, ...persisted }
+    return mine
   }
-  return keyedStore(persisted, initialValue)
+  return keyedStore(persisted, initialValue, peek)
 }
 
-/** A store of one user only, in memory: no persistence, nothing shared. */
-export function localStore<T>(initialValue: T | (() => T)): SmartStore<T> {
-  return createStore(resolveInitial(initialValue), {})
+/**
+ * A store of one user only, in memory: no persistence, nothing shared.
+ * `persisted`: it stands in for a persisted state where storage cannot be
+ * read (the server), so it never reports itself hydrated.
+ */
+/**
+ * A persisted store of one user only, not shared nor registered: a request's
+ * own on the server, over a storage that reads that request (Nuxt's cookies).
+ */
+export function privateStore<T>(initialValue: T | (() => T), options: PersistOptions<T> & BindingOptions<T>): SmartStore<T> {
+  return createStore(resolveInitial(initialValue), options, options.storage, options.storageKey, undefined, undefined, true)
+}
+
+export function localStore<T>(initialValue: T | (() => T), persisted = false): SmartStore<T> {
+  return createStore(resolveInitial(initialValue), {}, undefined, undefined, undefined, undefined, persisted)
 }
 
 /** Free a keyed store if nothing uses it (no-op otherwise). */
@@ -797,8 +1109,10 @@ export function bindSmartState<T>(
   return handle(initialValue, options, false)
 }
 
+const UNSET: unique symbol = Symbol('unset')
+
 function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, hold: boolean): SmartState<T> {
-  let store = (smartStore(initialValue, options) ?? localStore(initialValue)) as Store<T>
+  let store = (smartStore(initialValue, options) ?? localStore(initialValue, options.persist === true)) as Store<T>
   const removers = new Set<() => void>()
   /** Run `fn` on the live store, freeing it again when nothing listens. */
   const using = <R>(fn: (store: Store<T>) => R): R => {
@@ -810,15 +1124,18 @@ function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, h
     }
   }
   const subscribe = (listener: (value: T) => void): (() => void) => {
-    let last = using((live) => live.get())
+    let last: T | typeof UNSET = UNSET
+    // subscribed first, read after: reading first freed the store in between,
+    // and subscribing brought it back with a second read of storage
     const unsubscribe = store.subscribe(() => {
       const value = store.get()
-      if (Object.is(value, last)) return
+      if (last === UNSET || Object.is(value, last)) return
       last = value
       listener(value)
     })
     // adopt() inside subscribe may have moved on to the live store
     while (store.forward) store = store.forward
+    last = store.get()
     let active = true
     const remove = (): void => {
       if (!active) return
@@ -839,6 +1156,17 @@ function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, h
     reset: () => using((live) => live.controls.reset()),
     clear: () => using((live) => live.controls.clear()),
     flush: () => using((live) => live.flush()),
+    hydrated: () => using((live) => live.controls.hydrated()),
+    onHydrated: (listener) => {
+      // listening to hydration holds the store until the listener is removed
+      const hold = subscribe(() => {})
+      const remove = store.controls.onHydrated(listener)
+      return () => {
+        remove()
+        hold()
+      }
+    },
+    rehydrate: () => using((live) => live.controls.rehydrate()),
     subscribe,
     destroy: () => removers.forEach((remove) => remove())
   }

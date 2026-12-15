@@ -30,3 +30,43 @@ describe('core on the server', () => {
     expect(cookieStorage({ days: 1 })).toBe(storage)
   })
 })
+
+describe('hydration on the server', () => {
+  it('hydrated is false on the server and rehydrate resolves', async () => {
+    const state = createSmartState('initial', { persist: true, storageKey: 'server-hydration' })
+    expect(state.hydrated()).toBe(false)
+    await state.rehydrate()
+    expect(state.get()).toBe('initial')
+    expect(state.hydrated()).toBe(false)
+  })
+})
+
+describe('indexedDBStorage on the server', () => {
+  it('idb on the server is inert', async () => {
+    const { indexedDBStorage } = await import('../src/idb')
+    const storage = indexedDBStorage()
+    expect(await storage.getItem('k')).toBeNull()
+    await storage.setItem('k', 'v')
+    expect(await storage.getItem('k')).toBeNull()
+  })
+})
+
+describe('no timers on the server', () => {
+  it('a ttl read during a request arms no timer and writes nothing', async () => {
+    const { privateStore } = await import('../src/internal')
+    const raw = JSON.stringify({ __vss: 1, value: '"v"', expires: Date.now() + 7 * 86_400_000 })
+    const writes: string[] = []
+    const storage = { getItem: () => raw, setItem: (k: string) => void writes.push(k), removeItem: (k: string) => void writes.push(k) }
+    const original = globalThis.setTimeout
+    let armed = 0
+    globalThis.setTimeout = ((fn: () => void, ms?: number) => (armed++, original(fn, ms))) as typeof setTimeout
+    try {
+      const store = privateStore('init', { persist: true, storageKey: 'k', storage, ttl: 1000 })
+      expect(store.get()).toBe('v')
+    } finally {
+      globalThis.setTimeout = original
+    }
+    expect(armed).toBe(0)
+    expect(writes).toEqual([])
+  })
+})

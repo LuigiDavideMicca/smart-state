@@ -1,6 +1,6 @@
 # @smart-state/vue
 
-A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3, derived from React's `useState` and grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included, readable on the server), a reactive storage key, SSR safety, zero third-party dependencies and ~3.7 kB min+gzip (engine included).
+A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3, derived from React's `useState` and grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included, readable on the server), a reactive storage key, SSR safety, zero third-party dependencies and ~5.5 kB min+gzip (engine included).
 
 [![npm](https://img.shields.io/npm/v/@smart-state/vue)](https://www.npmjs.com/package/@smart-state/vue)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -97,7 +97,7 @@ const [prefs, setPrefs] = useState<Prefs>({ theme: 'light', fontSize: 14 }, {
 
 The state type comes from the type parameter (or the initial value); the schema has to produce that type, so a mismatch between the two is a compile error. Annotate it as above when the initial value is wider than the schema — a plain `'light'` literal would let `setPrefs({ theme: 'nope' })` compile.
 
-The schema runs on hydration and on values arriving from other tabs. Only synchronous validation is supported — an async schema is reported to `onError` and the initial value is kept. No schema library? A plain guard works too:
+The schema runs on hydration and on values arriving from other tabs. An async schema is supported as well: the stored value arrives once it has settled. No schema library? A plain guard works too:
 
 ```ts
 const [count] = useState(0, {
@@ -151,7 +151,7 @@ The merge is **shallow** and only happens when both the stored and the initial v
 
 ## Custom storage & cookies
 
-Anything with `getItem`/`setItem`/`removeItem` (synchronous) works as a backend via the `storage` option — it takes precedence over `storageType`:
+Anything with `getItem`/`setItem`/`removeItem`, sync or async, works as a backend via the `storage` option — it takes precedence over `storageType`:
 
 ```ts
 import { useState, cookieStorage } from '@smart-state/vue'
@@ -326,7 +326,7 @@ A pending write is flushed when the component unmounts and when the page is hidd
 
 | Capability                          | `@smart-state/vue` | `@vueuse/core` `useStorage` | `pinia-plugin-persistedstate` |
 | ----------------------------------- | :---------------: | :-------------------------: | :---------------------------: |
-| Bundle size (min+gzip)              | ~3.8 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
+| Bundle size (min+gzip)              | ~5.5 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
 | React-style tuple + functional updater | ✅             | ❌ (single ref)             | ❌ (store plugin)             |
 | TTL / expiry of persisted values    | ✅                | ❌                          | ❌                            |
 | Versioned migrations                | ✅                | ❌                          | ❌                            |

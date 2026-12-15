@@ -22,6 +22,21 @@
       "@smart-state/core": [
         "./packages/core/src/index.ts"
       ],
+      "@smart-state/core/internal": [
+        "./packages/core/src/internal.ts"
+      ],
+      "@smart-state/core/idb": [
+        "./packages/core/src/idb.ts"
+      ],
+      "@smart-state/core/serializers": [
+        "./packages/core/src/serializers.ts"
+      ],
+      "@smart-state/core/crypto": [
+        "./packages/core/src/crypto.ts"
+      ],
+      "@smart-state/core/devtools": [
+        "./packages/core/src/devtools.ts"
+      ],
       "@smart-state/vue": [
         "./packages/vue/src/index.ts"
       ],

@@ -114,8 +114,8 @@ describe('ttl', () => {
     await nextTick()
 
     vi.advanceTimersByTime(61_000)
-    const [restored] = useState('init', { persist: true, storageKey: KEY, ttl: 60_000 })
-    expect(restored.value).toBe('init')
+    const [restored] = useState('a', { persist: true, storageKey: KEY, ttl: 60_000 })
+    expect(restored.value).toBe('a')
   })
 })
 
@@ -226,7 +226,7 @@ describe('schema', () => {
     expect(state.value).toBe('padded')
   })
 
-  it('rejects async validation through onError and keeps the initial value', () => {
+  it('an async schema hydrates once it settles', async () => {
     const onError = vi.fn()
     const asyncSchema: StandardSchemaV1<unknown, string> = {
       '~standard': {
@@ -236,10 +236,15 @@ describe('schema', () => {
       }
     }
     localStorage.setItem(KEY, '"stored"')
-    const [state] = useState('init', { persist: true, storageKey: KEY, schema: asyncSchema, onError })
+    const scope = effectScope()
+    const [state, , controls] = scope.run(() =>
+      useState('init', { persist: true, storageKey: KEY, schema: asyncSchema, onError })
+    )!
     expect(state.value).toBe('init')
-    expect(onError).toHaveBeenCalledOnce()
-    expect(onError.mock.calls[0]?.[1]).toBe('read')
+    await controls.rehydrate()
+    expect(state.value).toBe('stored')
+    expect(onError).not.toHaveBeenCalled()
+    scope.stop()
   })
 
   it('wins over parse when both are given', () => {

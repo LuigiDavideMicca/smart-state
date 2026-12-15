@@ -1,6 +1,6 @@
 # @smart-state/solid
 
-A Solid signal that **remembers**: persistent (localStorage, sessionStorage, cookies or your own storage), shared by key across components and tabs, with TTL expiry, versioned migrations, Standard Schema validation, debounced writes and SSR safety. Solid 1.8+ and Solid 2. **~3.9 kB** min+gzip, engine included.
+A Solid signal that **remembers**: persistent (localStorage, sessionStorage, cookies or your own storage), shared by key across components and tabs, with TTL expiry, versioned migrations, Standard Schema validation, debounced writes and SSR safety. Solid 1.8+ and Solid 2. **~5 kB** min+gzip, engine included.
 
 [![npm](https://img.shields.io/npm/v/@smart-state/solid)](https://www.npmjs.com/package/@smart-state/solid)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)

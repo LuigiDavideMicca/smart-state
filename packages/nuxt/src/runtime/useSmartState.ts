@@ -14,15 +14,18 @@ import {
 import {
   useState,
   type SetState,
+  type AsyncStorageLike,
   type StorageLike,
   type UseStateControls,
   type UseStateOptions,
   type UseStateReturn
 } from '@smart-state/vue'
-import { encodeEnvelope } from '@smart-state/core'
+import {
+  encodeEnvelope
+} from '@smart-state/core/internal'
 import { configOf, isServer, isServerReadable, type SmartStateDefaults } from './shared'
 
-export { cookieStorage } from '@smart-state/vue'
+export { cookieStorage, useSmartSelector } from '@smart-state/vue'
 export type {
   CookieStorageOptions,
   Serializer,
@@ -83,7 +86,7 @@ const unwrapEnvelope = (raw: string, version?: number): string | undefined => {
   return version !== undefined && version !== 0 ? undefined : raw
 }
 
-const resolveStorage = <T>(options: UseStateOptions<T>): StorageLike | undefined => {
+const resolveStorage = <T>(options: UseStateOptions<T>): AsyncStorageLike | undefined => {
   const { persist, storageKey, storage, storageType = 'local' } = options
   if (!persist || !storageKey) return undefined
   if (storage || isServer) return storage
@@ -97,6 +100,7 @@ const resolveStorage = <T>(options: UseStateOptions<T>): StorageLike | undefined
 /** The string @smart-state/vue persists for a value: plain, or an envelope with a ttl/version. */
 const encodeFor = <T>(value: T, options: UseStateOptions<T>): string => {
   const written = options.serializer ? options.serializer.write(value) : JSON.stringify(value)
+  if (typeof written !== 'string') throw new Error('an async serializer cannot write a cookie during server rendering')
   const { ttl, version } = options
   return encodeEnvelope(written, ttl === undefined ? undefined : Date.now() + ttl, version)
 }
@@ -212,7 +216,10 @@ function useServerState<T>(
       if (unset?.value) unset.value = false
       remove()
     },
-    flush: () => {}
+    flush: () => Promise.resolve(),
+    hydrated: () => false,
+    onHydrated: () => () => {},
+    rehydrate: () => Promise.resolve()
   }
   return [state as unknown as UseStateReturn<T>[0], setState, controls]
 }
@@ -247,7 +254,7 @@ function useClientState<T>(
   const defer =
     storage !== undefined &&
     ((nuxtApp.isHydrating === true &&
-      (prerendered || !isServerReadable(storage)) &&
+      (prerendered || !isServerReadable(storage as StorageLike)) &&
       options.hydrate === undefined) ||
       (options.hydrate === 'mounted' && getCurrentInstance() !== null))
 
@@ -269,7 +276,10 @@ function useClientState<T>(
     if (!storage) return false
     let raw: string | null
     try {
-      raw = storage.getItem(storageKey)
+      const read = storage.getItem(storageKey)
+      // an async storage answers later: nothing known yet
+      if (typeof read !== 'string' && read !== null) return false
+      raw = read
     } catch {
       return false
     }
@@ -340,7 +350,10 @@ function useClientState<T>(
         leaveServerView()
         controls.clear()
       },
-      flush: controls.flush
+      flush: controls.flush,
+      hydrated: controls.hydrated,
+      onHydrated: controls.onHydrated,
+      rehydrate: controls.rehydrate
     }
   ]
 }
@@ -373,7 +386,11 @@ export function useSmartState<T>(
   options: UseSmartStateOptions<T> = {}
 ): UseStateReturn<T> {
   const { payloadKey, ...rest } = withDefaults(options, configOf(tryUseNuxtApp()).defaults)
-  const key = payloadKey === false ? undefined : payloadKey || rest.storageKey || undefined
+  // a sessionStorage state gets a payload slot of its own: a localStorage
+  // state may use the same storageKey
+  const sessionPrefix = !rest.storage && rest.storageType === 'session' ? 'session:' : ''
+  const key =
+    payloadKey === false ? undefined : payloadKey || (rest.storageKey ? sessionPrefix + rest.storageKey : undefined)
 
   if (isServer) return useServerState(initialValue, rest, key)
 
@@ -392,7 +409,10 @@ export function useSmartState<T>(
     })
   }
   const registry = instances
-  let entry = registry.get(key)
+  // one state per storage and key, as in the core: the same key on
+  // localStorage and on sessionStorage is two states
+  const id = `${rest.storage ? 'custom' : (rest.storageType ?? 'local')}:${key}`
+  let entry = registry.get(id)
   if (!entry) {
     // the instance outlives the component that created it, as the shared
     // state does, until the last component using the key goes; its value
@@ -400,16 +420,16 @@ export function useSmartState<T>(
     const scope = effectScope(true)
     const result = scope.run(() => useClientState(initialValue, rest, key, nuxtApp))!
     entry = { result: result as UseStateReturn<unknown>, scope, users: 0, pinned: false }
-    registry.set(key, entry)
+    registry.set(id, entry)
   }
   const current = entry
   if (getCurrentInstance()) {
     current.users++
     onUnmounted(() => {
       current.users--
-      if (current.users === 0 && !current.pinned && registry.get(key) === current) {
+      if (current.users === 0 && !current.pinned && registry.get(id) === current) {
         current.scope.stop()
-        registry.delete(key)
+        registry.delete(id)
       }
     })
   } else {

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/LuigiDavideMicca/smart-state/security/advisories/new
+    about: Report it privately, not in an issue.
+  - name: Documentation
+    url: https://smart-state.luigimicca.com/docs
+    about: Guides, API reference and the stability policy.

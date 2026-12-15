@@ -18,7 +18,8 @@ function createSmartState<T>(initialValue: T | (() => T), options?: SmartStateOp
 | `subscribe(listener)` | Calls `listener(value)` on every change; returns the unsubscribe function. |
 | `reset()` | Back to the initial value, persisted too. |
 | `clear()` | Removes the persisted entry, back to the initial value. |
-| `flush()` | Writes a pending debounced value now. |
+| `flush()` | Writes a pending debounced value now; resolves once every write has landed. |
+| `hydrated()` / `onHydrated(listener)` / `rehydrate()` | Whether the stored value has been read, a listener for when it is, and a fresh read. See [hydration](/docs/hydration). |
 | `destroy()` | Lets go: removes its listeners, flushes a pending write and frees the key if nothing else uses it. Afterwards it can still be read and set, reading and writing storage directly. |
 
 A persisted state shares one store per storage and key with every other user in the tab. It stays in memory until `destroy()`, so debounced writes, the TTL and tab sync work with or without a listener. On the server it is a plain value that starts from `initialValue`.
@@ -40,26 +41,24 @@ See [By key, from anywhere](/docs/outside-react). Typed by the `SmartStateRegist
 ```ts
 cookieStorage(options?: CookieStorageOptions): StorageLike
 readSmartCookie<T>(cookieHeader: string | null | undefined, key: string, options?: DecodeOptions<T>): T | undefined
+readSmartCookieAsync<T>(cookieHeader: string | null | undefined, key: string, options?: DecodeOptions<T>): Promise<T | undefined>
 ```
+
+`readSmartCookie` is synchronous: with an async serializer, `migrate` or schema it returns `undefined` and warns; in that case, use `readSmartCookieAsync`. `COOKIE_LIMIT` is the 4096-byte limit a cookie write checks against.
 
 See [Cookies and SSR](/docs/cookies-and-ssr).
 
-## For bindings
+## Opt-in entries
 
-What the framework packages are built from, exported for anyone writing a binding of their own:
-
-| Export | |
+| Entry | Exports |
 | --- | --- |
-| `bindSmartState(initial, options)` | `createSmartState`, alive only while something subscribes: a key nobody reads is freed. The Solid and Svelte packages use it. |
-| `smartStore(initial, options, attached?)` | The shared store of a persisted key in the browser, or `undefined` (no `persist`, or the server). |
-| `localStore(initial)` | A store of one user, in memory. |
-| `watchSmartState(key, listener)` / `peekSmartState(key)` | Follow a key whichever store holds it, and read its live value. |
-| `encodeEnvelope(written, expires?, version?)` / `decodeStored(raw, options, key)` | [The format](/docs/one-memory), both ways. |
-| `joinChannel(name, listener)` / `channelName(key, session)` | One `BroadcastChannel` per name per tab. |
-| `peersOf(storage, key)` | The same-tab users of a key, across engines. |
+| `@smart-state/core/idb` | `indexedDBStorage({ dbName?, storeName? })`: see [async storage](/docs/async-storage). |
+| `@smart-state/core/serializers` | `richJson`: see [serializers](/docs/serializers). |
+| `@smart-state/core/crypto` | `encrypted({ key, serializer? })`, `deriveKey(passphrase, salt)`: see [encryption](/docs/encryption). |
+| `@smart-state/core/devtools` | `connectDevtools({ name?, keys? })`: see [devtools](/docs/devtools). |
 
-A `SmartStore` has `initial`, `get`, `set`, `controls` (`reset`, `clear`, `flush`) and `subscribe`, which counts its users: the last unsubscribe flushes a pending write and frees the store.
+`@smart-state/core/internal` holds what the framework packages are built from (`smartStore`, `bindSmartState`, `decodeStored`…). It is not covered by semver: see [stability](/docs/stability).
 
 ## Types
 
-`SmartStateOptions<T>` (`PersistOptions<T> | EphemeralOptions`), `SmartState<T>`, `SmartStore<T>`, `SetSmartState<T>`, `SmartStateControls`, `SmartStateRegistry`, `RegistryKey`, `DecodeOptions<T>`, `Serializer<T>`, `StorageLike`, `CookieStorageOptions`, `StandardSchemaV1`, `StandardSchemaResult`, `Envelope`, `Decoded<T>`, `ErrorContext`.
+`SmartStateOptions<T>` (`PersistOptions<T> | EphemeralOptions`), `SmartState<T>`, `SetSmartState<T>`, `SmartStateControls`, `SmartStateRegistry`, `RegistryKey`, `DecodeOptions<T>`, `Serializer<T>`, `StorageLike`, `AsyncStorageLike`, `MaybePromise<T>`, `CookieStorageOptions`, `StandardSchemaV1`, `StandardSchemaResult`, `ErrorContext`.

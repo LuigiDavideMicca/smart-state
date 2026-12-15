@@ -81,10 +81,11 @@ describe('useSmartState (client)', () => {
     })
     expect(rejected.value).toBe('light')
 
-    localStorage.setItem('theme', '"dark"')
+    // another key: a live state keeps its value over a same-tab storage write
+    localStorage.setItem('theme-accepted', '"dark"')
     const [accepted] = useSmartState('light', {
       persist: true,
-      storageKey: 'theme',
+      storageKey: 'theme-accepted',
       payloadKey: false,
       schema: stringSchema
     })

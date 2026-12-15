@@ -1,4 +1,4 @@
-`@smart-state/vue` is one composable, `useState`, shaped like React's: it returns the state and a setter. The state is a real Vue `Ref`, and the options turn it into what apps end up writing by hand around `localStorage`: persistence, cross-tab sync, expiry, versioned migrations, validation, debounced writes, a cookie the server can read, and a storage key that can change. No dependencies besides its own engine, about 4 kB min+gzip.
+`@smart-state/vue` is one composable, `useState`, shaped like React's: it returns the state and a setter. The state is a real Vue `Ref`, and the options turn it into what apps end up writing by hand around `localStorage`: persistence, cross-tab sync, expiry, versioned migrations, validation, debounced writes, a cookie the server can read, and a storage key that can change. No dependencies besides its own engine, about 5.5 kB min+gzip.
 
 ## Install
 

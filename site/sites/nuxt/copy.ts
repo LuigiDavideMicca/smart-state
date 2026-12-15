@@ -155,7 +155,7 @@ useHead({ htmlAttrs: { class: theme } })
     },
     {
       q: "How much does it add to the client bundle?",
-      a: "What reaches the browser is @smart-state/vue with its engine, about 4 kB min+gzip, and the module's small runtime around it. The server half (request cookies, Set-Cookie) runs only on the server.",
+      a: "What reaches the browser is @smart-state/vue with its engine, about 5.5 kB min+gzip, and the module's small runtime around it. The server half (request cookies, Set-Cookie) runs only on the server.",
     },
   ],
 

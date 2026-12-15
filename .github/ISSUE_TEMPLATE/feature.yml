@@ -1,0 +1,16 @@
+name: Feature request
+description: Something smart-state could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+      description: The problem first, a possible API second.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like to write
+      render: tsx

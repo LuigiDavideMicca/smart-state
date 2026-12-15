@@ -1,6 +1,9 @@
 // Server rendering, per adapter: the initial value, storage never touched,
 // nothing shared between requests, no channel or timer left open.
-import { createSmartState as createVanilla, readSmartCookie } from '@smart-state/core'
+import {
+  createSmartState as createVanilla,
+  readSmartCookie
+} from '@smart-state/core'
 import { useSmartState } from '@smart-state/react'
 import { readSmartCookie as readFromReactServer } from '@smart-state/react/server'
 import { createSmartState as createSolid } from '@smart-state/solid'

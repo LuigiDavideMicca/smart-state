@@ -1,6 +1,6 @@
 // What every engine in one tab shares: the same-tab peers of a key, one
 // `storage` listener, and one BroadcastChannel per name.
-import type { StorageLike } from './envelope'
+import type { AsyncStorageLike } from './envelope'
 
 /** The channel of a key: `vss:<key>`, or `vss:session:<key>` for sessionStorage. */
 export const channelName = (key: string, session: boolean): string => `vss:${session ? 'session:' : ''}${key}`
@@ -24,10 +24,10 @@ export interface Peer {
   sync?: (raw: string | null) => void
 }
 
-const peers = new WeakMap<StorageLike, Map<string, Set<Peer>>>()
+const peers = new WeakMap<AsyncStorageLike, Map<string, Set<Peer>>>()
 
 /** The peers of a key on a storage in this tab (created empty). Client only. */
-export const peersOf = (storage: StorageLike, key: string): Set<Peer> => {
+export const peersOf = (storage: AsyncStorageLike, key: string): Set<Peer> => {
   let byKey = peers.get(storage)
   if (!byKey) peers.set(storage, (byKey = new Map()))
   let set = byKey.get(key)
@@ -36,7 +36,7 @@ export const peersOf = (storage: StorageLike, key: string): Set<Peer> => {
 }
 
 /** Forget a key's peer set once nobody uses it. */
-export const forgetPeers = (storage: StorageLike, key: string, set: Set<Peer>): void => {
+export const forgetPeers = (storage: AsyncStorageLike, key: string, set: Set<Peer>): void => {
   const byKey = peers.get(storage)
   if (set.size === 0 && byKey?.get(key) === set) byKey.delete(key)
 }

@@ -3,5 +3,5 @@ import { workspaceAlias } from '../../vitest.shared'
 
 export default defineConfig({
   resolve: { alias: workspaceAlias },
-  test: { environment: 'happy-dom' }
+  test: { environment: 'happy-dom', setupFiles: ['./tests/setup.ts'] }
 })

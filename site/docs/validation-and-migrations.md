@@ -17,7 +17,7 @@ const options = {
 } as const
 ```
 
-The schema runs on every read and on every message from another tab, after `migrate`. Validation is synchronous by design: an async schema is rejected at runtime and the initial value is used. The React, Solid, Svelte and vanilla packages say so with a `console.error`; the Vue packages report it to `onError`.
+The schema runs on every read and on every message from another tab, after `migrate`. A schema may be async (and `migrate` too): the stored value then arrives once it has settled, as with an [async storage](/docs/async-storage).
 
 No package depends on a schema library: it vendors the few lines of the Standard Schema interface it needs.
 

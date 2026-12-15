@@ -12,5 +12,5 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   minify: true,
-  deps: { neverBundle: ['svelte', 'svelte/reactivity', '@smart-state/core'] }
+  deps: { neverBundle: ['svelte', 'svelte/reactivity', '@smart-state/core', '@smart-state/core/internal'] }
 })

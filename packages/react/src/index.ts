@@ -3,17 +3,20 @@
 // the hook over it. Built with a 'use client' banner.
 import { useCallback, useRef, useSyncExternalStore } from 'react'
 import {
-  localStore,
-  peekSmartState,
-  smartStore,
-  watchSmartState,
   type RegistryKey,
   type SmartStateOptions,
   type SmartStateControls,
   type SmartStateRegistry,
-  type SetSmartState,
-  type SmartStore
+  type SetSmartState
 } from '@smart-state/core'
+import {
+  isHydrated,
+  localStore,
+  peekSmartState,
+  smartStore,
+  watchSmartState,
+  type SmartStore
+} from '@smart-state/core/internal'
 
 export {
   clearSmartState,
@@ -25,6 +28,7 @@ export {
   subscribeSmartState
 } from '@smart-state/core'
 export type {
+  AsyncStorageLike,
   CookieStorageOptions,
   DecodeOptions,
   EphemeralOptions,
@@ -55,7 +59,9 @@ export function useSmartState<T>(
 ): SmartStateReturn<T> {
   const local = useRef<SmartStore<T>>(undefined)
   const attached = useRef<SmartStore<T>>(undefined)
-  const keyed = smartStore(initialValue, options, attached.current)
+  // peek: a store first met in a render is registered by its subscription,
+  // so a render that never commits (Suspense, a dropped transition) leaves none
+  const keyed = smartStore(initialValue, options, attached.current, true)
   let store: SmartStore<T>
   if (keyed) store = attached.current = keyed
   else store = local.current ??= localStore(initialValue)
@@ -116,4 +122,17 @@ export function useSmartSelector<T, S>(
     // updates right after hydration.
     () => select(undefined)
   )
+}
+
+/**
+ * Whether a keyed smart state has read its stored value: false on the
+ * server, while hydrating and until an async storage answers, then true.
+ * Use it to hold back UI that must not show the initial value.
+ */
+export function useSmartHydrated(storageKey: RegistryKey | (string & {})): boolean {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => watchSmartState(storageKey, onStoreChange),
+    [storageKey]
+  )
+  return useSyncExternalStore(subscribe, () => isHydrated(storageKey), () => false)
 }

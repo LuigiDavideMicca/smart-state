@@ -2,14 +2,24 @@
 // needed. Behaviour in a browser, per adapter, is the conformance suite's.
 import { describe, expect, it } from 'bun:test'
 import {
-  decodeStored,
-  encodeEnvelope,
-  isEnvelope,
   json,
   readSmartCookie,
+  readSmartCookieAsync,
+  type DecodeOptions,
   type StandardSchemaV1
 } from '../src/index'
+import {
+  decodeStored as decodeMaybeAsync,
+  encodeEnvelope,
+  isEnvelope,
+  type Decoded
+} from '../src/internal'
 import fixtures from './fixtures/envelopes.json'
+
+// Every step below is sync, so decodeStored answers at once: these tests
+// read its plain result; the async pipeline has its own tests.
+const decodeStored = <T>(raw: string, options: DecodeOptions<T>, key: string): Decoded<T> =>
+  decodeMaybeAsync(raw, options, key) as Decoded<T>
 
 const header = (key: string, raw: string): string => `a=1; ${encodeURIComponent(key)}=${encodeURIComponent(raw)}; b=2`
 
@@ -18,7 +28,7 @@ describe('the envelope fixtures', () => {
     const { ttl, version } = options as { ttl?: number; version?: number }
     it(`encodes ${name} byte for byte`, () => {
       // fixtures are written at time 0, so the expiry is the ttl itself
-      expect(encodeEnvelope(json.write(value), ttl, version)).toBe(raw)
+      expect(encodeEnvelope(json.write(value) as string, ttl, version)).toBe(raw)
     })
     it(`decodes ${name}`, () => {
       const decoded = decodeStored(raw, version === undefined ? {} : { version }, 'k')
@@ -75,11 +85,17 @@ describe('decodeStored', () => {
     expect(decodeStored('"x"', { schema }, 'k').rejected?.message).toBe('schema validation failed for key "k": nope')
   })
 
-  it('refuses async schemas', () => {
+  it('an async schema makes the decode a promise', async () => {
     const schema: StandardSchemaV1<unknown, number> = {
-      '~standard': { version: 1, vendor: 't', validate: (v) => Promise.resolve({ value: v as number }) }
+      '~standard': { version: 1, vendor: 't', validate: (v) => Promise.resolve({ value: (v as number) * 2 }) }
     }
-    expect(decodeStored('2', { schema }, 'k').unsupported?.message).toContain('async schema')
+    const decoded = decodeMaybeAsync('2', { schema }, 'k')
+    expect(decoded).toBeInstanceOf(Promise)
+    expect((await decoded).value).toBe(4)
+  })
+
+  it('a sync pipeline stays sync', () => {
+    expect(decodeMaybeAsync('2', {}, 'k')).not.toBeInstanceOf(Promise)
   })
 
   it('throws what parse and the serializer throw', () => {
@@ -106,5 +122,40 @@ describe('readSmartCookie', () => {
 
   it('encodes cookie names like cookieStorage writes them', () => {
     expect(readSmartCookie(header('my key/é', '7'), 'my key/é')).toBe(7)
+  })
+})
+
+describe('readSmartCookieAsync', () => {
+  it('runs async steps on the server', async () => {
+    const raw = JSON.stringify({ __vss: 1, value: '"old"', v: 1 })
+    const value = await readSmartCookieAsync(header('k', raw), 'k', {
+      version: 2,
+      migrate: async (old) => `${old as string}!`
+    })
+    expect(value).toBe('old!')
+  })
+
+  it('reads a sync value too', async () => {
+    expect(await readSmartCookieAsync(header('k', '"x"'), 'k')).toBe('x')
+  })
+
+  it('missing or invalid is undefined', async () => {
+    expect(await readSmartCookieAsync('', 'k')).toBeUndefined()
+    expect(await readSmartCookieAsync(header('k', 'not json'), 'k')).toBeUndefined()
+  })
+})
+
+describe('readSmartCookie with an async step', () => {
+  it('returns undefined and points to readSmartCookieAsync', () => {
+    const raw = JSON.stringify({ __vss: 1, value: '"old"', v: 1 })
+    const warn = console.warn
+    const seen: unknown[] = []
+    console.warn = (...args: unknown[]) => void seen.push(args.join(' '))
+    try {
+      expect(readSmartCookie(header('k', raw), 'k', { version: 2, migrate: async (old) => old as string })).toBeUndefined()
+    } finally {
+      console.warn = warn
+    }
+    expect(String(seen[0])).toContain('readSmartCookieAsync')
   })
 })

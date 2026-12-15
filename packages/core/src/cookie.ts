@@ -1,4 +1,4 @@
-import { decodeStored, type DecodeOptions, type StorageLike } from './envelope'
+import { decodeStored, isPromise, type DecodeOptions, type StorageLike } from './envelope'
 
 export interface CookieStorageOptions {
   /** Days until the cookie expires. Default: 365. */
@@ -74,7 +74,8 @@ export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
  * Read a value written by `cookieStorage`, on the server, from a raw `Cookie`
  * request header. Understands the ttl/version envelope and runs the same
  * `serializer`/`version`/`migrate`/`schema`/`parse` pipeline as the stores.
- * Returns undefined when the cookie is missing, expired or invalid.
+ * Returns undefined when the cookie is missing, expired or invalid, and when
+ * a step of the pipeline is async: use `readCookieAsync` then.
  */
 export function readCookie<T>(
   cookieHeader: string | null | undefined,
@@ -84,7 +85,26 @@ export function readCookie<T>(
   const raw = cookieHeader ? cookieValue(cookieHeader, storageKey) : null
   if (raw === null) return undefined
   try {
-    return decodeStored(raw, options, storageKey).value
+    const decoded = decodeStored(raw, options, storageKey)
+    if (!isPromise(decoded)) return decoded.value
+    decoded.catch(() => undefined)
+    console.warn(`[smart-state] "${storageKey}" decodes async: use readSmartCookieAsync`)
+    return undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** `readCookie` for a pipeline with async steps (or any): resolves to the value. */
+export async function readCookieAsync<T>(
+  cookieHeader: string | null | undefined,
+  storageKey: string,
+  options: DecodeOptions<T> = {}
+): Promise<T | undefined> {
+  const raw = cookieHeader ? cookieValue(cookieHeader, storageKey) : null
+  if (raw === null) return undefined
+  try {
+    return (await decodeStored(raw, options, storageKey)).value
   } catch {
     return undefined
   }
