@@ -47,6 +47,16 @@
         "default": "./dist/serializers.cjs"
       }
     },
+    "./crypto": {
+      "import": {
+        "types": "./dist/crypto.d.ts",
+        "default": "./dist/crypto.js"
+      },
+      "require": {
+        "types": "./dist/crypto.d.cts",
+        "default": "./dist/crypto.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [

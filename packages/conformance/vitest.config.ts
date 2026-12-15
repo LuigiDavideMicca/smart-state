@@ -10,6 +10,7 @@ const alias = {
   '@smart-state/core/internal': source('../core/src/internal.ts'),
   '@smart-state/core/idb': source('../core/src/idb.ts'),
   '@smart-state/core/serializers': source('../core/src/serializers.ts'),
+  '@smart-state/core/crypto': source('../core/src/crypto.ts'),
   '@smart-state/core': source('../core/src/index.ts'),
   '@smart-state/react/server': source('../react/src/server.ts'),
   '@smart-state/react': source('../react/src/index.ts'),

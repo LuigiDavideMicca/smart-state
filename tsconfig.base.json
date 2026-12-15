@@ -31,6 +31,9 @@
       "@smart-state/core/serializers": [
         "./packages/core/src/serializers.ts"
       ],
+      "@smart-state/core/crypto": [
+        "./packages/core/src/crypto.ts"
+      ],
       "@smart-state/vue": [
         "./packages/vue/src/index.ts"
       ],

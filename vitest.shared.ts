@@ -9,6 +9,7 @@ export const workspaceAlias: Record<string, string> = {
   '@smart-state/core/internal': source('./packages/core/src/internal.ts'),
   '@smart-state/core/idb': source('./packages/core/src/idb.ts'),
   '@smart-state/core/serializers': source('./packages/core/src/serializers.ts'),
+  '@smart-state/core/crypto': source('./packages/core/src/crypto.ts'),
   '@smart-state/core': source('./packages/core/src/index.ts'),
   '@smart-state/vue': source('./packages/vue/src/index.ts')
 }
