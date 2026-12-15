@@ -322,7 +322,8 @@ function createStore<T>(
     // so a write per keystroke doesn't cost a clearTimeout + setTimeout.
     if (expires !== undefined && armed !== undefined && armed <= expires + 1) return
     disarm()
-    if (expires === undefined) return
+    // on the server a store lives for one request: no timer outlives it
+    if (expires === undefined || !isClient) return
     // setTimeout fires at once past ~24.8 days: wait in steps and re-arm.
     const delay = Math.min(Math.max(expires - Date.now(), 0) + 1, 2 ** 31 - 1)
     armed = Date.now() + delay
@@ -398,7 +399,7 @@ function createStore<T>(
     value = next
     // Store the upgraded shape once, so the next load does not migrate again.
     // Not broadcast: other tabs migrate on their own.
-    if (migrated && context === 'read') writeNow(false)
+    if (migrated && context === 'read' && isClient) writeNow(false)
     return changed
   }
 
@@ -472,7 +473,14 @@ function createStore<T>(
       return andThen(text === null ? storage!.removeItem(key!) : storage!.setItem(key!, text), () => {
         lastWritten = text
         if (broadcast) {
-          channel?.postMessage(text)
+          if (channel) channel.postMessage(text)
+          else if (isClient && syncMode() === 'broadcast' && typeof BroadcastChannel !== 'undefined') {
+            // nobody listens in this tab (a by-key write to a freed key):
+            // the other tabs still hear it, through a channel of the moment
+            const once = new BroadcastChannel(channelName(key!, session))
+            once.postMessage(text)
+            once.close()
+          }
           tellPeers({ raw: text })
         }
       })
@@ -601,7 +609,9 @@ function createStore<T>(
     set: (next) => {
       if (store.forward) return store.forward.set(next)
       const resolved = resolveNext(next, store.get())
-      if (Object.is(resolved, value)) return
+      // before the stored value has arrived, the same value is still a choice
+      // the user made: it must win over what storage holds
+      if (Object.is(resolved, value) && (ready || !started)) return
       const debounce = store.options.writeDebounce
       assign(resolved, debounce !== undefined)
       if (debounce === undefined) writeNow()

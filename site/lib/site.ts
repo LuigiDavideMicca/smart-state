@@ -27,7 +27,7 @@ export const BLOG_POST = "https://luigimicca.com/en/blog/persistent-state-in-rea
 
 export const TAGLINE = "State that remembers, in every framework";
 export const DESCRIPTION =
-  "smart-state is state that remembers, for React, Vue, Nuxt, Solid, Svelte and plain JavaScript: persistent, shared across components, tabs and frameworks, with TTL, versioned migrations, schema validation and debounced writes. About 4 kB, zero dependencies.";
+  "smart-state is state that remembers, for React, Vue, Nuxt, Solid, Svelte and plain JavaScript: persistent, shared across components, tabs and frameworks, with TTL, versioned migrations, schema validation and debounced writes. About 5 kB, zero dependencies.";
 
 // what a page's head is made of, the same way on every page: its title and
 // words, and its canonical address under its site's origin. The image a

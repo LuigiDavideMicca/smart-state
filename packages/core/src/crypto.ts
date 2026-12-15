@@ -15,7 +15,12 @@ export interface EncryptedOptions<T> {
 const PREFIX = 'enc1:'
 const IV_BYTES = 12
 
-const toBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes))
+// in chunks: spreading a whole large value as arguments overflows the stack
+const toBase64 = (bytes: Uint8Array): string => {
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(binary)
+}
 const fromBase64 = (text: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(text), (c) => c.charCodeAt(0))
 
 /**
@@ -26,8 +31,14 @@ const fromBase64 = (text: string): Uint8Array<ArrayBuffer> => Uint8Array.from(at
 export function encrypted<T>(options: EncryptedOptions<T>): Serializer<T> {
   const { serializer = json as Serializer<T> } = options
   let key: Promise<CryptoKey> | undefined
-  const keyOf = (): Promise<CryptoKey> =>
-    (key ??= typeof options.key === 'function' ? options.key() : Promise.resolve(options.key))
+  const keyOf = (): Promise<CryptoKey> => {
+    if (!key) {
+      key = typeof options.key === 'function' ? options.key() : Promise.resolve(options.key)
+      // a key function that failed (no passphrase yet) is asked again next time
+      key.catch(() => (key = undefined))
+    }
+    return key
+  }
   return {
     write: async (value) => {
       const plain = new TextEncoder().encode(await serializer.write(value))

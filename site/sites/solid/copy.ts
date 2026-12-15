@@ -10,7 +10,7 @@ export const copy: SiteCopy = {
     h1: "A Solid signal that",
     h1em: "remembers.",
     lede:
-      "createSmartState reads like createSignal and keeps its value: through a reload, across every component on its key, in every open tab. It expires, migrates and validates what it reads, renders safely in SolidStart, and weighs about 4 kB with its engine.",
+      "createSmartState reads like createSignal and keeps its value: through a reload, across every component on its key, in every open tab. It expires, migrates and validates what it reads, renders safely in SolidStart, and weighs about 5 kB with its engine.",
     code: {
       file: "Theme.tsx",
       lang: "tsx",

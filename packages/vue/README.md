@@ -1,6 +1,6 @@
 # @smart-state/vue
 
-A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3, derived from React's `useState` and grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included, readable on the server), a reactive storage key, SSR safety, zero third-party dependencies and ~3.7 kB min+gzip (engine included).
+A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3, derived from React's `useState` and grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included, readable on the server), a reactive storage key, SSR safety, zero third-party dependencies and ~5.5 kB min+gzip (engine included).
 
 [![npm](https://img.shields.io/npm/v/@smart-state/vue)](https://www.npmjs.com/package/@smart-state/vue)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -326,7 +326,7 @@ A pending write is flushed when the component unmounts and when the page is hidd
 
 | Capability                          | `@smart-state/vue` | `@vueuse/core` `useStorage` | `pinia-plugin-persistedstate` |
 | ----------------------------------- | :---------------: | :-------------------------: | :---------------------------: |
-| Bundle size (min+gzip)              | ~3.8 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
+| Bundle size (min+gzip)              | ~5.5 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
 | React-style tuple + functional updater | ✅             | ❌ (single ref)             | ❌ (store plugin)             |
 | TTL / expiry of persisted values    | ✅                | ❌                          | ❌                            |
 | Versioned migrations                | ✅                | ❌                          | ❌                            |

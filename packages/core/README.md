@@ -1,6 +1,6 @@
 # @smart-state/core
 
-The framework-free heart of the [smart-state family](https://github.com/LuigiDavideMicca/smart-state): state that **remembers**. Persistent (localStorage, sessionStorage, cookies or your own storage), shared by key, synced across tabs, with TTL expiry, versioned migrations, Standard Schema validation and debounced writes. Zero dependencies, no framework, no `'use client'`: safe on the server. **~4 kB** min+gzip for everything it exports.
+The framework-free heart of the [smart-state family](https://github.com/LuigiDavideMicca/smart-state): state that **remembers**. Persistent (localStorage, sessionStorage, cookies or your own storage), shared by key, synced across tabs, with TTL expiry, versioned migrations, Standard Schema validation and debounced writes. Zero dependencies, no framework, no `'use client'`: safe on the server. **~4.6 kB** min+gzip for its main entry; IndexedDB, serializers, encryption and devtools are opt-in entries of 0.4–0.7 kB.
 
 [![npm](https://img.shields.io/npm/v/@smart-state/core)](https://www.npmjs.com/package/@smart-state/core)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)

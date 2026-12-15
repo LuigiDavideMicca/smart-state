@@ -23,7 +23,7 @@ jobs:
         run: bun run typecheck
       - name: Test (each package + the conformance suite)
         run: bun run test
-      - name: Size budget (5.5 kB min+gzip per binding, engine included; the core's subpaths less)
+      - name: Size budget (6 kB min+gzip per binding, engine included; the core's subpaths less)
         run: bun run size
       - name: Pack every package and check the tarballs
         run: bun run pack

@@ -36,3 +36,11 @@ describe('richJson', () => {
     expect(roundTrip(tricky)).toEqual(tricky)
   })
 })
+
+describe('richJson and prototypes', () => {
+  it('a stored __proto__ key is a plain field, not a prototype', () => {
+    const revived = richJson.read('{"a":{"__proto__":{"isAdmin":true}}}') as { a: Record<string, unknown> }
+    expect((revived.a as { isAdmin?: unknown }).isAdmin).toBeUndefined()
+    expect(Object.getPrototypeOf(revived.a)).toBe(Object.prototype)
+  })
+})

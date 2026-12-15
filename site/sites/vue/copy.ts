@@ -192,7 +192,7 @@ const [sidebar] = useState(true, {
     href: "/docs/cookies-and-ssr",
   },
 
-  fair: "VueUse's useStorage is a fine composable, and if it already covers what you store, keep it. If your state lives in Pinia stores, pinia-plugin-persistedstate is the natural pick, and the two coexist with this package. @smart-state/vue is for the values that need more than a write to localStorage: an expiry, a version to migrate from, validation of what comes back, debounced writes, a key that changes, a cookie the server can read. All of it behind one call, typed, in about 4 kB.",
+  fair: "VueUse's useStorage is a fine composable, and if it already covers what you store, keep it. If your state lives in Pinia stores, pinia-plugin-persistedstate is the natural pick, and the two coexist with this package. @smart-state/vue is for the values that need more than a write to localStorage: an expiry, a version to migrate from, validation of what comes back, debounced writes, a key that changes, a cookie the server can read. All of it behind one call, typed, in about 5.5 kB.",
 
   faq: [
     {
@@ -201,7 +201,7 @@ const [sidebar] = useState(true, {
     },
     {
       q: "How is it different from VueUse's useStorage?",
-      a: "Both give you a ref backed by storage. useState adds what useStorage leaves to you: a TTL that expires the value in every open tab, versioned migrations, Standard Schema validation, debounced writes flushed when the page is hidden, a storage key that can be a ref or a getter, and cookie storage the server can read. It is one package of about 4 kB rather than part of a larger toolkit.",
+      a: "Both give you a ref backed by storage. useState adds what useStorage leaves to you: a TTL that expires the value in every open tab, versioned migrations, Standard Schema validation, debounced writes flushed when the page is hidden, a storage key that can be a ref or a getter, and cookie storage the server can read. It is one package of about 5.5 kB rather than part of a larger toolkit.",
     },
     {
       q: "Do I need Pinia to persist state in Vue?",
@@ -224,7 +224,7 @@ const [sidebar] = useState(true, {
   closing: {
     h2: "Give your refs a",
     h2em: "memory.",
-    say: "One composable, one options object, about 4 kB. Start with persist and a storageKey, and add the rest when your app asks for it.",
+    say: "One composable, one options object, about 5.5 kB. Start with persist and a storageKey, and add the rest when your app asks for it.",
   },
 
   docs: [

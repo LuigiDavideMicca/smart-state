@@ -1,6 +1,6 @@
 # smart-state
 
-**State that remembers, in every framework.** One small engine for state that persists (localStorage, sessionStorage, cookies or your own storage), is shared by key with no provider, stays in sync across tabs, expires with a TTL, migrates old shapes, validates what comes back (Standard Schema) and debounces its writes. It is SSR-safe, and each binding is under 4 kB min+gzip with the engine included.
+**State that remembers, in every framework.** One small engine for state that persists (localStorage, sessionStorage, cookies or your own storage), is shared by key with no provider, stays in sync across tabs, expires with a TTL, migrates old shapes, validates what comes back (Standard Schema) and debounces its writes. It is SSR-safe, and each binding is about 5 kB min+gzip with the engine included.
 
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/LuigiDavideMicca/smart-state)](./LICENSE)
@@ -85,15 +85,15 @@ Then change the imports (`'smart-state'` → `'@smart-state/react'`, `'smart-sta
 
 ## Sizes
 
-Each binding's ESM entry bundled with the engine (esbuild, minified, gzip level 9, the framework left external). CI fails above 4 kB.
+Each binding's ESM entry bundled with the engine (esbuild, minified, gzip level 9, the framework left external). CI fails above 6 kB.
 
 | Package | min+gzip |
 | --- | --- |
-| `@smart-state/react` | 3.71 kB |
-| `@smart-state/vue` | 3.73 kB |
-| `@smart-state/solid` | 3.89 kB |
-| `@smart-state/svelte` | 3.83 kB |
-| `@smart-state/core` (every export) | 3.98 kB |
+| `@smart-state/react` | 4.61 kB |
+| `@smart-state/vue` | 5.53 kB |
+| `@smart-state/solid` | 4.95 kB |
+| `@smart-state/svelte` | 5.08 kB |
+| `@smart-state/core` (main entry) | 4.62 kB |
 | `@smart-state/react/server` | 1.06 kB |
 
 ## This repository
@@ -117,7 +117,7 @@ bun install
 bun run typecheck   # every package, type tests included
 bun run test        # each package's own suite + the conformance suite
 bun run build
-bun run size        # the 4 kB budget
+bun run size        # the 6 kB budget
 bun run pack        # pack every package as it would be published, and check the tarballs
 bun run smoke       # install the tarballs in fresh React, Vue, Nuxt, Solid and Svelte apps and build them
 ```

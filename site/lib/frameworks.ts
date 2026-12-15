@@ -199,7 +199,7 @@ export const FRAMEWORKS: Framework[] = [
         { what: "Debounced writes + flush on page hide", cells: [["yes"], ["no", "you write it"], ["no"]] },
         { what: "Same format as React, Vue, Solid, Svelte", cells: [["yes"], ["no"], ["no"]] },
       ],
-      fair: "If a value never expires, never changes shape and lives in one tab, localStorage is enough. The engine earns its 4 kB the first time a stored shape changes for users who already have the old one.",
+      fair: "If a value never expires, never changes shape and lives in one tab, localStorage is enough. The engine earns its 5 kB the first time a stored shape changes for users who already have the old one.",
     },
   },
 ];

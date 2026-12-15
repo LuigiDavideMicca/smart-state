@@ -3,7 +3,7 @@ import type { SiteCopy } from "@/lib/copy";
 export const copy: SiteCopy = {
   title: "@smart-state/svelte: persistent runes state for Svelte 5",
   description:
-    "smartState() for Svelte 5: a reactive .current that persists, syncs across tabs, expires, migrates and validates. A Svelte store too. SSR-safe, about 4 kB.",
+    "smartState() for Svelte 5: a reactive .current that persists, syncs across tabs, expires, migrates and validates. A Svelte store too. SSR-safe, about 5 kB.",
   tagline: "Runes that remember: persistent, shared, expiring state for Svelte 5 and SvelteKit.",
 
   hero: {

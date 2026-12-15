@@ -66,4 +66,14 @@ describe('Vue on the core store', () => {
     vi.useRealTimers()
     scope.stop()
   })
+
+  it('an in-place edit without deepWatch is not persisted', async () => {
+    const key = freshKey()
+    const scope = effectScope()
+    const [state] = scope.run(() => useState({ items: [] as string[] }, { persist: true, storageKey: key }))!
+    state.value.items.push('a')
+    await nextTick()
+    expect(localStorage.getItem(key)).toBeNull()
+    scope.stop()
+  })
 })
