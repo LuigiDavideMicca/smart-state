@@ -34,6 +34,6 @@ export interface Mounted<T> {
 }
 
 export interface Adapter {
-  name: 'react' | 'vue' | 'solid' | 'svelte' | 'vanilla'
+  name: 'react' | 'vue' | 'nuxt' | 'solid' | 'svelte' | 'vanilla'
   mount: <T>(initial: T, options: Options<T>) => Mounted<T>
 }

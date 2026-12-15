@@ -16,6 +16,8 @@ const alias = {
   '@smart-state/react/server': source('../react/src/server.ts'),
   '@smart-state/react': source('../react/src/index.ts'),
   '@smart-state/vue': source('../vue/src/index.ts'),
+  '@smart-state/nuxt/runtime': source('../nuxt/src/runtime/useSmartState.ts'),
+  '#app': source('../nuxt/tests/nuxt-app.ts'),
   '@smart-state/solid': source('../solid/src/index.ts'),
   '@smart-state/svelte': source('../svelte/src/index.ts')
 }

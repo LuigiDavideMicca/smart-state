@@ -25,7 +25,7 @@ import {
 } from '@smart-state/core/internal'
 import { configOf, isServer, isServerReadable, type SmartStateDefaults } from './shared'
 
-export { cookieStorage } from '@smart-state/vue'
+export { cookieStorage, useSmartSelector } from '@smart-state/vue'
 export type {
   CookieStorageOptions,
   Serializer,
@@ -386,7 +386,11 @@ export function useSmartState<T>(
   options: UseSmartStateOptions<T> = {}
 ): UseStateReturn<T> {
   const { payloadKey, ...rest } = withDefaults(options, configOf(tryUseNuxtApp()).defaults)
-  const key = payloadKey === false ? undefined : payloadKey || rest.storageKey || undefined
+  // a sessionStorage state gets a payload slot of its own: a localStorage
+  // state may use the same storageKey
+  const sessionPrefix = !rest.storage && rest.storageType === 'session' ? 'session:' : ''
+  const key =
+    payloadKey === false ? undefined : payloadKey || (rest.storageKey ? sessionPrefix + rest.storageKey : undefined)
 
   if (isServer) return useServerState(initialValue, rest, key)
 
@@ -405,7 +409,10 @@ export function useSmartState<T>(
     })
   }
   const registry = instances
-  let entry = registry.get(key)
+  // one state per storage and key, as in the core: the same key on
+  // localStorage and on sessionStorage is two states
+  const id = `${rest.storage ? 'custom' : (rest.storageType ?? 'local')}:${key}`
+  let entry = registry.get(id)
   if (!entry) {
     // the instance outlives the component that created it, as the shared
     // state does, until the last component using the key goes; its value
@@ -413,16 +420,16 @@ export function useSmartState<T>(
     const scope = effectScope(true)
     const result = scope.run(() => useClientState(initialValue, rest, key, nuxtApp))!
     entry = { result: result as UseStateReturn<unknown>, scope, users: 0, pinned: false }
-    registry.set(key, entry)
+    registry.set(id, entry)
   }
   const current = entry
   if (getCurrentInstance()) {
     current.users++
     onUnmounted(() => {
       current.users--
-      if (current.users === 0 && !current.pinned && registry.get(key) === current) {
+      if (current.users === 0 && !current.pinned && registry.get(id) === current) {
         current.scope.stop()
-        registry.delete(key)
+        registry.delete(id)
       }
     })
   } else {
