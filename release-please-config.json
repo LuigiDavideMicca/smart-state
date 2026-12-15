@@ -9,44 +9,41 @@
   "separate-pull-requests": false,
   "exclude-paths": [
     "site",
-    ".github/workflows/site.yml"
+    ".github/workflows/site.yml",
+    "packages/legacy",
+    "packages/browser",
+    "packages/conformance"
   ],
   "packages": {
     "packages/core": {
       "component": "@smart-state/core",
-      "package-name": "@smart-state/core"
+      "package-name": "@smart-state/core",
+      "release-as": "1.0.0"
     },
     "packages/react": {
       "component": "@smart-state/react",
-      "package-name": "@smart-state/react"
+      "package-name": "@smart-state/react",
+      "release-as": "1.0.0"
     },
     "packages/vue": {
       "component": "@smart-state/vue",
-      "package-name": "@smart-state/vue"
+      "package-name": "@smart-state/vue",
+      "release-as": "1.0.0"
     },
     "packages/nuxt": {
       "component": "@smart-state/nuxt",
-      "package-name": "@smart-state/nuxt"
+      "package-name": "@smart-state/nuxt",
+      "release-as": "1.0.0"
     },
     "packages/solid": {
       "component": "@smart-state/solid",
-      "package-name": "@smart-state/solid"
+      "package-name": "@smart-state/solid",
+      "release-as": "1.0.0"
     },
     "packages/svelte": {
       "component": "@smart-state/svelte",
-      "package-name": "@smart-state/svelte"
-    },
-    "packages/legacy/smart-state": {
-      "component": "smart-state",
-      "package-name": "smart-state"
-    },
-    "packages/legacy/vue-smart-state": {
-      "component": "vue-smart-state",
-      "package-name": "vue-smart-state"
-    },
-    "packages/legacy/nuxt-smart-state": {
-      "component": "nuxt-smart-state",
-      "package-name": "nuxt-smart-state"
+      "package-name": "@smart-state/svelte",
+      "release-as": "1.0.0"
     }
   },
   "plugins": [
@@ -59,10 +56,7 @@
         "@smart-state/vue",
         "@smart-state/nuxt",
         "@smart-state/solid",
-        "@smart-state/svelte",
-        "smart-state",
-        "vue-smart-state",
-        "nuxt-smart-state"
+        "@smart-state/svelte"
       ]
     }
   ],
