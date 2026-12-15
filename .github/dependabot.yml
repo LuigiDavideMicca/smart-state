@@ -11,6 +11,15 @@ updates:
     groups:
       bun:
         patterns: ["*"]
+    # majors that move what the packages are built and typed against: Solid 2
+    # (the solid package is tested on it by scripts/smoke/solid2, but the
+    # workspace still types against 1.x) and h3 2 (Nuxt 4 is on h3 1). Moving
+    # to either is a piece of work of its own, not a weekly bump
+    ignore:
+      - dependency-name: solid-js
+        update-types: ["version-update:semver-major"]
+      - dependency-name: h3
+        update-types: ["version-update:semver-major"]
   # the site (site/): its packages, its Go module and the base images of its
   # Dockerfile, which are pinned by digest
   - package-ecosystem: bun
@@ -20,6 +29,9 @@ updates:
     groups:
       site-bun:
         patterns: ["*"]
+    ignore:
+      - dependency-name: solid-js
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: gomod
     directory: /site
     schedule:
