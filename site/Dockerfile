@@ -44,7 +44,12 @@ RUN mkdir /out \
       esac; \
     done \
  && rm -rf /out/.borgo/cache \
- && cd /out && bun install --production --frozen-lockfile
+ && cd /out && bun install --production --frozen-lockfile \
+ # vue names typescript as an optional peer, and bun installs it: the native
+ # compiler is a go binary the site never runs, with go modules of its own
+ # that a scanner of this image reads (x/text 0.38, GO-2026-5970). the
+ # server renders compiled code, so the compiler stays in the build stage
+ && rm -rf node_modules/typescript node_modules/@typescript
 
 FROM oven/bun:1.4-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643
 ARG VERSION=dev
