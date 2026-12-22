@@ -45,6 +45,12 @@ RUN mkdir /out \
     done \
  && rm -rf /out/.borgo/cache \
  && cd /out && bun install --production --frozen-lockfile \
+ # sass-embedded, and what it alone brought, is a compiler for the build above
+ && rm -rf node_modules/sass-embedded* \
+ && for p in colorjs.io rxjs immutable @bufbuild/protobuf; do \
+      grep -rlF --include=package.json "\"$p\"" package.json node_modules \
+        | grep -qvF "node_modules/$p/" || rm -rf "node_modules/$p"; \
+    done \
  # vue names typescript as an optional peer, and bun installs it: the native
  # compiler is a go binary the site never runs, with go modules of its own
  # that a scanner of this image reads (x/text 0.38, GO-2026-5970). the
