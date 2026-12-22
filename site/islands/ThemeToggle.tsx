@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useTheme } from "borgo-framework";
 
 // Light or dark, one button. The theme is borgo's (theme.ts): a cookie the
@@ -6,25 +5,15 @@ import { useTheme } from "borgo-framework";
 // visitor chooses it is their system's. The icon is drawn by CSS from the
 // document's theme, not from this state, so hydration moves nothing.
 export default function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
-  // "system" is the browser's to resolve: unknown on the server
-  const [systemDark, setSystemDark] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const q = window.matchMedia("(prefers-color-scheme: dark)");
-    const read = () => setSystemDark(q.matches);
-    read();
-    q.addEventListener("change", read);
-    return () => q.removeEventListener("change", read);
-  }, []);
-
-  const dark = theme === "system" ? systemDark : theme === "dark";
+  // "system" is the browser's to resolve: resolved is undefined on the server
+  const { resolved, setTheme } = useTheme();
+  const dark = resolved === undefined ? undefined : resolved === "dark";
   return (
     <button
       type="button"
       className="theme"
       aria-label="Dark theme"
-      aria-pressed={dark ?? undefined}
+      aria-pressed={dark}
       data-theme-toggle=""
       onClick={() => setTheme(dark ? "light" : "dark")}
     >
