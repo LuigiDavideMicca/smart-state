@@ -25,8 +25,8 @@
         "@smart-state/vue": "workspace:*",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "solid-js": "^1.9.20",
-        "svelte": "^5.60.2",
+        "solid-js": "^1.9.21",
+        "svelte": "^5.61.0",
         "vite": "^8.4.2",
         "vue": "^3.5.47",
       },
@@ -48,14 +48,14 @@
         "fake-indexeddb": "^6",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "solid-js": "^1.9.20",
-        "svelte": "^5.60.2",
+        "solid-js": "^1.9.21",
+        "svelte": "^5.61.0",
         "vue": "^3.5.47",
       },
     },
     "packages/core": {
       "name": "@smart-state/core",
-      "version": "0.5.0",
+      "version": "1.0.0",
     },
     "packages/legacy/nuxt-smart-state": {
       "name": "nuxt-smart-state",
@@ -89,7 +89,7 @@
     },
     "packages/nuxt": {
       "name": "@smart-state/nuxt",
-      "version": "0.5.0",
+      "version": "1.0.0",
       "dependencies": {
         "@nuxt/kit": "^3.15.0 || ^4.0.0",
         "@smart-state/core": "workspace:^",
@@ -109,7 +109,7 @@
     },
     "packages/react": {
       "name": "@smart-state/react",
-      "version": "0.5.0",
+      "version": "1.0.0",
       "dependencies": {
         "@smart-state/core": "workspace:^",
       },
@@ -126,12 +126,12 @@
     },
     "packages/solid": {
       "name": "@smart-state/solid",
-      "version": "0.5.0",
+      "version": "1.0.0",
       "dependencies": {
         "@smart-state/core": "workspace:^",
       },
       "devDependencies": {
-        "solid-js": "^1.9.20",
+        "solid-js": "^1.9.21",
       },
       "peerDependencies": {
         "solid-js": "^1.8.0 || ^2.0.0",
@@ -139,13 +139,13 @@
     },
     "packages/svelte": {
       "name": "@smart-state/svelte",
-      "version": "0.5.0",
+      "version": "1.0.0",
       "dependencies": {
         "@smart-state/core": "workspace:^",
       },
       "devDependencies": {
         "@sveltejs/vite-plugin-svelte": "^7.3.3",
-        "svelte": "^5.60.2",
+        "svelte": "^5.61.0",
       },
       "peerDependencies": {
         "svelte": "^5.7.0",
@@ -153,7 +153,7 @@
     },
     "packages/vue": {
       "name": "@smart-state/vue",
-      "version": "0.5.0",
+      "version": "1.0.0",
       "dependencies": {
         "@smart-state/core": "workspace:^",
       },
@@ -1273,7 +1273,7 @@
 
     "smob": ["smob@1.6.2", "", {}, "sha512-RQsvleCbF8cVHEv+xuDGaA4pOizFqJ0GgjtMSRo6oP8pnN7WsigHgVGey6aILRBKv4W2YOMHLqbKdnB6hpB9fw=="],
 
-    "solid-js": ["solid-js@1.9.20", "", { "dependencies": { "csstype": "^3.1.0", "seroval": "~1.6.11", "seroval-plugins": "~1.6.8" } }, "sha512-7zEbPxRU5/hHX8O/rYtQ34p/wq44w09gv0u4+myOW5Ode8unKhoG5FbcGlqRXKqqDuDW9yOJ1OXoHgUUl/1f3Q=="],
+    "solid-js": ["solid-js@1.9.21", "", { "dependencies": { "csstype": "^3.1.0", "seroval": "~1.6.11", "seroval-plugins": "~1.6.8" } }, "sha512-KN9H1aPHJHJG3si1y1PUJVohSellzJ2U2ls7HyfaRgYhBuVcXt7djyrLrEShDERfF1V0KfRvNa/QoMowawQbVQ=="],
 
     "source-map": ["source-map@0.6.1", "", {}, "sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g=="],
 
@@ -1303,7 +1303,7 @@
 
     "supports-preserve-symlinks-flag": ["supports-preserve-symlinks-flag@1.0.0", "", {}, "sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w=="],
 
-    "svelte": ["svelte@5.60.2", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "@jridgewell/sourcemap-codec": "^1.6.0", "@sveltejs/acorn-typescript": "^1.0.13", "@types/estree": "^1.0.9", "acorn": "^8.18.0", "aria-query": "5.3.1", "axobject-query": "^4.1.0", "clsx": "^2.1.1", "devalue": "^6.0.4", "esm-env": "^1.2.1", "esrap": "^2.4.2", "is-reference": "^3.0.3", "locate-character": "^3.0.0", "magic-string": "^0.30.11", "zimmerframe": "^1.1.2" } }, "sha512-AlsscDbX17QNh1MV4ZO/7a8XpjDrWTDX8Wv3QjHzFATvC7NL+z/PRvu0poBAkVZe8dvpvieGBqcJio7aopkh0A=="],
+    "svelte": ["svelte@5.61.0", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "@jridgewell/sourcemap-codec": "^1.6.0", "@sveltejs/acorn-typescript": "^1.0.13", "@types/estree": "^1.0.9", "acorn": "^8.18.0", "aria-query": "5.3.1", "axobject-query": "^4.1.0", "clsx": "^2.1.1", "devalue": "^6.0.4", "esm-env": "^1.2.1", "esrap": "^2.4.2", "is-reference": "^3.0.3", "locate-character": "^3.0.0", "magic-string": "^0.30.11", "zimmerframe": "^1.1.2" } }, "sha512-XRrFBqxmxrG3E/XYjxjq0fplc+fjIS//mR6+3jJqybxWoClOMQ+zmByv/j1nY5oLwLfTvZCzBjbMCDLq5wdNUA=="],
 
     "svgo": ["svgo@4.1.0", "", { "dependencies": { "commander": "^11.1.0", "css-select": "^6.0.0", "css-tree": "^3.0.1", "css-what": "^7.0.0", "csso": "^5.0.5", "picocolors": "^1.1.1", "sax": "1.6.1" }, "bin": { "svgo": "bin/svgo.js" } }, "sha512-bkxnTg1kSU0guhIBmibA6UUhrQmPVA1XsQLN+ylCd+UWzbnLkySOcXpyk1mrl05f+pcaCx2eHb+sp6BgMZWX+Q=="],
 
