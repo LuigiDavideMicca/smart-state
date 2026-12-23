@@ -8,6 +8,7 @@
     "build": "bun run prepare:site && borgo build",
     "start": "borgo start",
     "doctor": "borgo doctor",
+    "check": "borgo check --all-sites --strict --fragments error --no-browser",
     "typecheck": "bun run prepare:site && tsc --noEmit && bun scripts/check-snippets.ts",
     "test:e2e": "node scripts/e2e.ts",
     "test:demos": "node scripts/demos.ts",

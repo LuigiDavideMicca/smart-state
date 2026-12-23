@@ -40,6 +40,8 @@ BORGO_SITE=vue bunx borgo check --strict                  # borgo's own crawl of
 
 **A new release** of the packages reaches the site through `package.json` (`^0.5.0`): bump the range for a new minor, run `bun install` and commit `bun.lock`.
 
+`bun run check` starts the build by itself and crawls the six sites, no browser needed: every link, every `#section` one names, canonicals and cards. CI runs it, since the build checks the links between the guide's files and not the ones the pages make.
+
 The image is built from the root of the repository, because the site reads the packages:
 
 ```bash

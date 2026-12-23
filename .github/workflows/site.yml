@@ -39,6 +39,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run build
+      # every link and #section of the six sites, crawled: the build checks the
+      # guide's own links, not the ones the pages make
+      - run: bun run check
       - name: go
         run: |
           test -z "$(gofmt -l main.go)"
