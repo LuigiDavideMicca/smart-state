@@ -1,8 +1,9 @@
 import { href } from "borgo-framework";
 import type { Head, HeadContext } from "borgo-framework";
+import { icon } from "@/lib/site";
 import { here } from "@/sites";
 
-export const head = (_: unknown, { site }: HeadContext): Head => ({ title: `Something broke · ${here(site).brand}`, meta: [{ name: "robots", content: "noindex" }] });
+export const head = (_: unknown, { site }: HeadContext): Head => ({ title: `Something broke · ${here(site).brand}`, meta: [{ name: "robots", content: "noindex" }], links: [icon(here(site))] });
 export const hydrate = false;
 
 export default function ServerError() {
