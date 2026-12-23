@@ -11,7 +11,7 @@
 # the base images are pinned by digest, the tag beside it for the reader:
 # a tag moves, a digest does not, and Dependabot proposes the next one
 FROM golang:1.27@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build
-COPY --from=oven/bun:1.4@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=oven/bun:1.5@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /repo/site
 
 COPY site/package.json site/bun.lock* ./
@@ -57,7 +57,7 @@ RUN mkdir /out \
  # server renders compiled code, so the compiler stays in the build stage
  && rm -rf node_modules/typescript node_modules/@typescript
 
-FROM oven/bun:1.4-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643
+FROM oven/bun:1.5-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="smart-state-site" \
       org.opencontainers.image.description="The site of the smart-state family, a borgo app" \

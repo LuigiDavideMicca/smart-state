@@ -1,3 +1,10 @@
+---
+title: Debounce and flush
+description: Bind an input to .current and write storage once the typing pauses, without losing the last keystroke.
+group: Guides
+order: 80
+---
+
 A textarea bound to a persisted `.current` writes storage on every keystroke. `writeDebounce` waits until the typing pauses for that many milliseconds, and writes once.
 
 ```svelte title=Draft.svelte

@@ -1,3 +1,10 @@
+---
+title: Validation and migrations
+description: "Standard Schema validation, versioned migrations and defaults for new fields: treat storage as untrusted input."
+group: Guides
+order: 50
+---
+
 Whatever is in storage was written by an older release of your app, by another tab, or by a user with the devtools open. Treat it as input: validate it on the way in, and upgrade the shapes older releases stored instead of crashing on them.
 
 ## Standard Schema

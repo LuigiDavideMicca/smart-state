@@ -1,7 +1,8 @@
 import { Island, href, useSite, type HeadContext, type LoaderContext } from "borgo-framework";
 import { SponsorNote } from "@/components/Sponsor";
 import { pageCard } from "@/lib/card";
-import { docHref, guideOf } from "@/components/DocPage";
+import { docHref } from "@/components/DocPage";
+import { groupsOf, guideOf } from "@/lib/content";
 import { seo } from "@/lib/site";
 import { here, type SiteData } from "@/sites";
 
@@ -13,17 +14,14 @@ export const revalidate = 3600;
 
 export async function loader({ site }: LoaderContext) {
   const own = here(site);
-  const { docs, docGroups, version } = await guideOf(own);
+  const { version } = await import("@/samples.gen");
   const intro = own.id === "family" ? null : (await import("@/lib/copies")).COPY[own.id].docsIndex;
   return {
     version,
     intro,
-    groups: docGroups.map((g) => ({
+    groups: groupsOf(guideOf(own.id)).map((g) => ({
       name: g.name,
-      pages: g.slugs.map((s) => {
-        const d = docs.find((x) => x.slug === s)!;
-        return { slug: d.slug, title: d.title, description: d.description, minutes: d.minutes };
-      }),
+      pages: g.pages.map(({ slug, title, description, minutes }) => ({ slug, title, description, minutes })),
     })),
   };
 }

@@ -1,3 +1,10 @@
+---
+title: Validation and migrations
+description: Validate stored values with Zod, Valibot or ArkType, upgrade old shapes with versioned migrations, and add defaults for new fields.
+group: Guides
+order: 40
+---
+
 Whatever is in `localStorage` was written by an older release of your app, by a browser extension, or by a user poking at DevTools. Your component's types say nothing about it. Treat storage as untrusted input: validate what you read, and upgrade what older releases wrote instead of crashing on it in render.
 
 ## Standard Schema

@@ -165,38 +165,10 @@ useHead({ htmlAttrs: { class: theme } })
     say: "Install @smart-state/nuxt, add it to modules, and the next useSmartState you write already knows how to remember, render on the server and stay in step across tabs.",
   },
 
-  docs: [
-    { slug: "getting-started", group: "Start", title: "Getting started", description: "Add the module, write your first state, and make it remember, with no import line." },
-    { slug: "module-options", group: "Start", title: "Module options", description: "App-wide defaults for useSmartState and useCookieStorage in nuxt.config, and NUXT_PUBLIC_ variables that change them per deploy." },
-    { slug: "no-flash-theme", group: "Server rendering", title: "The no-flash theme", description: "The flagship recipe: a theme in a cookie the server reads, so the first paint is already right." },
-    { slug: "cookies", group: "Server rendering", title: "useCookieStorage", description: "Cookies the server reads from the request and answers with Set-Cookie, on Nitro 2 and 3, and read in server routes too." },
-    { slug: "payload-and-hydration", group: "Server rendering", title: "Payload and hydration", description: "How a value travels from the server to the client, which one wins, and how the page hydrates without a mismatch." },
-    { slug: "server-writes", group: "Server rendering", title: "Writing on the server", description: "How setState during SSR becomes a Set-Cookie in the browser's own format, and what the server leaves out." },
-    { slug: "validation-and-migrations", group: "Guides", title: "Validation and migrations", description: "Treat cookies and storage as input: Standard Schema or parse, versioned migrations, merged defaults, and the payload." },
-    { slug: "options", group: "Reference", title: "Options", description: "Every option of useSmartState: the ones @smart-state/vue gives it, and payloadKey, which the module adds." },
-    { slug: "why-the-alias", group: "Reference", title: "Why useSmartState", description: "Nuxt already has a useState. Why the module adds useSmartState beside it, and when to reach for useState, useCookie or this." },
-    { slug: "typescript", group: "Reference", title: "TypeScript", description: "Inferred and annotated states, the auto-imported types, typed keys, and the module options type." },
-    { slug: "api", group: "Reference", title: "API reference", description: "Every auto-import, every module option and every export of @smart-state/nuxt." },
-  ],
-
   docsIndex: {
     h1: "The guide to",
     h1em: "@smart-state/nuxt.",
     lede: "From the first state to the server's Set-Cookie: how the module renders persistent state on the server, carries it in the payload and hydrates without a flash. Short pages and real code.",
-  },
-
-  examples: {
-    title: "Examples",
-    description: "Complete Nuxt recipes: a no-flash theme, a consent banner, a server-set cookie, a form draft, a TTL, migrations, config defaults and typed keys.",
-    h1: "Recipes for",
-    h1em: "real Nuxt apps.",
-  },
-
-  migrate: {
-    title: "Migrating from nuxt-smart-state",
-    description: "nuxt-smart-state is now @smart-state/nuxt. Swap the package and the modules entry; auto-imports, options and stored data stay the same.",
-    h1: "From nuxt-smart-state to",
-    h1em: "@smart-state/nuxt.",
   },
 
   changelog: {

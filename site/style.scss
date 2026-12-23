@@ -1775,8 +1775,10 @@ pre.code {
       font-size: 0.86em;
     }
   }
+  // after its heading's text in the html, beside the first line on the page
   .anchor {
     position: absolute;
+    top: 0;
     left: -0.9em;
     color: var(--muted);
     text-decoration: none;
@@ -1786,7 +1788,8 @@ pre.code {
   }
   h2:hover .anchor,
   h3:hover .anchor,
-  h4:hover .anchor {
+  h4:hover .anchor,
+  .anchor:focus-visible {
     opacity: 1;
   }
   p,
@@ -1817,7 +1820,7 @@ pre.code {
   strong {
     font-weight: 650;
   }
-  .table {
+  .table-wrap {
     // positioned, so an absolute box in a cell scrolls with the table
     position: relative;
     margin: 1.4em 0;

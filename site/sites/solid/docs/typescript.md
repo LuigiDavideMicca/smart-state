@@ -1,3 +1,10 @@
+---
+title: TypeScript and typed keys
+description: Inference, options that don't compile when they make no sense, typed keys with SmartStateRegistry, and every exported type.
+group: Reference
+order: 100
+---
+
 The package is written in TypeScript with strict settings and ships its types. Its type-level tests run next to the runtime ones, so the types on this page are checked on every build.
 
 ## Inference

@@ -18,7 +18,7 @@ export const revalidate = 3600;
 // the family's home, or a framework site's (components/FwHome.tsx)
 export async function loader({ site: asked }: LoaderContext) {
   const { id: site } = here(asked);
-  const { version, samples, sizes, sites } = await import("@/content.gen");
+  const { version, samples, sizes, homes } = await import("@/samples.gen");
   if (site === "family") return { version, family: { samples, sizes, numbers: await stats() }, child: null };
   const { COPY } = await import("@/lib/copies");
   return {
@@ -28,7 +28,7 @@ export async function loader({ site: asked }: LoaderContext) {
       site,
       copy: COPY[site],
       size: sizes[site === "nuxt" ? "vue" : site],
-      code: sites[site].code,
+      code: homes[site],
       demos: { prefs: samples.prefs[site], tabs: samples.tabs[site], otp: samples.otp[site] },
     },
   };

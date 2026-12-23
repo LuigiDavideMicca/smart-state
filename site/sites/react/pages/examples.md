@@ -1,3 +1,10 @@
+---
+title: Examples
+description: "Complete React and Next.js examples: an App Router layout with no flash, a Vite SPA, a form draft, an expiring code, a migrated cart, typed keys."
+h1: Copy, paste,
+h1em: ship.
+---
+
 Complete files, ready to paste into a React or Next.js app. Each one runs as it is with `@smart-state/react` installed; the comments say why each line is there.
 
 ## Next.js App Router: preferences with no flash

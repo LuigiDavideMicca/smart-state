@@ -1,3 +1,10 @@
+---
+title: The Options API plugin
+description: SmartStatePlugin, and this.$useSmartState in components written with the Options API.
+group: Guides
+order: 100
+---
+
 With `<script setup>` or a `setup()` function, import `useState` directly: that is the recommended path. For components written with the Options API, the package has a plugin.
 
 ## Install the plugin

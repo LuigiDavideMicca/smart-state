@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare:site": "bun scripts/content.ts",
+    "prepare:site": "bun scripts/samples.ts",
     "dev": "bun run prepare:site && borgo dev",
     "build": "bun run prepare:site && borgo build",
     "start": "borgo start",
     "doctor": "borgo doctor",
+    "check": "borgo check --all-sites --strict --fragments error --no-browser",
     "typecheck": "bun run prepare:site && tsc --noEmit && bun scripts/check-snippets.ts",
     "test:e2e": "node scripts/e2e.ts",
     "test:demos": "node scripts/demos.ts",
@@ -20,7 +21,7 @@
     "@smart-state/solid": "^1.0.0",
     "@smart-state/svelte": "^1.0.0",
     "@smart-state/vue": "^1.0.0",
-    "borgo-framework": "^1.6.0",
+    "borgo-framework": "^1.7.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "satori": "^0.65.0",
@@ -29,12 +30,12 @@
     "vue": "^3.5.47"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
+    "@types/bun": "^1.5.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "highlight.js": "^11.12.0",
-    "marked": "^18.4.1",
+    "highlight.js": "^11.13.0",
     "playwright": "1.66.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
   }
 }

@@ -1,3 +1,10 @@
+---
+title: TTL and expiry
+description: Values that expire on their own, counted from the last write, in every open tab and in storage.
+group: Guides
+order: 40
+---
+
 `ttl` is the number of milliseconds a persisted value stays fresh. Once it has passed, the state goes back to its initial value.
 
 ```ts

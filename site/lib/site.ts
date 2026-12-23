@@ -29,6 +29,11 @@ export const TAGLINE = "State that remembers, in every framework";
 export const DESCRIPTION =
   "smart-state is state that remembers, for React, Vue, Nuxt, Solid, Svelte and plain JavaScript: persistent, shared across components, tabs and frameworks, with TTL, versioned migrations, schema validation and debounced writes. About 5 kB, zero dependencies.";
 
+// the icon in the tab: a framework's site wears its colour there too. It
+// takes the place of index.html's, so every head names it, the 404's and the
+// 500's as well
+export const icon = (site: Here) => ({ rel: "icon", href: site.id === "family" ? "/favicon.svg" : `/favicon-${site.id}.svg`, type: "image/svg+xml" });
+
 // what a page's head is made of, the same way on every page: its title and
 // words, and its canonical address under its site's origin. The image a
 // shared link unfolds into is the page's card, which borgo names in the head
@@ -48,5 +53,5 @@ export function seo(site: Here, path: string, title: string, description: string
     { name: "twitter:title", content: full },
     { name: "twitter:description", content: description },
   ];
-  return { title: full, lang: "en", meta, links: [{ rel: "canonical", href: url }], ...(opts.jsonLd ? { jsonLd: opts.jsonLd } : {}) };
+  return { title: full, lang: "en", meta, links: [{ rel: "canonical", href: url }, icon(site)], ...(opts.jsonLd ? { jsonLd: opts.jsonLd } : {}) };
 }

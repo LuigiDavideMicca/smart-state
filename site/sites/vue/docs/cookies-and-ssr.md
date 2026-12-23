@@ -1,3 +1,10 @@
+---
+title: Cookies, SSR and Nuxt
+description: "Server rendering without a mismatch, hydrate: 'mounted', cookie storage, and readSmartCookie for the stored value from the first byte."
+group: Guides
+order: 80
+---
+
 `@smart-state/vue` renders on the server without a guard in your code. This page covers what happens there, the one decision you make about hydration, and the cookie recipe that lets the server render the stored value instead of the initial one. In Nuxt, the module does all of it for you: see [the Nuxt recipe](#the-nuxt-recipe).
 
 ## What happens on the server

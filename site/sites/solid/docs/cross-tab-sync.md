@@ -1,3 +1,10 @@
+---
+title: Cross-tab sync
+description: Keep a Solid signal the same in every tab, over the storage event or a BroadcastChannel, sessionStorage included.
+group: Guides
+order: 70
+---
+
 `syncTabs` keeps a persisted state the same in every tab of the same origin. Set it in one tab, and in the others the accessor returns the new value and everything reading it updates.
 
 ```ts

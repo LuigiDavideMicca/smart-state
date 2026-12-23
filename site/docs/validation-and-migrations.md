@@ -1,3 +1,10 @@
+---
+title: Validation and migrations
+description: "Standard Schema validation, versioned migrations and defaults for new fields: storage is untrusted input."
+group: Features
+order: 50
+---
+
 Storage data is user-editable, and it survives your releases. Treat it as untrusted input: validate what you read, and upgrade what older releases wrote instead of crashing on it.
 
 ## Standard Schema

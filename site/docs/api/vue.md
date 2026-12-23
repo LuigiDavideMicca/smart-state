@@ -1,3 +1,10 @@
+---
+title: "@smart-state/vue"
+description: useState with a reactive key, deepWatch, shallow and hydrate, SmartStatePlugin and cookies.
+group: API
+order: 240
+---
+
 ```bash
 npm install @smart-state/vue
 ```

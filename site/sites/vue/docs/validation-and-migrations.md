@@ -1,3 +1,10 @@
+---
+title: Validation and migrations
+description: "Standard Schema validation, versioned migrations, and values left by a newer release: treat what storage gives back as untrusted input."
+group: Guides
+order: 50
+---
+
 Storage is user-editable, and it outlives your releases: anyone can open the devtools and type into it, and a value written by last year's build is still there today. Treat what comes back as untrusted input.
 
 ## Schema validation

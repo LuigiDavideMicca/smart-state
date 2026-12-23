@@ -1,37 +1,29 @@
 import type { Head, HeadContext } from "borgo-framework";
 import { href, notFound } from "borgo-framework";
-import type { DocPage as Doc } from "@/content.gen";
 import { pageCard } from "@/lib/card";
+import { groupsOf, guideOf } from "@/lib/content";
 import { AUTHOR, AUTHOR_SITE, REPO, seo } from "@/lib/site";
 import { here, type Here } from "@/sites";
 
 // a page of the guide by its slug: the API reference's pages are api/<package>
 export const docHref = (slug: string) => (slug.startsWith("api/") ? href("/docs/api/[pkg]", { pkg: slug.slice(4) }) : href("/docs/[slug]", { slug }));
 
-// the guide of the site the request is for: the family's, or a framework's
-export async function guideOf(site: Here) {
-  const gen = await import("@/content.gen");
-  if (site.id === "family") return { docs: gen.docs, docGroups: gen.docGroups, version: gen.version };
-  const own = gen.sites[site.id];
-  return { docs: own.docs, docGroups: own.docGroups, version: gen.version };
-}
-
 // a page of the guide, by slug: the guide's pages and the API reference's
 export async function docLoader(site: Here, slug: string) {
-  const { docs, docGroups, version } = await guideOf(site);
+  const docs = guideOf(site.id);
   const at = docs.findIndex((d) => d.slug === slug);
+  const doc = docs[at];
   // a page that is not in the guide is the 404 page, with a 404, and so is
   // its card: a slug echoed into a title would draw a card for any address
-  if (at < 0) return notFound();
-  const doc = docs[at]!;
-  const link = (i: number) => (docs[i] ? { slug: docs[i].slug, title: docs[i].title } : null);
-  const titles = new Map(docs.map((d) => [d.slug, d.title]));
+  if (!doc) return notFound();
+  const link = (d?: (typeof docs)[number]) => (d ? { slug: d.slug, title: d.title } : null);
+  const { version } = await import("@/samples.gen");
   return {
     version,
     doc,
-    prev: link(at - 1),
-    next: link(at + 1),
-    groups: docGroups.map((g) => ({ name: g.name, pages: g.slugs.map((s) => ({ slug: s, title: titles.get(s) ?? s })) })),
+    prev: link(docs[at - 1]),
+    next: link(docs[at + 1]),
+    groups: groupsOf(docs).map((g) => ({ name: g.name, pages: g.pages.map((d) => ({ slug: d.slug, title: d.title })) })),
   };
 }
 
@@ -66,7 +58,7 @@ export const docHead = ({ doc }: DocProps, { site }: HeadContext): Head => {
 };
 export const docCard = pageCard<DocProps>(({ doc }) => ({ kicker: `docs / ${doc.group.toLowerCase()}`, title: doc.title }));
 
-export function DocView({ version, doc, prev, next, groups }: DocProps & { doc: Doc }) {
+export function DocView({ version, doc, prev, next, groups }: DocProps) {
   return (
     <div className="doc">
       <aside className="doc-side" aria-label="The guide">

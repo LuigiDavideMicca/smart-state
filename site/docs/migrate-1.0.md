@@ -1,3 +1,10 @@
+---
+title: Upgrading to 1.0
+description: "From 0.5 to 1.0: what can need a change, and what you get."
+group: Reference
+order: 190
+---
+
 Most apps move from 0.5 to 1.0 by changing a version number. Stored data needs nothing: the format is the same byte for byte, in both directions.
 
 ## Install

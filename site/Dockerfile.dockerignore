@@ -7,7 +7,7 @@
 !site/.borgo/page-routes.d.ts
 **/public/assets
 **/*.exe
-site/content.gen.ts
+site/samples.gen.ts
 site/pkg
 **/tests
 **/coverage

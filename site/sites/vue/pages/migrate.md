@@ -1,3 +1,10 @@
+---
+title: Migrating from vue-smart-state
+description: "vue-smart-state is now @smart-state/vue: same API, same options, same stored data. Two lines to move, and what changed in 0.5."
+h1: From vue-smart-state to
+h1em: "@smart-state/vue."
+---
+
 `vue-smart-state` is now `@smart-state/vue`. Same composable, same options, same stored data: the package changed its name when it joined the smart-state family, a set of packages for React, Vue, Nuxt, Solid and Svelte that share one engine, `@smart-state/core`, and one storage format.
 
 ## Nothing breaks if you wait

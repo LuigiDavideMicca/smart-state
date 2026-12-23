@@ -1,3 +1,10 @@
+---
+title: TTL and expiry
+description: Values that expire on their own, in every open tab and in storage, counted from the last write.
+group: Guides
+order: 40
+---
+
 `ttl` is how many milliseconds a persisted value stays fresh. When it runs out, the state goes back to its initial value: in memory, in every open tab, and in storage. Every template reading `.current` updates on its own, with no reload and no timer of yours.
 
 ```ts

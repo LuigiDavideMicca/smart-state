@@ -1,3 +1,10 @@
+---
+title: Migrating from nuxt-smart-state
+description: nuxt-smart-state is now @smart-state/nuxt. Swap the package and the modules entry; auto-imports, options and stored data stay the same.
+h1: From nuxt-smart-state to
+h1em: "@smart-state/nuxt."
+---
+
 `nuxt-smart-state` is now `@smart-state/nuxt`. It is the same module under the family's name: since 0.5.0 it lives in one repository with the React, Vue, Solid and Svelte packages, on one engine, `@smart-state/core`. For a Nuxt app the move is two lines, and your visitors' stored data needs nothing at all.
 
 ## Nothing breaks if you do nothing

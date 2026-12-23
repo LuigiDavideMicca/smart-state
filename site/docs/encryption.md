@@ -1,3 +1,10 @@
+---
+title: Encryption
+description: AES-GCM over WebCrypto as a serializer, and what it does and does not protect.
+group: Features
+order: 130
+---
+
 `encrypted()`, from `@smart-state/core/crypto`, is a serializer that seals the stored value with AES-GCM, through WebCrypto. About 0.6 kB.
 
 ```ts check

@@ -1,3 +1,10 @@
+---
+title: Getting started
+description: Install the package for your framework, write a first state, and make it remember.
+group: Start
+order: 10
+---
+
 smart-state is state that remembers. It starts out as your framework's own state (a `useState`, a ref, a signal, a rune) and grows the things real apps end up writing by hand: persistence, state shared by key, cross-tab sync, expiry, migrations, validation, debounced writes, and a cookie the server can read. No provider, no store to wire, zero dependencies, about 5 kB min+gzip with its engine.
 
 Every package is a thin binding over one engine, `@smart-state/core`, and writes one storage format: whichever framework wrote a value, any other reads it.

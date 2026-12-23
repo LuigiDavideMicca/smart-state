@@ -227,99 +227,10 @@ const [sidebar] = useState(true, {
     say: "One composable, one options object, about 5.5 kB. Start with persist and a storageKey, and add the rest when your app asks for it.",
   },
 
-  docs: [
-    {
-      slug: "getting-started",
-      group: "Start",
-      title: "Getting started",
-      description: "Install @smart-state/vue, write your first useState, make it remember, and share it between components without a store.",
-    },
-    {
-      slug: "persistence",
-      group: "Start",
-      title: "Persistence and storage",
-      description: "Storage keys, localStorage and sessionStorage, custom backends and serializers, deepWatch and shallow, defaults for new fields, reset and clear.",
-    },
-    {
-      slug: "reactive-key",
-      group: "Guides",
-      title: "A key that changes",
-      description: "A storageKey that is a ref, a computed or a getter: state per user, per document or per route, following the key without a remount.",
-    },
-    {
-      slug: "ttl",
-      group: "Guides",
-      title: "TTL and expiry",
-      description: "Values that expire on their own, counted from the last write, in every open tab and in storage.",
-    },
-    {
-      slug: "validation-and-migrations",
-      group: "Guides",
-      title: "Validation and migrations",
-      description: "Standard Schema validation, versioned migrations, and values left by a newer release: treat what storage gives back as untrusted input.",
-    },
-    {
-      slug: "debounce-and-flush",
-      group: "Guides",
-      title: "Debounce and flush",
-      description: "Write storage once the typing pauses, with v-model and deepWatch, and never lose the last keystroke.",
-    },
-    {
-      slug: "cross-tab-sync",
-      group: "Guides",
-      title: "Cross-tab sync",
-      description: "Keep a Vue ref the same in every tab, over the storage event or a BroadcastChannel, with every arriving value validated.",
-    },
-    {
-      slug: "cookies-and-ssr",
-      group: "Guides",
-      title: "Cookies, SSR and Nuxt",
-      description: "Server rendering without a mismatch, hydrate: 'mounted', cookie storage, and readSmartCookie for the stored value from the first byte.",
-    },
-    {
-      slug: "outside-components",
-      group: "Guides",
-      title: "Outside components",
-      description: "useState in a module, a router guard, an API client, an effect scope or a Pinia setup store, and next to other frameworks.",
-    },
-    {
-      slug: "options-api",
-      group: "Guides",
-      title: "The Options API plugin",
-      description: "SmartStatePlugin, and this.$useSmartState in components written with the Options API.",
-    },
-    {
-      slug: "typescript",
-      group: "Reference",
-      title: "TypeScript",
-      description: "Inference, annotating wide values, schemas that must match the state, typed keys and the exported types.",
-    },
-    {
-      slug: "api",
-      group: "Reference",
-      title: "API reference",
-      description: "Every export, every option and every type of @smart-state/vue, the order of a read, and the stored format.",
-    },
-  ],
-
   docsIndex: {
     h1: "The",
     h1em: "guide.",
     lede: "From the first useState to server rendering, in reading order. Every page is written for Vue: refs, v-model, script setup, the Options API and Nuxt.",
-  },
-
-  examples: {
-    title: "Examples",
-    description: "Complete Vue examples of @smart-state/vue: a Vite app, Nuxt and plain SSR, form drafts, a key per record, TTL, migrations, the Options API, typed keys.",
-    h1: "Examples to",
-    h1em: "paste.",
-  },
-
-  migrate: {
-    title: "Migrating from vue-smart-state",
-    description: "vue-smart-state is now @smart-state/vue: same API, same options, same stored data. Two lines to move, and what changed in 0.5.",
-    h1: "From vue-smart-state to",
-    h1em: "@smart-state/vue.",
   },
 
   changelog: {

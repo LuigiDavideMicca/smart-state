@@ -100,6 +100,46 @@ const browser = await chromium.launch({ args: t.args });
   await ctx.close();
 }
 
+// ─── the page's own script (client/site.js) and its icon
+{
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 } });
+  // the origin is http here, where a browser has no clipboard: one that remembers
+  await ctx.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => void (document.documentElement.dataset.copied = text) } }));
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  const icon = t.family ? "/favicon.svg" : `/favicon-${t.site}.svg`;
+  for (const path of ["/", "/nothing-here"]) {
+    const icons = [...(await t.get(path)).text.matchAll(/<link rel="icon" href="([^"]+)"/g)].map((m) => m[1]);
+    check(icons.length === 1 && icons[0] === icon, `${path} names one icon, this site's, from the server: ${icons.join(", ")}`);
+  }
+  check((await t.get(icon)).status === 200, `${icon} is there`);
+  await page.goto(origin + "/docs/getting-started", { waitUntil: "networkidle" });
+  await page.click("[data-menu-toggle]");
+  check((await page.getAttribute("[data-menu-toggle]", "aria-expanded")) === "true" && (await page.isVisible("#nav-links a")), "the menu opens on a phone");
+  await page.keyboard.press("Escape");
+  check((await page.getAttribute("[data-menu-toggle]", "aria-expanded")) === "false", "and Escape closes it");
+  const block = page.locator(".prose pre.code:visible").first();
+  await block.locator(".copy").click();
+  const copied = (await page.evaluate(() => document.documentElement.dataset.copied ?? "")).trim();
+  check(copied.length > 0 && copied === (await block.locator("code").innerText()).trim(), `a copy button copies its block: ${JSON.stringify(copied.slice(0, 40))}`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const last = page.locator(".prose h2").last();
+  await last.evaluate((h) => window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - 160));
+  await page.waitForTimeout(300);
+  check((await page.locator(".toc a[aria-current=location]").count()) === 1, "the table of contents says where the reader is");
+  await page.goto(origin + "/", { waitUntil: "networkidle" });
+  const height = await page.evaluate(() => document.body.scrollHeight);
+  for (let y = 0; y <= height; y += 500) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(60);
+  }
+  // the other frameworks' own are not laid out: they are revealed when picked
+  const unseen = await page.$$eval("[data-reveal]:not([data-seen])", (els) => els.filter((e) => e.getClientRects().length).length);
+  check(unseen === 0, "every section is revealed once it is scrolled to");
+  check(errors.length === 0, `the page's script: ${errors.join(" | ") || "no errors"}`);
+  await ctx.close();
+}
+
 // ─── the switcher: picks, switches the samples, survives a reload
 if (t.family) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });

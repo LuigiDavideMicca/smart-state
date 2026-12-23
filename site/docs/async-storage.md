@@ -1,3 +1,10 @@
+---
+title: Async storage and IndexedDB
+description: "IndexedDB, AsyncStorage or a server as storage: what changes when the value arrives later."
+group: Features
+order: 100
+---
+
 A storage may be asynchronous: IndexedDB, React Native's AsyncStorage, localForage, a server. Its `getItem`, `setItem` and `removeItem` return promises, and the state works the same way, with one difference: the stored value arrives after the first render.
 
 ## IndexedDB

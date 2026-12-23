@@ -1,3 +1,10 @@
+---
+title: Why useSmartState
+description: Nuxt already has a useState. Why the module adds useSmartState beside it, and when to reach for useState, useCookie or this.
+group: Reference
+order: 90
+---
+
 Nuxt auto-imports a `useState` of its own: a state created on the server, shared through the payload, and gone at the next visit. `@smart-state/vue`, the library under this module, also calls its composable `useState`. Two auto-imports with one name cannot coexist, and replacing Nuxt's would change the meaning of code you already have. So the module auto-imports its composable as **`useSmartState`**, and Nuxt's `useState` stays exactly where it was.
 
 ## Why not just useState

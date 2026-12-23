@@ -1,3 +1,10 @@
+---
+title: Migrating from smart-state
+description: "Move from smart-state 0.4 to @smart-state/react: the install, the imports that change, typed keys, and why your users' stored data needs nothing."
+h1: From smart-state
+h1em: to @smart-state/react.
+---
+
 `smart-state` is now `@smart-state/react`. Same hooks, same options, same behaviour, same bytes in storage: the package moved into a scoped family, beside an engine of its own (`@smart-state/core`) and bindings for Vue, Nuxt, Solid and Svelte. Moving takes a couple of minutes.
 
 | Before (0.4) | Now (0.5) |

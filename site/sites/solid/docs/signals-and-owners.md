@@ -1,3 +1,10 @@
+---
+title: Signals, owners and cleanup
+description: "How createSmartState fits Solid: an accessor like createSignal, slices with createMemo, owners, onCleanup, createRoot and freed keys."
+group: Start
+order: 20
+---
+
 `createSmartState` is built to behave like the signal you already know. This page covers where it is the same as `createSignal`, the few places it differs, and how it follows Solid's owners: when it subscribes, when it lets go, and what that means for memory.
 
 ## Like createSignal

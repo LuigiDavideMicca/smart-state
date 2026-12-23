@@ -1,3 +1,10 @@
+---
+title: Debounce and flush
+description: Update the signal on every keystroke, write storage once the typing pauses, and never lose the last value.
+group: Guides
+order: 80
+---
+
 An input bound to a persisted state writes storage on every keystroke. `writeDebounce` waits until the typing pauses, then writes once.
 
 ```tsx

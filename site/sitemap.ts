@@ -1,4 +1,4 @@
-import { defineSitemap } from "borgo-framework";
+import { content, defineSitemap } from "borgo-framework";
 import { here } from "@/sites";
 import { FWS } from "@/widgets/shared";
 
@@ -9,26 +9,16 @@ import { FWS } from "@/widgets/shared";
 // that site's origin
 export const sitemap = defineSitemap({
   routes: false,
-  entries: async ({ site }) => {
+  entries: ({ site }) => {
     const { id } = here(site);
-    const { docs, sites } = await import("@/content.gen");
-    if (id === "family") {
-      return [
-        { path: "/", priority: 1 },
-        ...FWS.map((fw) => ({ path: `/${fw}`, priority: 0.9 })),
-        { path: "/docs", priority: 0.9 },
-        ...docs.map((d) => ({ path: `/docs/${d.slug}`, changeFrequency: "monthly" as const })),
-        { path: "/migrate", priority: 0.6 },
-        { path: "/changelog", priority: 0.5 },
-      ];
-    }
-    const own = sites[id];
+    const has = (slug: string) => content.getEntry(`pages-${id}`, slug) !== undefined;
     return [
       { path: "/", priority: 1 },
+      ...(id === "family" ? FWS.map((fw) => ({ path: `/${fw}`, priority: 0.9 })) : []),
       { path: "/docs", priority: 0.9 },
-      { path: "/examples", priority: 0.9 },
-      ...own.docs.map((d) => ({ path: `/docs/${d.slug}`, changeFrequency: "monthly" as const })),
-      ...(own.migrate ? [{ path: "/migrate", priority: 0.6 }] : []),
+      ...(has("examples") ? [{ path: "/examples", priority: 0.9 }] : []),
+      ...content.sitemap(`docs-${id}`).map((page) => ({ ...page, changeFrequency: "monthly" as const })),
+      ...(has("migrate") ? [{ path: "/migrate", priority: 0.6 }] : []),
       { path: "/changelog", priority: 0.5 },
     ];
   },

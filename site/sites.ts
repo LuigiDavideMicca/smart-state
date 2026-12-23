@@ -13,6 +13,9 @@ export type SiteId = (typeof SITE_IDS)[number];
 export type ChildId = Exclude<SiteId, "family">;
 export const CHILD_IDS = SITE_IDS.filter((s): s is ChildId => s !== "family");
 
+/** the packages with a changelog, @smart-state/<package> */
+export const PACKAGES = ["core", ...CHILD_IDS] as const;
+
 export const isSiteId = (v: unknown): v is SiteId => typeof v === "string" && (SITE_IDS as readonly string[]).includes(v);
 export const isChildId = (v: unknown): v is ChildId => isSiteId(v) && v !== "family";
 

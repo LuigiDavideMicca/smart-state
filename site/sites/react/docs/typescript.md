@@ -1,3 +1,10 @@
+---
+title: TypeScript and typed keys
+description: Inference, options that make impossible states fail to compile, and typed keys via SmartStateRegistry.
+group: Reference
+order: 110
+---
+
 `@smart-state/react` is written in TypeScript with the strictest settings (`strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`) and ships type-level tests next to its runtime ones. The goal: a mistake in the options fails in your editor, not in your users' browsers.
 
 ## Inference

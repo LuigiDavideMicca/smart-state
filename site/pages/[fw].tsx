@@ -23,7 +23,7 @@ export async function loader({ params, site }: LoaderContext) {
     const own = siteOf(fw);
     return redirect(own ? `${own.origin}/` : `${SITES.family.origin}/vanilla`, 301);
   }
-  const { version, samples, sizes } = await import("@/content.gen");
+  const { version, samples, sizes } = await import("@/samples.gen");
   const size = sizes[fw === "nuxt" ? "vue" : fw === "vanilla" ? "core" : fw];
   return { fw, version, quick: samples.quickstart[fw], memory: samples.memory[fw], size };
 }

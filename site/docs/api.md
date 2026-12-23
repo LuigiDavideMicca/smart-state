@@ -1,3 +1,10 @@
+---
+title: API reference
+description: Every package of the family, what it exports and every option.
+group: Reference
+order: 210
+---
+
 Six packages, one engine. Each framework's package re-exports what it needs from `@smart-state/core`, so you install one package and import from it.
 
 | Package | For | Main export | Reference |

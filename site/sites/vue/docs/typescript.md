@@ -1,3 +1,10 @@
+---
+title: TypeScript
+description: Inference, annotating wide values, schemas that must match the state, typed keys and the exported types.
+group: Reference
+order: 110
+---
+
 `@smart-state/vue` is written in strict TypeScript and ships its types: no `@types` package to install. Type-level tests run next to the runtime ones.
 
 ## Inference

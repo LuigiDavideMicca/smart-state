@@ -1,3 +1,10 @@
+---
+title: Runes and .current
+description: How .current is tracked in templates, $derived and $effect, how to assign and bind it, and how long a state lives.
+group: Start
+order: 20
+---
+
 A `smartState` follows the same rules as the reactive classes Svelte ships (`MediaQuery`, and what `fromStore` returns): the value lives on `.current`, reading it where Svelte tracks dependencies subscribes, and assigning it sets it. Under the hood it is built on `createSubscriber` from `svelte/reactivity`, the primitive those classes use.
 
 ## Reading subscribes

@@ -1,3 +1,10 @@
+---
+title: TypeScript and typed keys
+description: Inference, options that make impossible states fail to compile, and typed keys via SmartStateRegistry.
+group: Reference
+order: 200
+---
+
 Every package is written in TypeScript with strict settings, and ships type-level tests next to its runtime ones.
 
 ## Inference

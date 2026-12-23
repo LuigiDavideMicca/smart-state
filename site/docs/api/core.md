@@ -1,3 +1,10 @@
+---
+title: "@smart-state/core"
+description: "createSmartState, the by-key functions, cookies, the format: the framework-free engine."
+group: API
+order: 220
+---
+
 ```bash
 npm install @smart-state/core
 ```

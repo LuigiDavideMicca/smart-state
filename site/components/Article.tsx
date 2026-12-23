@@ -1,4 +1,4 @@
-import type { TocEntry } from "@/content.gen";
+import type { TocEntry } from "borgo-framework";
 
 // a page of one article with its table of contents beside it: the migration
 // guides and a framework site's examples

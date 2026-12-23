@@ -1,3 +1,10 @@
+---
+title: Next.js
+description: "useSmartState in the App Router and Pages Router: Client Components, the /server entry for Server Components, and a theme with no flash."
+group: Guides
+order: 60
+---
+
 `@smart-state/react` works in the Next.js App Router and Pages Router as it is. The hooks are Client Component code, the cookie reader runs in Server Components, and the state never leaks from one request into another. This page is the Next.js view of [Cookies and SSR](/docs/cookies-and-ssr).
 
 ## Two entries

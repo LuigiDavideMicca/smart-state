@@ -1,3 +1,10 @@
+---
+title: API reference
+description: "Everything @smart-state/svelte exports: smartState, SmartState, every option, the by-key functions, cookies and types."
+group: Reference
+order: 120
+---
+
 Everything `@smart-state/svelte` exports. The package is plain ESM JavaScript with types, built on `createSubscriber` from `svelte/reactivity`; it needs Svelte 5.7 or later and works in `.svelte` components, `.svelte.ts` modules, plain `.ts` files and on the server.
 
 ```bash

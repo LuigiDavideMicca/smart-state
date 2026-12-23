@@ -1,3 +1,10 @@
+---
+title: "@smart-state/svelte"
+description: "smartState for Svelte 5: a reactive .current, and a Svelte store."
+group: API
+order: 270
+---
+
 ```bash
 npm install @smart-state/svelte
 ```

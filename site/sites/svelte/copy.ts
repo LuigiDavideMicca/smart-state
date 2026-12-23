@@ -160,32 +160,10 @@ export const load: LayoutServerLoad = ({ request }) => ({
     h2em: "a memory.",
     say: "npm install @smart-state/svelte, call smartState with a storageKey, and the value is still there tomorrow, in every tab.",
   },
-
-  docs: [
-    { slug: "getting-started", group: "Start", title: "Getting started", description: "Install @smart-state/svelte, write a first smartState, and make it survive a reload." },
-    { slug: "runes", group: "Start", title: "Runes and .current", description: "How .current is tracked in templates, $derived and $effect, how to assign and bind it, and how long a state lives." },
-    { slug: "persistence", group: "Start", title: "Persistence and storage", description: "Storage keys, localStorage and sessionStorage, custom backends, serializers and state shared by key across components." },
-    { slug: "ttl", group: "Guides", title: "TTL and expiry", description: "Values that expire on their own, in every open tab and in storage, counted from the last write." },
-    { slug: "validation-and-migrations", group: "Guides", title: "Validation and migrations", description: "Standard Schema validation, versioned migrations and defaults for new fields: treat storage as untrusted input." },
-    { slug: "sveltekit", group: "Guides", title: "SvelteKit and SSR", description: "What smartState does on the server, how hydration goes, and a cookie read in a server load so the page renders the stored value." },
-    { slug: "cross-tab-sync", group: "Guides", title: "Cross-tab sync", description: "Keep a smartState the same in every tab, over the storage event or a BroadcastChannel." },
-    { slug: "debounce-and-flush", group: "Guides", title: "Debounce and flush", description: "Bind an input to .current and write storage once the typing pauses, without losing the last keystroke." },
-    { slug: "stores", group: "Guides", title: "A Svelte store, too", description: "The store contract on every smartState: $store syntax, derived(), get() and Svelte 4 style code." },
-    { slug: "by-key", group: "Guides", title: "By key, outside components", description: "Read, write, reset, clear and listen to a keyed state from any module, and what happens to a key's memory." },
-    { slug: "typescript", group: "Reference", title: "TypeScript and typed keys", description: "Inference, options that make impossible states fail to compile, store types and typed keys via SmartStateRegistry." },
-    { slug: "api", group: "Reference", title: "API reference", description: "Everything @smart-state/svelte exports: smartState, SmartState, every option, the by-key functions, cookies and types." },
-  ],
   docsIndex: {
     h1: "The guide to",
     h1em: "smartState.",
     lede: "From a first .current to a SvelteKit page that renders the stored value from the first byte. Every page is written for Svelte 5, and every option works the same in the rest of the family.",
-  },
-
-  examples: {
-    title: "Examples: @smart-state/svelte in Svelte 5 and SvelteKit",
-    description: "Complete, copy-pasteable smartState examples: Vite, SvelteKit with a cookie, form drafts, ttl, migrations, shared modules, stores and typed keys.",
-    h1: "Examples you can",
-    h1em: "paste.",
   },
 
   changelog: {

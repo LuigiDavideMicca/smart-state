@@ -1,3 +1,10 @@
+---
+title: Validation and migrations
+description: "Treat cookies and storage as input: Standard Schema or parse, versioned migrations, merged defaults, and the payload."
+group: Guides
+order: 70
+---
+
 A stored value outlives the code that wrote it. The visitor can edit it in devtools, a cookie arrives with every request whatever it holds, and next month's deploy may want a different shape. `useSmartState` checks what it reads, upgrades what it can and falls back to the initial value for the rest, on the server and in the browser alike.
 
 ## Validate with a schema

@@ -1,3 +1,10 @@
+---
+title: Examples
+description: "Complete Nuxt recipes: a no-flash theme, a consent banner, a server-set cookie, a form draft, a TTL, migrations, config defaults and typed keys."
+h1: Recipes for
+h1em: real Nuxt apps.
+---
+
 Complete recipes for a Nuxt app, ready to copy. They use the Nuxt 4 layout (`app/` for the app, `server/` and `shared/` beside it); on Nuxt 3 without the `app/` directory, drop that prefix. Every composable here is auto-imported: the only import lines are for packages of your own, such as a schema library.
 
 ## No-flash theme

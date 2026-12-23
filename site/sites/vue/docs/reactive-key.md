@@ -1,3 +1,10 @@
+---
+title: A key that changes
+description: "A storageKey that is a ref, a computed or a getter: state per user, per document or per route, following the key without a remount."
+group: Guides
+order: 30
+---
+
 A `storageKey` does not have to be a fixed string. It also takes a ref, a computed or a getter, and the state follows it: a draft per document, settings per user, filters per route. Only the Vue package has this.
 
 ```vue title=DraftEditor.vue

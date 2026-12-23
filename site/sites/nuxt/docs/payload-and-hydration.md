@@ -1,3 +1,10 @@
+---
+title: Payload and hydration
+description: How a value travels from the server to the client, which one wins, and how the page hydrates without a mismatch.
+group: Server rendering
+order: 50
+---
+
 A server-rendered page is rendered twice: once on the server, to HTML, and once in the browser, where Vue hydrates that HTML. `useSmartState` makes the two renders agree, carries the server's value across, and from then on behaves in the browser exactly as `@smart-state/vue` does.
 
 ## The payload
