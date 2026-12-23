@@ -1,3 +1,10 @@
+---
+title: Module options
+description: App-wide defaults for useSmartState and useCookieStorage in nuxt.config, and NUXT_PUBLIC_ variables that change them per deploy.
+group: Start
+order: 20
+---
+
 The module works with no configuration. When most of your states share the same options, set them once in `nuxt.config`, under `smartState`, and every call starts from them. A call's own options always win.
 
 ## Defaults for the whole app

@@ -1,3 +1,10 @@
+---
+title: By key, from anywhere
+description: Read, write, reset, clear and listen to keyed state outside components, and what happens to a key's memory.
+group: Features
+order: 150
+---
+
 Keyed state is reachable from anywhere: an event handler, an API client, a router guard, analytics glue, an island of another framework. The React, Solid, Svelte and vanilla packages all export the same five functions, from the engine they share.
 
 ```ts

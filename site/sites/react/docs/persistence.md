@@ -1,3 +1,10 @@
+---
+title: Persistence and storage
+description: Storage keys, localStorage and sessionStorage, custom backends, serializers, errors and state shared by key across components.
+group: Start
+order: 20
+---
+
 Persistence is opt-in, one state at a time: `persist: true` and a `storageKey`. The key names the entry in storage, and every component on the page that uses it shares the same state.
 
 ```tsx

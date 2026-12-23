@@ -1,3 +1,10 @@
+---
+title: SolidStart, SSR and cookies
+description: Server rendering and hydration without mismatches, and cookies read with getRequestEvent so the server renders the stored value.
+group: Guides
+order: 60
+---
+
 `createSmartState` is safe to call during server rendering, in SolidStart or any Solid SSR setup, with no `isServer` guard in your components. The server renders the initial value, hydration matches it, and the stored value takes over once the page is live. With a cookie as storage, the server can read the stored value too, and render it from the first byte.
 
 ## On the server

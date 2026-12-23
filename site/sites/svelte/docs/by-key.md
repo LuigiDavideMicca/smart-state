@@ -1,3 +1,10 @@
+---
+title: By key, outside components
+description: Read, write, reset, clear and listen to a keyed state from any module, and what happens to a key's memory.
+group: Guides
+order: 100
+---
+
 A keyed state can be reached without its object: from an API client, a logout handler, analytics code, a widget written in another framework. `@smart-state/svelte` exports five functions that take a `storageKey`, the same five every package of the family shares.
 
 ```ts title=src/lib/auth.ts

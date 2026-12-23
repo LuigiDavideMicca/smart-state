@@ -1,3 +1,10 @@
+---
+title: Getting started
+description: Add the module, write your first state, and make it remember, with no import line.
+group: Start
+order: 10
+---
+
 `@smart-state/nuxt` is a Nuxt module. It auto-imports one composable, `useSmartState`, which starts out as a plain ref and adds what apps otherwise write by hand: persistence, a cookie the server reads from the request, a value that travels in the Nuxt payload, cross-tab sync, expiry, versioned migrations, schema validation and debounced writes. It needs no configuration.
 
 ## Install

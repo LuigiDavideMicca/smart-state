@@ -1,3 +1,10 @@
+---
+title: Migrating to @smart-state/*
+description: smart-state, vue-smart-state and nuxt-smart-state are now @smart-state/react, @smart-state/vue and @smart-state/nuxt. What to uninstall, what to install, and the lines that change.
+h1: New names,
+h1em: same state.
+---
+
 In 0.5.0 the three packages joined one family, one repository and one version, under the `@smart-state` scope, beside an engine of their own and two new frameworks:
 
 | Before | Now |

@@ -1,3 +1,10 @@
+---
+title: Stability and versioning
+description: "What 1.0 promises: the public API, semver, the stored format and the supported versions."
+group: Reference
+order: 160
+---
+
 smart-state 1.0 is a promise: what this page lists keeps working across every 1.x release.
 
 ## What is public

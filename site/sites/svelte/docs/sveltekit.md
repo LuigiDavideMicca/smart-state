@@ -1,3 +1,10 @@
+---
+title: SvelteKit and SSR
+description: What smartState does on the server, how hydration goes, and a cookie read in a server load so the page renders the stored value.
+group: Guides
+order: 60
+---
+
 `smartState` is safe in SvelteKit as it is: no `browser` check, no `onMount`, no `typeof window`. On the server it renders the initial value and never touches storage; in the browser it reads storage at once. For the values the server itself must render, such as a theme on `<html>`, a cookie closes the last gap: the server reads it from the request and renders the stored value from the first byte.
 
 ## On the server

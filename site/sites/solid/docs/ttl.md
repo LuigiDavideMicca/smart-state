@@ -1,3 +1,10 @@
+---
+title: TTL and expiry
+description: "Solid signals that expire on their own, counted from the last write: on time in every open tab, and removed from storage."
+group: Guides
+order: 40
+---
+
 `ttl` is how many milliseconds a persisted value stays fresh. When it runs out, the state goes back to its initial value: the accessor returns it, everything reading it re-runs, and the stored entry is dropped.
 
 ```ts

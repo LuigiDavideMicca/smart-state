@@ -1,3 +1,10 @@
+---
+title: Examples
+description: "Complete Solid examples to copy: a Vite app, SolidStart rendered from a cookie, a form draft, a ttl, a migration, a store in createRoot, typed keys."
+h1: Solid,
+h1em: by example.
+---
+
 Complete files, ready to paste into a project. Each example names its files; the imports at the top are all it needs besides `solid-js` and `@smart-state/solid`.
 
 ## A Vite app

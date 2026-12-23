@@ -1,3 +1,10 @@
+---
+title: API reference
+description: Every export, every option and every type of @smart-state/vue, the order of a read, and the stored format.
+group: Reference
+order: 120
+---
+
 Everything `@smart-state/vue` exports. One entry point, `import { … } from '@smart-state/vue'`, as ESM and CommonJS, with its types. Vue `>= 3.2` is the only peer dependency; `@smart-state/core`, the engine, is its only dependency.
 
 ## Exports

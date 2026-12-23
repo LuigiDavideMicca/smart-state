@@ -1,5 +1,6 @@
 import { href, useSite, type HeadContext, type LoaderContext } from "borgo-framework";
 import { pageCard } from "@/lib/card";
+import { isReleased, releasesOf } from "@/lib/content";
 import { RELEASES, seo } from "@/lib/site";
 import { here, type SiteData } from "@/sites";
 
@@ -14,10 +15,9 @@ export const revalidate = 3600;
 // releases (with the ones it made under its old name)
 export async function loader({ site }: LoaderContext) {
   const own = here(site);
-  const { releases, version, released } = await import("@/content.gen");
-  if (own.id === "family") return { releases, version, released, lede: WORDS };
-  const lede = (await import("@/lib/copies")).COPY[own.id].changelog.lede;
-  return { releases: releases.filter((r) => r.pkg === own.pkg), version, released, lede };
+  const { version } = await import("@/samples.gen");
+  const lede = own.id === "family" ? WORDS : (await import("@/lib/copies")).COPY[own.id].changelog.lede;
+  return { releases: releasesOf(own), version, released: isReleased(version), lede };
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;

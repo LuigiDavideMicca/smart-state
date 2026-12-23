@@ -1,3 +1,10 @@
+---
+title: Cross-tab sync
+description: Keep React state the same in every tab, over the storage event or a BroadcastChannel, sessionStorage and cookies included.
+group: Guides
+order: 70
+---
+
 `syncTabs` keeps a persisted state the same in every tab and window of the same origin. Change it in one, and the components using it in the others re-render with the new value. A user who logs out in one tab is logged out in all of them; a cart updated in one tab is right in the next.
 
 ```tsx

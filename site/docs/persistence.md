@@ -1,3 +1,10 @@
+---
+title: Persistence and storage
+description: Storage keys, localStorage and sessionStorage, custom backends, serializers and state shared by key.
+group: Start
+order: 20
+---
+
 Persistence is opt-in, per state: `persist: true` and a `storageKey`. The key names the entry in storage, and it is also the key the state is shared under. Every option on this page has the same name and the same meaning in every package.
 
 ```ts

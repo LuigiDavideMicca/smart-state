@@ -1,3 +1,10 @@
+---
+title: The no-flash theme
+description: "The flagship recipe: a theme in a cookie the server reads, so the first paint is already right."
+group: Server rendering
+order: 30
+---
+
 A theme kept in `localStorage` is invisible to the server. The server renders the default, the browser paints it, and once the app has hydrated the stored theme replaces it: a visitor who chose dark sees a flash of light on every load. A cookie travels with the request. Keep the theme in one, and the server renders the right value in the first bytes it sends.
 
 ## The recipe

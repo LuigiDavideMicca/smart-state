@@ -1,3 +1,10 @@
+---
+title: useCookieStorage
+description: Cookies the server reads from the request and answers with Set-Cookie, on Nitro 2 and 3, and read in server routes too.
+group: Server rendering
+order: 40
+---
+
 `useCookieStorage()` is a storage backend over cookies that the server can read. Pass it as the `storage` of a call and the stored value is rendered on the server, from the request's cookies, instead of arriving after the page mounts.
 
 ```vue

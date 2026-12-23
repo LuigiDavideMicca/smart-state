@@ -1,3 +1,10 @@
+---
+title: Options
+description: "Every option of useSmartState: the ones @smart-state/vue gives it, and payloadKey, which the module adds."
+group: Reference
+order: 80
+---
+
 `useSmartState` takes the options of `@smart-state/vue`'s `useState`, passed straight through, with one difference and one addition. The options that are plain values can also be set once as [defaults for the whole app](/docs/module-options).
 
 ## The difference: a string key

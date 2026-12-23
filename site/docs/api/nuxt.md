@@ -1,3 +1,10 @@
+---
+title: "@smart-state/nuxt"
+description: "The Nuxt module: useSmartState, useCookieStorage, payload transfer and nuxt.config defaults."
+group: API
+order: 250
+---
+
 ```bash
 npm install @smart-state/nuxt
 ```

@@ -1,3 +1,10 @@
+---
+title: Devtools
+description: Every keyed state in the Redux DevTools extension, with time travel.
+group: Features
+order: 140
+---
+
 `connectDevtools()`, from `@smart-state/core/devtools`, shows every keyed state in the [Redux DevTools](https://github.com/reduxjs/redux-devtools) browser extension. About 0.45 kB on top of the core.
 
 ```ts check

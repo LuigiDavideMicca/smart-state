@@ -1,3 +1,10 @@
+---
+title: Validation and migrations
+description: Validate stored values with Standard Schema or a parse function, upgrade old shapes with version and migrate, and fill new fields.
+group: Guides
+order: 50
+---
+
 What comes out of storage was not necessarily written by this release of your app, or by your app at all: users edit it, extensions touch it, old releases left their shapes in it. Treat it as input. Validate what you read, and upgrade what earlier releases stored instead of crashing on it.
 
 ## Standard Schema

@@ -1,3 +1,10 @@
+---
+title: Slices and selectors
+description: Follow a slice of a keyed state and update only when it changes.
+group: Features
+order: 90
+---
+
 Something that shows one field of a large keyed state should not update when another field changes. Each framework has its own way to follow a slice; React gets a dedicated hook, the others use their own derivations.
 
 ```tsx fw=react

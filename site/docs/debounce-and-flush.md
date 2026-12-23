@@ -1,3 +1,10 @@
+---
+title: Debounce and flush
+description: Write storage once the typing pauses, and never lose the last keystroke.
+group: Features
+order: 80
+---
+
 A text field bound to a persisted state writes storage on every keystroke. `writeDebounce` waits until the typing pauses, and writes once.
 
 ```ts

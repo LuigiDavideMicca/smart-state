@@ -1,3 +1,10 @@
+---
+title: Persistence and storage
+description: Storage keys, localStorage and sessionStorage, custom backends and serializers, deepWatch and shallow, defaults for new fields, reset and clear.
+group: Start
+order: 20
+---
+
 Persistence takes two options: `persist: true` and a `storageKey`. The value is read from storage when the state is created, and written back on every change.
 
 ```ts

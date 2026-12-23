@@ -1,3 +1,10 @@
+---
+title: Debounce and flush
+description: Write storage once the typing pauses, with v-model and deepWatch, and never lose the last keystroke.
+group: Guides
+order: 60
+---
+
 Persisting a text input? Writing storage on every keystroke is wasted work: `localStorage` is synchronous, and every write serializes the whole value. `writeDebounce` waits for the typing to pause.
 
 ```ts

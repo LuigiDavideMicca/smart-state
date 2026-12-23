@@ -1,3 +1,10 @@
+---
+title: Outside components
+description: useState in a module, a router guard, an API client, an effect scope or a Pinia setup store, and next to other frameworks.
+group: Guides
+order: 90
+---
+
 `useState` is not tied to a component. Called in a plain module it makes a state that lives for the session, which a router guard, an API client or a Pinia store can import like any other ref. This page covers those cases, and when to reach for the engine underneath.
 
 ## A state in a module

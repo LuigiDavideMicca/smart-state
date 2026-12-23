@@ -1,3 +1,10 @@
+---
+title: Outside React
+description: Read, write, reset, clear and listen to keyed state from an API client or a loader, and what happens to a key's memory.
+group: Guides
+order: 100
+---
+
 Keyed state is reachable from code that is not a component: an API client, a router loader, a WebSocket handler, analytics glue, a widget in another framework. Write a key from there, and every component using it re-renders.
 
 ```ts

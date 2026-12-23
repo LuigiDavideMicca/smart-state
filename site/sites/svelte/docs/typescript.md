@@ -1,3 +1,10 @@
+---
+title: TypeScript and typed keys
+description: Inference, options that make impossible states fail to compile, store types and typed keys via SmartStateRegistry.
+group: Reference
+order: 110
+---
+
 `@smart-state/svelte` is written in TypeScript with strict settings and ships its types; type-level tests run next to the runtime ones. In `.svelte` files with `lang="ts"`, in `.svelte.ts` modules and in plain `.ts`, the types are the same.
 
 ## Inference

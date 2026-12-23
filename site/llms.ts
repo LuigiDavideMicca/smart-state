@@ -1,4 +1,4 @@
-import { defineLlms } from "borgo-framework";
+import { content, defineLlms } from "borgo-framework";
 import { COPY } from "@/lib/copies";
 import { SITES, SITE_IDS, here } from "@/sites";
 import { FWS, NAMES } from "@/widgets/shared";
@@ -17,18 +17,17 @@ export const llms = defineLlms({
   // is asked for, not with this file
   summary: async ({ site }) => {
     const { id } = here(site);
-    const { version } = await import("@/content.gen");
+    const { version } = await import("@/samples.gen");
     return id === "family"
       ? `State that remembers, in every framework: persistent state for React, Vue, Nuxt, Solid, Svelte and plain JavaScript, with TTL, versioned migrations, schema validation, cross-tab sync, debounced writes and cookies for server rendering. One engine (@smart-state/core), one storage format, version ${version}, MIT.`
       : `${COPY[id].description} Version ${version}, MIT, part of the smart-state family.`;
   },
-  sections: async ({ site }) => {
+  sections: ({ site }) => {
     const own = here(site);
-    const gen = await import("@/content.gen");
-    const pages = (docs: Array<{ slug: string; title: string; description: string }>) => docs.map((d) => ({ title: d.title, url: `/docs/${d.slug}`, description: d.description }));
+    const docs = { title: "Docs", links: content.llms(`docs-${own.id}`) };
     if (own.id === "family") {
       return [
-        { title: "Docs", links: pages(gen.docs) },
+        docs,
         { title: "Frameworks", links: FWS.map((fw) => ({ title: NAMES[fw], url: `/${fw}`, description: `smart-state in ${NAMES[fw]}` })) },
         {
           title: "Optional",
@@ -40,17 +39,9 @@ export const llms = defineLlms({
         siblings(),
       ];
     }
-    const c = COPY[own.id];
     return [
-      { title: "Docs", links: pages(c.docs) },
-      {
-        title: "Optional",
-        links: [
-          { title: c.examples.title, url: "/examples", description: c.examples.description },
-          ...(c.migrate ? [{ title: c.migrate.title, url: "/migrate", description: c.migrate.description }] : []),
-          { title: "Changelog", url: "/changelog", description: `every release of ${own.pkg}` },
-        ],
-      },
+      docs,
+      { title: "Optional", links: [...content.llms(`pages-${own.id}`), { title: "Changelog", url: "/changelog", description: `every release of ${own.pkg}` }] },
       siblings(),
     ];
   },

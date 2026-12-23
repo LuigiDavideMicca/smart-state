@@ -1,3 +1,10 @@
+---
+title: API reference
+description: Every export of @smart-state/react and @smart-state/react/server, every option and every type.
+group: Reference
+order: 120
+---
+
 Everything `@smart-state/react` exports, every option and every type. ESM and CommonJS, types included, React 18 or later.
 
 ## Entry points

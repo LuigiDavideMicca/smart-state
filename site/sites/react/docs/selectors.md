@@ -1,3 +1,10 @@
+---
+title: Selectors
+description: "useSmartSelector: subscribe to a slice of a keyed state and re-render only when it changes."
+group: Guides
+order: 90
+---
+
 A component that shows one field of a large keyed state should not re-render when another field changes. `useSmartSelector` subscribes to a slice:
 
 ```tsx

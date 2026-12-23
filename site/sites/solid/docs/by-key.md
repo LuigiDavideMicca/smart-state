@@ -1,3 +1,10 @@
+---
+title: By key, outside components
+description: getSmartState, setSmartState, resetSmartState, clearSmartState and subscribeSmartState, stores in createRoot, and a key's memory.
+group: Guides
+order: 90
+---
+
 A keyed state is reachable from code that is not a component: an API client, a router guard, a logout handler, analytics glue. `@smart-state/solid` re-exports five functions from `@smart-state/core` that work by key, on the same store your components use.
 
 ```ts

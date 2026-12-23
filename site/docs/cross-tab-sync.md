@@ -1,3 +1,10 @@
+---
+title: Cross-tab sync
+description: Keep a state the same in every tab, over the storage event or a BroadcastChannel.
+group: Features
+order: 70
+---
+
 `syncTabs` keeps a persisted state the same in every tab of the same origin. Change it in one, and the others update with the new value, whatever framework each tab runs.
 
 ```ts

@@ -1,3 +1,10 @@
+---
+title: Writing on the server
+description: How setState during SSR becomes a Set-Cookie in the browser's own format, and what the server leaves out.
+group: Server rendering
+order: 60
+---
+
 On the server, a state is not only read: every way of setting it writes through its storage at once. With `useCookieStorage()` that write is a `Set-Cookie` on the response, in the format the browser writes, so the value the server chose is also the one the browser keeps.
 
 ```ts title=app/composables/useLocale.ts

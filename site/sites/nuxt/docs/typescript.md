@@ -1,3 +1,10 @@
+---
+title: TypeScript
+description: Inferred and annotated states, the auto-imported types, typed keys, and the module options type.
+group: Reference
+order: 100
+---
+
 Everything is typed, and the types are auto-imported along with the composables, so most files need no import at all.
 
 ## Inference

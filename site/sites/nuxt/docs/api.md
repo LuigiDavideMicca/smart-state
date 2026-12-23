@@ -1,3 +1,10 @@
+---
+title: API reference
+description: Every auto-import, every module option and every export of @smart-state/nuxt.
+group: Reference
+order: 110
+---
+
 Everything `@smart-state/nuxt` adds to an app. The module registers auto-imports and public runtime config, and nothing else: no plugin, no middleware, no server route.
 
 ## Auto-imports

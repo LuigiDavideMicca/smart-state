@@ -1,3 +1,10 @@
+---
+title: Cookies and SSR
+description: Server rendering and hydration without mismatches, and the cookie recipe that renders the stored value from the first byte.
+group: Guides
+order: 50
+---
+
 `@smart-state/react` is safe to render on the server by design, in Next.js, React Router, TanStack Start or your own `renderToString`, with no `typeof window` checks in your components. With a cookie as storage, the server can also read the stored value and render it in the first byte: nothing to flash, nothing to mismatch.
 
 ## What happens on the server

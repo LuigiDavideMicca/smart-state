@@ -166,39 +166,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     h2em: "a memory.",
     say: "One install, one hook, and the useState calls you choose start remembering. The rest of your components stay as they are.",
   },
-
-  docs: [
-    { slug: "getting-started", group: "Start", title: "Getting started", description: "Install @smart-state/react, write a first useSmartState, make it persist and share it between components without a provider." },
-    { slug: "persistence", group: "Start", title: "Persistence and storage", description: "Storage keys, localStorage and sessionStorage, custom backends, serializers, errors and state shared by key across components." },
-    { slug: "ttl", group: "Guides", title: "TTL and expiry", description: "React state that expires on its own, in every open tab and in storage, counted from the last write." },
-    { slug: "validation-and-migrations", group: "Guides", title: "Validation and migrations", description: "Validate stored values with Zod, Valibot or ArkType, upgrade old shapes with versioned migrations, and add defaults for new fields." },
-    { slug: "cookies-and-ssr", group: "Guides", title: "Cookies and SSR", description: "Server rendering and hydration without mismatches, and the cookie recipe that renders the stored value from the first byte." },
-    { slug: "nextjs", group: "Guides", title: "Next.js", description: "useSmartState in the App Router and Pages Router: Client Components, the /server entry for Server Components, and a theme with no flash." },
-    { slug: "cross-tab-sync", group: "Guides", title: "Cross-tab sync", description: "Keep React state the same in every tab, over the storage event or a BroadcastChannel, sessionStorage and cookies included." },
-    { slug: "debounce-and-flush", group: "Guides", title: "Debounce and flush", description: "Write storage once the typing pauses, keep inputs controlled, and never lose the last keystroke." },
-    { slug: "selectors", group: "Guides", title: "Selectors", description: "useSmartSelector: subscribe to a slice of a keyed state and re-render only when it changes." },
-    { slug: "outside-react", group: "Guides", title: "Outside React", description: "Read, write, reset, clear and listen to keyed state from an API client or a loader, and what happens to a key's memory." },
-    { slug: "typescript", group: "Reference", title: "TypeScript and typed keys", description: "Inference, options that make impossible states fail to compile, and typed keys via SmartStateRegistry." },
-    { slug: "api", group: "Reference", title: "API reference", description: "Every export of @smart-state/react and @smart-state/react/server, every option and every type." },
-  ],
   docsIndex: {
     h1: "The guide to",
     h1em: "useSmartState.",
     lede: "From a first persisted state to a Next.js layout that renders it from a cookie. Start at the top, or jump to the feature you need: each page stands on its own.",
-  },
-
-  examples: {
-    title: "Examples",
-    description: "Complete React and Next.js examples: an App Router layout with no flash, a Vite SPA, a form draft, an expiring code, a migrated cart, typed keys.",
-    h1: "Copy, paste,",
-    h1em: "ship.",
-  },
-
-  migrate: {
-    title: "Migrating from smart-state",
-    description: "Move from smart-state 0.4 to @smart-state/react: the install, the imports that change, typed keys, and why your users' stored data needs nothing.",
-    h1: "From smart-state",
-    h1em: "to @smart-state/react.",
   },
 
   changelog: {

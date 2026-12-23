@@ -1,3 +1,10 @@
+---
+title: Examples
+description: "Complete Vue examples of @smart-state/vue: a Vite app, Nuxt and plain SSR, form drafts, a key per record, TTL, migrations, the Options API, typed keys."
+h1: Examples to
+h1em: paste.
+---
+
 Complete files you can paste into a project, from a client-rendered Vite app to your own SSR server. Each one imports from `@smart-state/vue`; the [guide](/docs) explains every option they use.
 
 ## Vite and Vue

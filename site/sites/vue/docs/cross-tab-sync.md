@@ -1,3 +1,10 @@
+---
+title: Cross-tab sync
+description: Keep a Vue ref the same in every tab, over the storage event or a BroadcastChannel, with every arriving value validated.
+group: Guides
+order: 70
+---
+
 `syncTabs` keeps a persisted state the same in every open tab of your site. Change the ref in one, and it changes in the others, templates and watchers included.
 
 ```ts

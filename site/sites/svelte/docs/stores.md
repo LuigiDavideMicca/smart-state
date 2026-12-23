@@ -1,3 +1,10 @@
+---
+title: A Svelte store, too
+description: "The store contract on every smartState: $store syntax, derived(), get() and Svelte 4 style code."
+group: Guides
+order: 90
+---
+
 Every `smartState` is also a Svelte store. It has `subscribe`, `set` and `update` with the contract's exact meaning, so the `$` prefix works on it, `svelte/store` helpers accept it, and code written for stores, your own or a library's, takes it as a `Writable`. You pick the style per line: `.current` and `$theme` read the same value.
 
 ## The store contract

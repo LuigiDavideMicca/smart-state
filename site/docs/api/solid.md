@@ -1,3 +1,10 @@
+---
+title: "@smart-state/solid"
+description: "createSmartState for Solid 1.8+ and 2: an accessor, a setter and controls."
+group: API
+order: 260
+---
+
 ```bash
 npm install @smart-state/solid
 ```

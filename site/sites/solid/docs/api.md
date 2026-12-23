@@ -1,3 +1,10 @@
+---
+title: API reference
+description: "Everything @smart-state/solid exports: createSmartState, every option, the controls, the by-key functions, the cookie helpers and the types."
+group: Reference
+order: 110
+---
+
 Everything `@smart-state/solid` exports, in one page: `createSmartState`, its options and controls, the by-key functions, the cookie helpers and the types.
 
 ```bash

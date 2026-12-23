@@ -1,6 +1,7 @@
 import { notFound, useSite, type HeadContext, type LoaderContext } from "borgo-framework";
 import { Article } from "@/components/Article";
 import { pageCard } from "@/lib/card";
+import { articleOf } from "@/lib/content";
 import { seo } from "@/lib/site";
 import { here, type SiteData } from "@/sites";
 
@@ -12,10 +13,8 @@ export const revalidate = 3600;
 
 export async function loader({ site }: LoaderContext) {
   const { id } = here(site);
-  if (id === "family") return notFound();
-  const { sites, version } = await import("@/content.gen");
-  const words = (await import("@/lib/copies")).COPY[id].examples;
-  return { version, page: { ...sites[id].examples, ...words } };
+  const page = articleOf(id, "examples");
+  return page ? { page } : notFound();
 }
 
 type Props = Exclude<Awaited<ReturnType<typeof loader>>, Response>;

@@ -1,3 +1,10 @@
+---
+title: Debounce and flush
+description: Write storage once the typing pauses, keep inputs controlled, and never lose the last keystroke.
+group: Guides
+order: 80
+---
+
 A controlled `<input>` bound to a persisted state writes storage on every keystroke: `JSON.stringify` and `setItem` on the main thread, a `storage` event or a channel message in every other tab. `writeDebounce` waits until the typing pauses, and writes once.
 
 ```tsx

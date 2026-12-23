@@ -1,6 +1,6 @@
 // The code the site shows, in every framework: each sample once per way of
 // using smart-state, and the page shows the reader's. They are the code the
-// demos run, reduced to what matters. scripts/content.ts highlights them.
+// demos run, reduced to what matters. scripts/samples.ts highlights them.
 import type { Fw } from "@/widgets/shared";
 
 export type Sample = { file: Record<Fw, string>; code: Record<Fw, string> };

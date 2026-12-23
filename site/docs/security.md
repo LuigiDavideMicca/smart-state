@@ -1,3 +1,10 @@
+---
+title: Security
+description: What not to persist, storage as untrusted input, and what encryption protects.
+group: Reference
+order: 180
+---
+
 Browser storage is not a safe. Anything a state persists can be read by any script running on the page and by anyone with access to the device.
 
 ## What not to persist

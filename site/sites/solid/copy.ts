@@ -223,86 +223,10 @@ export function ThemeToggle() {
     say: "npm install @smart-state/solid, swap createSignal for createSmartState, add a storageKey. The rest is options, when you need them.",
   },
 
-  docs: [
-    {
-      slug: "getting-started",
-      group: "Start",
-      title: "Getting started",
-      description: "Install @smart-state/solid, write a first createSmartState, and make a Solid signal remember across reloads, components and tabs.",
-    },
-    {
-      slug: "signals-and-owners",
-      group: "Start",
-      title: "Signals, owners and cleanup",
-      description: "How createSmartState fits Solid: an accessor like createSignal, slices with createMemo, owners, onCleanup, createRoot and freed keys.",
-    },
-    {
-      slug: "persistence",
-      group: "Start",
-      title: "Persistence and storage",
-      description: "Storage keys, localStorage and sessionStorage, custom backends, serializers, errors, and one value shared by key across components.",
-    },
-    {
-      slug: "ttl",
-      group: "Guides",
-      title: "TTL and expiry",
-      description: "Solid signals that expire on their own, counted from the last write: on time in every open tab, and removed from storage.",
-    },
-    {
-      slug: "validation-and-migrations",
-      group: "Guides",
-      title: "Validation and migrations",
-      description: "Validate stored values with Standard Schema or a parse function, upgrade old shapes with version and migrate, and fill new fields.",
-    },
-    {
-      slug: "solidstart",
-      group: "Guides",
-      title: "SolidStart, SSR and cookies",
-      description: "Server rendering and hydration without mismatches, and cookies read with getRequestEvent so the server renders the stored value.",
-    },
-    {
-      slug: "cross-tab-sync",
-      group: "Guides",
-      title: "Cross-tab sync",
-      description: "Keep a Solid signal the same in every tab, over the storage event or a BroadcastChannel, sessionStorage included.",
-    },
-    {
-      slug: "debounce-and-flush",
-      group: "Guides",
-      title: "Debounce and flush",
-      description: "Update the signal on every keystroke, write storage once the typing pauses, and never lose the last value.",
-    },
-    {
-      slug: "by-key",
-      group: "Guides",
-      title: "By key, outside components",
-      description: "getSmartState, setSmartState, resetSmartState, clearSmartState and subscribeSmartState, stores in createRoot, and a key's memory.",
-    },
-    {
-      slug: "typescript",
-      group: "Reference",
-      title: "TypeScript and typed keys",
-      description: "Inference, options that don't compile when they make no sense, typed keys with SmartStateRegistry, and every exported type.",
-    },
-    {
-      slug: "api",
-      group: "Reference",
-      title: "API reference",
-      description: "Everything @smart-state/solid exports: createSmartState, every option, the controls, the by-key functions, the cookie helpers and the types.",
-    },
-  ],
-
   docsIndex: {
     h1: "The Solid",
     h1em: "guide.",
     lede: "From a first persisted signal to SolidStart with cookies: how createSmartState works with owners, hydration and the rest of Solid, one page per feature.",
-  },
-
-  examples: {
-    title: "Examples",
-    description: "Complete Solid examples to copy: a Vite app, SolidStart rendered from a cookie, a form draft, a ttl, a migration, a store in createRoot, typed keys.",
-    h1: "Solid,",
-    h1em: "by example.",
   },
 
   changelog: {

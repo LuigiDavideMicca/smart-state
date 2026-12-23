@@ -1,3 +1,10 @@
+---
+title: Serializers and partialize
+description: Dates, Maps, Sets and BigInts with richJson, and persisting only part of a value.
+group: Features
+order: 120
+---
+
 The default serializer is JSON, which has no `Date`, `Map`, `Set`, `BigInt`, `undefined`, `NaN` or `Infinity`. `richJson`, from `@smart-state/core/serializers`, keeps them:
 
 ```ts check

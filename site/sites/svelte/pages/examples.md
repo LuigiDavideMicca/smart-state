@@ -1,3 +1,10 @@
+---
+title: "Examples: @smart-state/svelte in Svelte 5 and SvelteKit"
+description: "Complete, copy-pasteable smartState examples: Vite, SvelteKit with a cookie, form drafts, ttl, migrations, shared modules, stores and typed keys."
+h1: Examples you can
+h1em: paste.
+---
+
 Each example is complete: create the files, install the package, run it. They use Svelte 5 runes and TypeScript, and every option they show is explained in [the guide](/docs).
 
 ## A Vite + Svelte 5 app

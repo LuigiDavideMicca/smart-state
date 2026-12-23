@@ -1,3 +1,10 @@
+---
+title: TTL and expiry
+description: React state that expires on its own, in every open tab and in storage, counted from the last write.
+group: Guides
+order: 30
+---
+
 `ttl` is how many milliseconds a persisted value stays fresh. Past it, the value is gone: from React state, from every open tab, and from storage. No interval of your own, no cleanup effect.
 
 ```tsx

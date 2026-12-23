@@ -1,3 +1,10 @@
+---
+title: Browser support
+description: The browsers 1.0 is tested on, and what happens where a feature is missing.
+group: Reference
+order: 170
+---
+
 ## Browsers
 
 The last two versions of Chrome, Edge, Firefox and Safari, and Safari on iOS 16.4 and later. Every binding runs in real Chromium, Firefox and WebKit in CI: persistence across a reload, sync between tabs over the storage event and over BroadcastChannel, IndexedDB, cookies, pagehide, TTL and quota errors.

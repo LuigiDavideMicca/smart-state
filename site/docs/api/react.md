@@ -1,3 +1,10 @@
+---
+title: "@smart-state/react"
+description: useSmartState, useSmartSelector, the by-key functions and @smart-state/react/server.
+group: API
+order: 230
+---
+
 ```bash
 npm install @smart-state/react
 ```

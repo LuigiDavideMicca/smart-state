@@ -1,3 +1,10 @@
+---
+title: Cookies and SSR
+description: Server rendering without mismatches, and cookies that let the server render the stored value from the first byte.
+group: Features
+order: 60
+---
+
 Every package is safe for server rendering by design, with no `typeof window` guards in your code. With a cookie as storage, the server can also read the stored value and render it from the first byte: nothing to flash, nothing to mismatch.
 
 ## What happens on the server

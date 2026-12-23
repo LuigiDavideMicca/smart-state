@@ -1,3 +1,10 @@
+---
+title: Hydration status
+description: "hydrated(), onHydrated() and rehydrate(), and useSmartHydrated in React: know when the stored value arrived."
+group: Features
+order: 110
+---
+
 A persisted state reads its stored value once, and that read can take time: an async storage, an async schema or migration, or a page hydrating server HTML, which shows the server's value first. Every state can tell you whether the read has happened.
 
 ## The controls
