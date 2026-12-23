@@ -4,6 +4,9 @@ import { ChildFooter, ChildNav, FamilyBar } from "@/components/ChildChrome";
 import { Footer, Nav } from "@/components/Chrome";
 import { here as siteHere } from "@/sites";
 
+// what every page needs a browser to do: client/site.js
+export const scripts = ["site"];
+
 // the frame of every page: which version this is, and where the reader is.
 // The theme toggle and the framework picker are islands, handed to the nav.
 // Which of the six sites this is comes from borgo (sites.ts), by the host

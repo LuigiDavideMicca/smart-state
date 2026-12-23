@@ -19,7 +19,7 @@ export function useFramework() {
     }
     document.documentElement.dataset.fw = fw;
   }, [fw]);
-  // the tabs of the code samples are plain HTML: public/site.js sets the
+  // the tabs of the code samples are plain HTML: client/site.js sets the
   // framework through this
   useEffect(() => {
     (window as unknown as { ssFramework?: { set: (fw: Fw) => void } }).ssFramework = { set: setFw };
