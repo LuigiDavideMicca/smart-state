@@ -18,7 +18,7 @@ Both give an accessor and a setter. Both accessors track wherever they are read:
 
 The differences are small and deliberate:
 
-- **A third element.** `createSmartState` returns `[value, setValue, controls]`, with `reset`, `clear` and `flush`.
+- **A third element.** `createSmartState` returns `[value, setValue, controls]`, with `reset`, `clear`, `flush` and [a few more](/docs/api#controls).
 - **The setter returns nothing.** `setValue` is typed `(next) => void`; read the accessor if you need the new value.
 - **No `equals` option.** A set with the same value (`Object.is`) is ignored: nothing is written, nothing re-runs.
 - **Writes are shared.** A set reaches every user of the key, in this tab and, with `syncTabs`, in the others.
@@ -58,12 +58,22 @@ createEffect(() => {
 })
 ```
 
+A component that shows a slice and never writes does not need the state at all. `createSmartSelector` follows a key by name:
+
+```tsx
+import { createSmartSelector } from '@smart-state/solid'
+
+const accent = createSmartSelector<Prefs, string>('prefs', (prefs) => prefs?.accent ?? 'azure')
+```
+
+The selector sees `undefined` until a state uses the key, on the server and while hydrating. One that builds an object or an array wants `shallowEqual`, exported by the package, as its third argument.
+
 ## Owners and cleanup
 
 In the browser, `createSmartState` subscribes to its key's store as soon as it is created. What ends that subscription is the owner it was created under:
 
 - **In a component or a `createRoot`**, the subscription is removed with `onCleanup`: when the component unmounts, or the root is disposed.
-- **Outside any owner** (top-level module code, say), it stays subscribed for the life of the page. That works, with no warning.
+- **Outside any owner** (top-level module code, say), it stays subscribed until you call `destroy()`, one of its controls, or for the life of the page.
 
 When the last subscriber of a key goes, a pending debounced write is flushed, the tab-sync channel is closed, and the key's store is freed from memory. The next `createSmartState` on that key reads storage afresh. Apps with ever-changing keys, such as `draft:${id}`, don't grow.
 
@@ -79,7 +89,7 @@ function Draft(props: { id: string }) {
 }
 ```
 
-The key is read once, when the state is created. To follow a changing `id`, re-create the component when it changes: a keyed `<Show>`, or a route that mounts it per id.
+A plain string key is read once, when the state is created. To follow a changing `id` in one component, pass an accessor, `` storageKey: () => `draft:${props.id}` ``: a pending write goes to the old key, and the state reads the new one.
 
 ### State outside components
 
@@ -117,8 +127,8 @@ Since an initializer is called, a function cannot be stored as the value itself.
 
 ## Solid 1 and Solid 2
 
-One build serves both. The APIs that moved between them (`onMount` became `onSettled`, and the hydration flag became `isHydrating()`) are looked up at runtime instead of imported by name, so the package never imports something your version doesn't have.
+One build serves both. The package imports from `solid-js` only what both versions export, so it never asks for something yours doesn't have, and your bundler can drop the rest of `solid-js`.
 
 ## Next to makePersisted
 
-[`makePersisted`](https://github.com/solidjs-community/solid-primitives/tree/main/packages/storage) from `@solid-primitives/storage` wraps a signal or a store you already made, and accepts async storage. It is the right tool for an async backend or for persisting a `createStore`. `createSmartState` makes the signal itself, and adds what `makePersisted` leaves to you: TTL, versioned migrations, Standard Schema validation, debounced writes with a flush, state shared by key across components, and the storage format every framework of the [smart-state family](https://smart-state.luigimicca.com) reads.
+[`makePersisted`](https://github.com/solidjs-community/solid-primitives/tree/main/packages/storage) from `@solid-primitives/storage` wraps a signal or a store you already made. It is the right tool for persisting a `createStore`. `createSmartState` makes the signal itself, and adds what `makePersisted` leaves to you: TTL, versioned migrations, Standard Schema validation, debounced writes with a flush, state shared by key across components, and the storage format every framework of the [smart-state family](https://smart-state.luigimicca.com) reads.

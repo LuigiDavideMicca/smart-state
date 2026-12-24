@@ -17,6 +17,24 @@ A text field bound to a persisted state writes storage on every keystroke. `writ
 
 Only the *write* is debounced. The state itself updates on every keystroke, so the input stays responsive, and everything sharing the key in the tab sees each change at once.
 
+`writeDebounce: 0` waits for the end of the current tick: ten changes in one event handler are one write.
+
+## Throttle instead
+
+A debounce waits for a pause. During a long drag there is none, and nothing is stored until it ends. `throttle(ms)` writes at once, then at most every `ms` milliseconds, and the last value always lands:
+
+```ts
+import { throttle } from '@smart-state/core' // or from your framework's package
+
+{
+  persist: true,
+  storageKey: 'canvas',
+  writeDebounce: throttle(500),
+}
+```
+
+What follows is true of both.
+
 ## Nothing is lost
 
 A pending write is flushed, so the last value reaches storage:
@@ -75,9 +93,9 @@ const send = () => {
 }
 ```
 
-## Debouncing needs a reader
+## Outside components
 
-A vanilla `createSmartState` is kept in memory until its `destroy()`, so debouncing works whether or not anything subscribes. A Svelte `smartState` is kept while something reads it (a template, an effect, a `subscribe`); with nothing reading it, there is nothing to wait for, and each write goes straight to storage. In a component that shows the value, that never happens.
+A vanilla `createSmartState` is kept in memory until its `destroy()`, so debouncing works whether or not anything subscribes. A Svelte `smartState` is kept while something reads it (a template, an effect, a `subscribe`), and for a second after its last use elsewhere, so a write from an event handler or a script is debounced too.
 
 ## With other tabs
 

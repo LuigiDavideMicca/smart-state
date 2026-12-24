@@ -24,11 +24,19 @@ The keys come in that order, every time. Byte-level fixtures in the repository e
 
 ## The channels
 
-With `syncTabs: 'broadcast'`, changes travel over a `BroadcastChannel` named `vss:<storageKey>`, or `vss:session:<storageKey>` for `sessionStorage` (each tab has its own `sessionStorage`, so the two never mix). With `syncTabs: true` they travel over the browser's `storage` event. Every package uses the same names, so a React tab and a Svelte tab follow each other.
+With `syncTabs: 'broadcast'`, changes travel over a `BroadcastChannel`:
+
+| Storage | Channel |
+| --- | --- |
+| `localStorage`, or a custom storage without a `name` | `vss:<storageKey>` |
+| `sessionStorage` (each tab has its own, so the two never mix) | `vss:session:<storageKey>` |
+| a storage with a `name`: cookies, IndexedDB, the URL, your own | `vss:<name>:<storageKey>` |
+
+With `syncTabs: true` they travel over the browser's `storage` event, or over the channel for a custom storage. Every package uses the same names, so a React tab and a Svelte tab follow each other.
 
 ## In one page
 
-On one page, every package shares one engine, `@smart-state/core`: a React component, a Solid widget and a Svelte island on one key read and write the same store. Vue instances join in as peers of that store, so they move in the same tick too. The hero of [this site's home page](/) is exactly that: five frameworks, one key, one number.
+On one page, every package shares one engine, `@smart-state/core`: a React component, a Vue widget, a Solid widget and a Svelte island on one key read and write the same store. The hero of [this site's home page](/) is exactly that: five frameworks, one key, one number.
 
 ```ts
 // a React shell…
@@ -41,7 +49,7 @@ const [cart] = useState<Item[]>([], { persist: true, storageKey: 'cart' })
 subscribeSmartState<Item[]>('cart', (items) => (badge.textContent = String(items.length)))
 ```
 
-For that, the packages must resolve to one copy of `@smart-state/core`, as they do when installed together: each one depends on it, and your package manager installs it once. If parts of the page are bundled separately (micro-frontends, islands built apart), each bundle has its own engine: give the key `syncTabs: 'broadcast'`, and they follow each other over the channel, in this tab and every other.
+Parts of the page bundled separately (micro-frontends, islands built apart) each bring their own copy of the engine's code. From 1.1 on, the copies share their stores through one registry on the page, so a key is still one state. A part that still runs 1.0 keeps stores of its own: give the key `syncTabs: 'broadcast'` on both sides, and they follow each other over the channel.
 
 ## Moving between frameworks
 
@@ -54,11 +62,12 @@ The options and the format are the same everywhere; what each framework hands yo
 | | React | Vue / Nuxt | Solid | Svelte | Vanilla |
 | --- | --- | --- | --- | --- | --- |
 | Value as | a value | a `Ref` | an accessor | `.current` | `get()` |
-| Lazy initializer | yes | no | yes | yes | yes |
-| Initial value on a shared key | the first wins | each its own | the first wins | the first wins | the first wins |
-| Reactive storage key | no | yes | no | no | no |
+| Lazy initializer | yes | yes | yes | yes | yes |
+| A key that changes | pass another key on the next render | a ref, a computed or a getter | an accessor | make a new state | make a new state |
 | In-place deep edits | no | `deepWatch` | no | no | no |
-| Hydration | automatic | `hydrate: 'mounted'` | automatic | reads at once | n/a |
-| By-key functions | yes | through core | yes | yes | yes |
+| Hydration of server HTML | automatic | automatic, or choose with `hydrate` | automatic | automatic | n/a |
+| By-key functions | yes | yes | yes | yes | yes |
+
+Whatever the package, the initial value of the first state on a key wins while the key is in use. The names of the selectors and of the other functions are side by side in the [API reference](/docs/api#the-same-thing-in-each-package).
 
 Each package's page in the [API reference](/docs/api) has the details.

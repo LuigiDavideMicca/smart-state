@@ -72,7 +72,7 @@ Code written before runes uses stores and `$` everywhere. A smart state slots in
 {/if}
 ```
 
-The same goes for libraries whose API takes a store: hand them the smart state, and they read and write the persisted value. Svelte 5.7 or later is still required, since the package is built on `createSubscriber`.
+The same goes for libraries whose API takes a store: hand them the smart state, and they read and write the persisted value. Svelte 5.7 or later is still required, since the package is built on `createSubscriber`. Coming from `svelte-persisted-store`? [The guide](https://smart-state.luigimicca.com/docs/from-svelte-persisted-store) maps its options.
 
 ## .current or the dollar prefix?
 

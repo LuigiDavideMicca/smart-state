@@ -25,7 +25,7 @@ const [user, setUser] = useSmartState(guest, {
 })
 ```
 
-The schema runs on every read from storage and on every value from another tab. Validation is synchronous by design, because it happens while React renders: an async schema is rejected at runtime with a `console.error`, and the initial value is used.
+The schema runs on every read from storage and on every value from another tab. A schema may be async, and `migrate` too: the component then shows the initial value until the stored one has been checked, as with an [async storage](https://smart-state.luigimicca.com/docs/async-storage).
 
 `@smart-state/react` depends on no schema library. It carries the few lines of the Standard Schema interface it needs, so Zod or Valibot stay your choice and your bundle.
 
@@ -66,6 +66,17 @@ const [user, setUser] = useSmartState(guest, {
 - With a `version` and no `migrate`, a value of another, older version is discarded.
 - The schema checks what `migrate` returns, so a migration that gets a shape wrong falls back to the initial value instead of reaching your components.
 
+With several versions behind you, `migrations()` runs one step per version, in order:
+
+```tsx
+import { migrations } from '@smart-state/react'
+
+migrate: migrations({
+  2: (old) => ({ ...old, plan: 'free' }), // from 1 to 2
+  3: ({ name, ...rest }) => ({ ...rest, fullName: name }), // from 2 to 3
+})
+```
+
 ### A value from the future
 
 A value stored with a *newer* `version` than the app's (after rolling back a deploy, say) is never passed to `migrate`, which only knows older shapes. The initial value is used, `onError` gets the error (`'read'`, or `'sync'` when it came from another tab), and the stored data stays untouched until the user sets a new value. Roll forward again and it is still there.
@@ -82,7 +93,7 @@ For every value read from storage or received from another tab:
 
 ## Defaults for new fields
 
-You add a field to a settings object, and every user who saved settings before has an object without it. `mergeDefaults: true` merges the stored object over your defaults, `{ ...defaults, ...stored }`, top level only. For anything deeper, pass `(stored, defaults) => T`:
+You add a field to a settings object, and every user who saved settings before has an object without it. `mergeDefaults: true` merges the stored object over your defaults, `{ ...defaults, ...stored }`, top level only. For nested objects, pass `mergeDeep`; for anything else, `(stored, defaults) => T`:
 
 ```tsx
 useSmartState({ theme: 'light', density: 'normal' }, {

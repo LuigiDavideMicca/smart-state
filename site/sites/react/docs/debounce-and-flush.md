@@ -46,6 +46,10 @@ const send = async () => {
 }
 ```
 
+## Throttle instead
+
+`throttle` is exported by the package. `writeDebounce: throttle(500)` writes at once and then at most every 500 ms, for changes that come without a pause, such as a drag. `writeDebounce: 0` makes one write per tick.
+
 ## With other tabs
 
 Other tabs hear the write, over the `storage` event or a channel, so they get the value once the typing pauses. A pending write never overwrites a newer value: when another tab clears or replaces the entry in the meantime, the write waiting here is dropped. See [Cross-tab sync](/docs/cross-tab-sync#with-debounced-writes).

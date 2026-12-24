@@ -68,7 +68,8 @@ const [form] = useState({ title: '', body: '' }, {
 ## Who sees what, and when
 
 - **Same-tab instances** of the key see every change at once, without waiting for the write. A new instance created while a write is pending flushes it first, so it reads the newest value, not the older one in storage.
-- **`syncTabs: 'broadcast'`** posts every change at once too.
+- **Other tabs** follow the write, whichever transport `syncTabs` uses.
+- **A throttle instead**: `writeDebounce: throttle(500)`, with `throttle` from the package, writes at once and then at most every 500 ms. It suits changes that come without a pause, such as a drag. `writeDebounce: 0` makes one write per tick.
 - **`syncTabs: true`** (the `storage` event) follows the write, since the event is the write.
 
 Without a `ttl`, an edit undone before its write, such as a character typed and deleted again, writes nothing: storage already holds that value. With a `ttl` the write goes ahead, since it renews the expiry.

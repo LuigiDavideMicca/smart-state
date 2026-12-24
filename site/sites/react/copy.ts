@@ -86,7 +86,7 @@ export function Theme() {
     h2: "Everything you write around localStorage, already written.",
     sub: "Each feature is one key of the same options object, typed so that the wrong combination doesn't compile.",
     items: [
-      { tag: "persist", title: "Persistence", say: "localStorage, sessionStorage, a cookie or any sync backend. Read on mount, written on change.", href: "/docs/persistence" },
+      { tag: "persist", title: "Persistence", say: "localStorage, sessionStorage, a cookie, IndexedDB or any storage of your own. Read on mount, written on change.", href: "/docs/persistence" },
       { tag: "storageKey", title: "Shared by key", say: "Every component using a key sees the same value at once. No Context, no store to create.", href: "/docs/persistence#shared-by-key" },
       { tag: "syncTabs", title: "Cross-tab sync", say: "Over the storage event or a BroadcastChannel, sessionStorage and cookies included.", href: "/docs/cross-tab-sync" },
       { tag: "ttl", title: "TTL", say: "A sliding expiry on writes. Open tabs reset on time, and stale entries are deleted.", href: "/docs/ttl" },
@@ -153,7 +153,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     },
     {
       q: "How is it different from Zustand's persist or use-local-storage-state?",
-      a: "Zustand persists a whole store, with async storage and partialize; use-local-storage-state is a small hook for one localStorage value. @smart-state/react sits between them: a hook per value, shared by key, with TTL, Standard Schema validation, versioned migrations, debounced writes, BroadcastChannel sync cookie storage the server can read, and async storage such as IndexedDB.",
+      a: "Zustand persists a whole store, with async storage and partialize; use-local-storage-state is a small hook for one localStorage value. @smart-state/react sits between them: a hook per value, shared by key, with TTL, Standard Schema validation, versioned migrations, debounced writes, BroadcastChannel sync, cookie storage the server can read, and async storage such as IndexedDB.",
     },
     {
       q: "I use the smart-state package. Do I need to change anything?",

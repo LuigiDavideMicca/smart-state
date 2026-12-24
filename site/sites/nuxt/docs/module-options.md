@@ -16,7 +16,9 @@ export default defineNuxtConfig({
     // defaults for every useSmartState call
     defaults: { persist: true, syncTabs: 'broadcast', writeDebounce: 200 },
     // defaults for every useCookieStorage()
-    cookie: { days: 30, sameSite: 'strict', secure: false },
+    cookie: { days: 30, sameSite: 'strict' },
+    // in front of every storage key
+    prefix: 'shop:',
   },
 })
 ```
@@ -44,15 +46,15 @@ The options of `useSmartState` that can live in a config file, because they are 
 | `storageType` | `'local'` or `'session'`. |
 | `syncTabs` | `true`, `'storage'` or `'broadcast'`. |
 | `ttl` | Milliseconds a stored value stays fresh. |
-| `writeDebounce` | Milliseconds to wait before writing. |
-| `hydrate` | `'immediate'` or `'mounted'`. |
+| `writeDebounce` | Milliseconds to wait before writing. `0`: one write per tick. |
+| `hydrate` | `'auto'`, `'immediate'` or `'mounted'`. |
 | `deepWatch` | Persist nested mutations. |
 | `shallow` | A `shallowRef` instead of a `ref`. |
 | `mergeDefaults` | `true` or `false`; a merge function belongs to the call. |
 
 A default `persist` applies only to calls with a `storageKey`. State without one stays in memory, without a warning, so a `persist: true` default does not turn every counter in the app into a storage entry.
 
-Functions, schemas and storage objects are not plain values, so they are set per call: `storage`, `serializer`, `schema`, `parse`, `migrate`, `onError`, and the `version` that goes with a `migrate`. The type of `defaults` refuses them.
+Functions, schemas and storage objects are not plain values, so they are set per call: `storage`, `serializer`, `schema`, `parse`, `migrate`, `partialize`, `onExpire`, `onError`, and the `version` that goes with a `migrate`. The type of `defaults` refuses them.
 
 ## `cookie`
 
@@ -61,29 +63,36 @@ The options of [`useCookieStorage()`](/docs/cookies), for every call that does n
 | Option | Default without config | |
 | --- | --- | --- |
 | `days` | `365` | Days until the cookie expires. |
+| `maxAge` | none | Seconds until the cookie expires. Wins over `days`. |
 | `path` | `'/'` | Cookie path. |
 | `domain` | the current host | `'.example.com'` shares it with subdomains. |
 | `sameSite` | `'lax'` | `'lax'`, `'strict'` or `'none'`. |
 | `secure` | `false` | The `Secure` attribute; always sent with `sameSite: 'none'`. |
+| `partitioned` | `false` | The `Partitioned` attribute, for a cookie in a cross-site iframe. |
 
 They reach `useCookieStorage()` only. The plain `cookieStorage()`, auto-imported too, takes its options from the call alone.
 
+## `prefix` and `lite`
+
+`prefix: 'shop:'` goes in front of every storage key, on the server and in the browser: `storageKey: 'theme'` is stored as `shop:theme`. It keeps two apps on one origin apart. Adding it to a live app means that values stored without it are not read any more.
+
+`lite: true` runs the same composables on an engine about half the size, for an app whose states only need to persist. `ttl`, versions, validation, `writeDebounce`, `partialize`, `mergeDefaults` and `syncTabs: 'broadcast'` are ignored there, with a warning in development, and storages must be synchronous. See [the lite engine](https://smart-state.luigimicca.com/docs/lite).
+
 ## Changing them per deploy
 
-The module writes its options into the **public runtime config**, under `smartState`, and reads them from there at run time. So Nuxt's environment variables override them like any other runtime config key, as long as the key is set in `nuxt.config`. With `secure: false` above:
+The module writes its options into the **public runtime config**, under `smartState`, and reads them from there at run time. So Nuxt's environment variables set them like any other runtime config key, whether or not `nuxt.config` mentions the option:
 
 ```bash
 NUXT_PUBLIC_SMART_STATE_COOKIE_SECURE=true
 ```
 
-turns on secure cookies in production only, with no change to the code. The same pattern reaches every key that is set:
+turns on secure cookies in production only, with no change to the code. The same pattern reaches every option:
 
 ```bash
 NUXT_PUBLIC_SMART_STATE_DEFAULTS_WRITE_DEBOUNCE=500
 NUXT_PUBLIC_SMART_STATE_COOKIE_SAME_SITE=lax
+NUXT_PUBLIC_SMART_STATE_PREFIX=shop:
 ```
-
-A key you never set in `nuxt.config` has nothing for a variable to override: set it there first, even to its default value.
 
 You can also write the options straight into `runtimeConfig.public.smartState`. Those values are merged over the `smartState` key, one option at a time.
 

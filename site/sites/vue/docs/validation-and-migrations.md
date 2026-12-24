@@ -27,7 +27,7 @@ const [prefs, setPrefs] = useState<Prefs>({ theme: 'light', fontSize: 14 }, {
 
 The Standard Schema interface is built into the package, so no schema library is a dependency. The state's type comes from the type parameter, or from the initial value, and the schema has to produce that type: a mismatch is a compile error. Annotate the state as above when the initial value is wider than the schema; a bare `'light'` literal is a `string`, and would let `setPrefs({ theme: 'nope', fontSize: 14 })` compile.
 
-The schema runs when the state is read from storage, and on every value arriving from another tab. Validation must be synchronous: an async schema is reported to `onError`, and the initial value is kept.
+The schema runs when the state is read from storage, and on every value arriving from another tab. A schema may be async, and `migrate` too: the state shows its initial value until the stored one has been checked, as with an [async storage](https://smart-state.luigimicca.com/docs/async-storage).
 
 ### Or a plain function
 
@@ -48,7 +48,7 @@ When both are given, `schema` wins and `parse` is ignored.
 
 ### What you hear about it
 
-Rejected data is reported to `onError` either way: a throwing `parse` with its own error, a schema with an `Error` that lists its issues (`schema validation failed for key "prefs": …`). The context is `'read'` when the value came from storage and `'sync'` when it came from another tab. The state falls back to the initial value in both cases.
+Rejected data is reported to `onError` either way: a throwing `parse` with its own error, a schema with an `Error` that lists its issues (`schema validation failed for key "prefs": …`). The context is `'read'` when the value came from storage and `'sync'` when it came from another tab. A stored value that is rejected leaves the initial value; one from another tab leaves the state as it is. For several versions, `migrations({ 2: (old) => …, 3: (old) => … })` builds a `migrate` that runs one step per version, in order.
 
 ```ts
 onError: (error, context) => {

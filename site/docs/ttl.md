@@ -20,14 +20,27 @@ The option is the same in every package; the [third demo on the home page](/#dem
 
 ## Counted from the last write
 
-The clock starts at the last *write*: every update renews it, reading doesn't. It is a sliding expiry on writes, not an absolute deadline from the first one. A value the user keeps changing stays; a value left alone expires.
+The clock starts at the last *write*: every update renews it, reading doesn't. Writing the value it already holds renews it too. It is a sliding expiry on writes, not an absolute deadline from the first one. A value the user keeps changing stays; a value left alone expires.
 
 ## What expiry does
 
 - **In memory, on time.** When the time runs out, the state falls back to the initial value in every open tab, and everything using it updates. There is no need to reload for an expired value to disappear.
-- **In storage, on the next read.** An expired entry is deleted from storage the next time it is read, and that read gets the initial value.
+- **In storage.** An open tab removes the expired entry when the time runs out, unless another tab has renewed it. An entry that expired while no tab was open is removed the next time it is read, and that read gets the initial value.
 
 A `ttl` longer than the 24.8 days `setTimeout` can wait in one go is handled too: an open tab still resets on time.
+
+## When it expires
+
+`onExpire` runs when the value expires in an open tab, and when a read finds an entry that expired in the meantime:
+
+```ts
+{
+  persist: true,
+  storageKey: 'token',
+  ttl: 15 * 60 * 1000,
+  onExpire: () => location.assign('/login'),
+}
+```
 
 ## In storage
 

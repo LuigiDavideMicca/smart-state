@@ -17,7 +17,8 @@ The [second demo on the home page](/#demos) is this: open it in two tabs, pick a
 
 | `syncTabs` | Transport | Covers |
 | --- | --- | --- |
-| `true` or `'storage'` | The browser's `storage` event | `localStorage` only. Zero setup. |
+| `true` | The `storage` event; a `BroadcastChannel` for a custom storage | `localStorage` and custom storage. Zero setup. |
+| `'storage'` | The browser's `storage` event | `localStorage` only. |
 | `'broadcast'` | A `BroadcastChannel` named after the key | `localStorage`, `sessionStorage` and custom storage. |
 
 The `storage` event is fired by the browser in the *other* tabs when one writes `localStorage`, so it needs nothing from you, but it isn't available for `sessionStorage` or a custom backend. `'broadcast'` sends every write over a channel instead:
@@ -35,7 +36,7 @@ Where `BroadcastChannel` doesn't exist, `'broadcast'` silently degrades to the `
 
 ## Channel names
 
-The channel is `vss:<key>` for `localStorage` and custom storage, and `vss:session:<key>` for `sessionStorage`, so a `localStorage` and a `sessionStorage` state on the same key stay apart. Every package uses these names, so a React tab, a Vue tab and a Svelte tab on one origin follow each other.
+The channel is `vss:<key>` for `localStorage`, `vss:session:<key>` for `sessionStorage` and `vss:<name>:<key>` for a storage with a `name`, such as `cookieStorage()` or `indexedDBStorage()`. States on one key in different storages stay apart. A custom storage with no name uses `vss:<key>`. With a [prefix](/docs/app-settings), the key carries it. Every package uses these names, so a React tab, a Vue tab and a Svelte tab on one origin follow each other.
 
 ## `sessionStorage` across tabs
 
@@ -49,7 +50,15 @@ A pending [debounced write](/docs/debounce-and-flush) never lands on top of a ne
 
 ## With debounced writes
 
-With [`writeDebounce`](/docs/debounce-and-flush), the React, Solid, Svelte and vanilla packages tell other tabs when the write lands, once the typing pauses. Vue and Nuxt tell them at once over a `BroadcastChannel`, and write storage when the typing pauses; over the `storage` event, they too follow the write.
+With [`writeDebounce`](/docs/debounce-and-flush), other tabs are told when the write lands, once the typing pauses, whatever the package and the transport.
+
+## Two tabs at the same moment
+
+When two tabs write one key at the same time, both read storage again and end on the value it holds.
+
+## A value that does not pass
+
+A value from another tab goes through `schema` or `parse` like a stored one. If it fails, `onError` gets the error with `'sync'`, and this tab keeps the value it has.
 
 ## Clearing from another tab
 

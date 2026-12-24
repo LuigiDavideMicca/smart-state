@@ -5,7 +5,7 @@ group: Start
 order: 10
 ---
 
-`@smart-state/vue` is one composable, `useState`, shaped like React's: it returns the state and a setter. The state is a real Vue `Ref`, and the options turn it into what apps end up writing by hand around `localStorage`: persistence, cross-tab sync, expiry, versioned migrations, validation, debounced writes, a cookie the server can read, and a storage key that can change. No dependencies besides its own engine, about 5.5 kB min+gzip.
+`@smart-state/vue` is one composable, `useState`, shaped like React's: it returns the state and a setter. The state is a real Vue `Ref`, and the options turn it into what apps end up writing by hand around `localStorage`: persistence, cross-tab sync, expiry, versioned migrations, validation, debounced writes, a cookie the server can read, and a storage key that can change. No dependencies besides its own engine. For a value that only needs to persist, there is a [lite entry](https://smart-state.luigimicca.com/docs/lite) on an engine about half the size.
 
 ## Install
 
@@ -14,7 +14,7 @@ npm install @smart-state/vue
 # or: pnpm add / bun add / yarn add
 ```
 
-Vue `>= 3.2` is the only peer dependency. The engine, `@smart-state/core`, is installed with it.
+Vue `>= 3.3` is the only peer dependency. The engine, `@smart-state/core`, is installed with it.
 
 ## Your first state
 
@@ -42,7 +42,7 @@ const [name] = useState('')
 </template>
 ```
 
-Without options it is a `ref` and nothing more. Two differences from React's `useState`: there is no lazy initializer (a function passed as the initial value is the value), and `shallow: true` gives you a `shallowRef` instead of a deep `ref`.
+Without options it is a `ref` and nothing more. As with React's `useState`, a function passed as the initial value is called once, for its result. `shallow: true` gives you a `shallowRef` instead of a deep `ref`.
 
 ## What it returns
 
@@ -105,7 +105,7 @@ const [theme] = useState<'light' | 'dark'>('light', { persist: true, storageKey:
 </template>
 ```
 
-Each instance keeps its own initial value for `reset()` and `clear()`. To reuse the call, wrap it in a composable of your own, as you would any other.
+The first initial value wins while the key is in use, and it is what `reset()` and `clear()` go back to. To reuse the call, wrap it in a composable of your own, as you would any other.
 
 ## The Options API
 

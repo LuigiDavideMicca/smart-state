@@ -5,7 +5,7 @@ group: Guides
 order: 80
 ---
 
-`@smart-state/vue` renders on the server without a guard in your code. This page covers what happens there, the one decision you make about hydration, and the cookie recipe that lets the server render the stored value instead of the initial one. In Nuxt, the module does all of it for you: see [the Nuxt recipe](#the-nuxt-recipe).
+`@smart-state/vue` renders on the server without a guard in your code. This page covers what happens there, how the page hydrates, and the cookie recipe that lets the server render the stored value instead of the initial one. In Nuxt, the module does all of it for you: see [the Nuxt recipe](#the-nuxt-recipe).
 
 ## What happens on the server
 
@@ -13,9 +13,9 @@ On the server (Vue SSR, Nuxt, a static build) there is no `localStorage`. Storag
 
 ## Hydration
 
-The server cannot see `localStorage`, so it renders the initial value. By default the client reads storage during `setup()`: right for a client-only app, where it means no flash of the initial value. In a server-rendered app, though, the first client render then differs from the server's HTML, and Vue reports a hydration mismatch.
+The server cannot see `localStorage`, so it renders the initial value. A component that hydrates that HTML starts from the initial value too, and switches to the stored one right after mount, so there is no mismatch. Anywhere else, storage is read during `setup()`: a client-only app shows the stored value in its first frame.
 
-Pass `hydrate: 'mounted'` there:
+That is `hydrate: 'auto'`, the default. `'immediate'` always reads during setup, and `'mounted'` always after mount:
 
 ```ts
 const [sidebar, setSidebar] = useState(true, {
@@ -25,7 +25,7 @@ const [sidebar, setSidebar] = useState(true, {
 })
 ```
 
-The page hydrates with the initial value, the same as the server's, and switches to the stored one right after mount.
+With `'mounted'`, a component created later in the browser waits for its mount as well.
 
 In this mode, set the state from `onMounted`, not from `setup()`. The stored value is read at mount and replaces a value set during setup (a console warning says so), so a stored value is never overwritten before it has been read. A value set after setup, in a child's `onMounted` for instance, is newer than storage and is kept. Outside a component there is no mount to wait for, and the value is read at once.
 
@@ -52,10 +52,12 @@ const [theme, setTheme] = useState('light', {
 | Option | Default | |
 | --- | --- | --- |
 | `days` | `365` | Days until the cookie expires. |
+| `maxAge` | none | Seconds until the cookie expires. Wins over `days`. |
 | `path` | `'/'` | The cookie's path. |
 | `domain` | the current host | Set it to share a value with subdomains. |
 | `sameSite` | `'lax'` | `'lax'`, `'strict'` or `'none'`. |
 | `secure` | `false` | Adds `Secure`; always on with `sameSite: 'none'`. |
+| `partitioned` | `false` | The `Partitioned` attribute, for a cookie in a cross-site iframe. Turns `Secure` on. |
 
 Share a value with your subdomains by setting `domain`:
 

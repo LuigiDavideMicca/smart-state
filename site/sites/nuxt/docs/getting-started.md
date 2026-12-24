@@ -45,7 +45,7 @@ const [count, setCount] = useSmartState(0)
 A three-element tuple:
 
 ```ts
-const [state, setState, { reset, clear, flush }] = useSmartState(initial, options)
+const [state, setState, { reset, clear, flush }] = useSmartState(initial, options) // and a few more controls
 ```
 
 | | What it does |
@@ -55,6 +55,7 @@ const [state, setState, { reset, clear, flush }] = useSmartState(initial, option
 | `reset()` | Goes back to the **initial value** you passed, and persists it. |
 | `clear()` | Removes the stored entry and goes back to the initial value. |
 | `flush()` | Writes a pending [debounced](/docs/options#time) value now. |
+| `hydrated()`, `persistent()`… | Whether the stored value has arrived, and whether what you set is being kept: see [the controls](/docs/api#the-controls). |
 
 A value that expires (`ttl`) or is removed in another tab also goes back to the initial value, never to the value the server sent.
 

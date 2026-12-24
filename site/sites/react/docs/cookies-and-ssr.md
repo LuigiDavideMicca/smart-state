@@ -82,6 +82,8 @@ cookieStorage(options?): StorageLike
 | Option | Default | |
 | --- | --- | --- |
 | `days` | `365` | Days until the cookie expires. |
+| `maxAge` | none | Seconds until the cookie expires. Wins over `days`. |
+| `partitioned` | `false` | The `Partitioned` attribute, for a cookie in a cross-site iframe. Turns `Secure` on. |
 | `path` | `'/'` | The cookie's path. |
 | `domain` | the current host | `.example.com` shares it with every subdomain. |
 | `sameSite` | `'lax'` | `'lax'`, `'strict'` or `'none'`. |

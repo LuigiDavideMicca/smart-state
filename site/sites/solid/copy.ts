@@ -10,7 +10,7 @@ export const copy: SiteCopy = {
     h1: "A Solid signal that",
     h1em: "remembers.",
     lede:
-      "createSmartState reads like createSignal and keeps its value: through a reload, across every component on its key, in every open tab. It expires, migrates and validates what it reads, renders safely in SolidStart, and weighs about 5 kB with its engine.",
+      "createSmartState reads like createSignal and keeps its value: through a reload, across every component on its key, in every open tab. It expires, migrates and validates what it reads, and renders safely in SolidStart.",
     code: {
       file: "Theme.tsx",
       lang: "tsx",
@@ -57,7 +57,7 @@ export function Theme() {
       },
       {
         title: "Solid 1.8 and Solid 2",
-        say: "The APIs that moved between them are looked up at runtime, not imported by name. One build, both versions, no JSX to compile.",
+        say: "It imports only what both versions export. One build, both versions, no JSX to compile.",
         code: "solid-js >=1.8",
       },
     ],
@@ -201,11 +201,11 @@ export function ThemeToggle() {
     },
     {
       q: "Is it a signal or a store?",
-      a: "A signal. The accessor returns the whole value and a set replaces it, compared with Object.is, so objects are updated by creating a new one. For a fine-grained read of one field, derive it with createMemo.",
+      a: "A signal. The accessor returns the whole value and a set replaces it, compared with Object.is, so objects are updated by creating a new one. To follow one field only, use createSmartSelector, or createMemo over the accessor.",
     },
     {
       q: "Does it work with Solid 2?",
-      a: "Yes, and with Solid 1.8 and later. The few APIs that moved between versions (onMount, now onSettled, and the hydration flag) are looked up at runtime, so one build serves both.",
+      a: "Yes, and with Solid 1.8 and later. The package imports only what both versions export, so one build serves both.",
     },
     {
       q: "Can I use it outside components?",
@@ -213,7 +213,7 @@ export function ThemeToggle() {
     },
     {
       q: "How big is it?",
-      a: "About 5 kB min+gzip, with the @smart-state/core engine included. It has no other dependency, and solid-js is a peer.",
+      a: "The size of createSmartState with its engine is at the top of this page, measured at build time. @smart-state/solid/lite is about half that, for values that only need to persist. The @smart-state/core engine is the only dependency, and solid-js is a peer.",
     },
   ],
 

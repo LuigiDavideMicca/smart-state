@@ -29,29 +29,38 @@ The package ships one backend of its own: [`cookieStorage()`](/docs/solidstart#c
 
 ## A backend of your own
 
-A backend is a `StorageLike`, the synchronous half of the Web Storage API:
+A backend is an `AsyncStorageLike`, whose methods may return promises:
 
 ```ts
-interface StorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-  removeItem: (key: string) => void
+interface AsyncStorageLike {
+  name?: string
+  getItem: (key: string) => string | null | Promise<string | null>
+  setItem: (key: string, value: string) => void | Promise<void>
+  removeItem: (key: string) => void | Promise<void>
 }
 ```
 
-For example, a prefix in front of every key, so two apps on one origin stay apart:
+For example, one that logs every write:
 
-```ts title=src/prefixed.ts
+```ts title=src/logged.ts
 import type { StorageLike } from '@smart-state/solid'
 
-export const prefixed = (prefix: string, target: Storage = localStorage): StorageLike => ({
-  getItem: (key) => target.getItem(prefix + key),
-  setItem: (key, value) => target.setItem(prefix + key, value),
-  removeItem: (key) => target.removeItem(prefix + key),
-})
+export const logged: StorageLike = {
+  name: 'logged',
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => {
+    console.debug('stored', key)
+    localStorage.setItem(key, value)
+  },
+  removeItem: (key) => localStorage.removeItem(key),
+}
 ```
 
-Create the backend once, in a module, and pass the same object everywhere: a key has one store for custom storage, and that store keeps the backend it was created with. Backends are synchronous by design. For IndexedDB or another async store, `makePersisted` from `@solid-primitives/storage` is the better fit.
+For a prefix in front of every key, so two apps on one origin stay apart, use [`configureSmartState`](https://smart-state.luigimicca.com/docs/app-settings).
+
+Create the backend once, in a module, and pass the same object everywhere: the object, or its `name`, says which storage a state lives in.
+
+With an async storage, such as [`indexedDBStorage()`](https://smart-state.luigimicca.com/docs/async-storage) from `@smart-state/core/idb`, the accessor returns the initial value until the stored one arrives; `hydrated()` says when. `memoryStorage()` and `fallbackStorage()` cover [storage that may be missing](https://smart-state.luigimicca.com/docs/persistence#when-storage-may-be-missing), and [`urlStorage()`](https://smart-state.luigimicca.com/docs/url-state) keeps a value in the URL.
 
 ## Shared by key
 
@@ -72,7 +81,7 @@ function Shell(props: { children: JSX.Element }) {
 No context provider, no prop drilling. Two points to keep in mind:
 
 - The first initial value of a key wins while the key is in use; options from later calls are merged in. See [The first initial value wins](/docs/signals-and-owners#the-first-initial-value-wins).
-- The kind of storage is part of the identity: `'theme'` in `localStorage`, in `sessionStorage` and in a custom backend are three separate states.
+- The kind of storage is part of the identity: `'theme'` in `localStorage`, in `sessionStorage` and in each custom backend are separate states.
 
 ## Values JSON cannot hold
 
@@ -89,6 +98,20 @@ const [tags, setTags] = createSmartState(new Set<string>(), {
 })
 
 setTags((t) => new Set(t).add('solid')) // a new Set: see "Replace, don't mutate"
+```
+
+## Only part of a value
+
+`partialize` leaves fields out of storage. What was left out comes back from the initial value:
+
+```ts
+import { omit, createSmartState } from '@smart-state/solid'
+
+const [account] = createSmartState({ user: { name: '', token: '' }, theme: 'light' }, {
+  persist: true,
+  storageKey: 'account',
+  partialize: omit('user.token'), // or pick('theme'), or a function
+})
 ```
 
 ## Setting undefined

@@ -24,19 +24,22 @@ The component re-renders only when the selected value changes, compared with `Ob
 useSmartSelector<T, S>(
   storageKey: string,
   selector: (value: T | undefined) => S,
-  isEqual?: (a: S, b: S) => boolean
+  isEqual?: (a: S, b: S) => boolean,
+  from?: StorageRef
 ): S
 ```
 
-Pass `isEqual` when the selector builds a new object or array on every call, so that an equal result is not counted as a change:
+Pass `shallowEqual` when the selector builds a new object or array on every call, so that an equal result is not counted as a change. Any `(a, b) => boolean` works too:
 
 ```tsx
 const ids = useSmartSelector<Cart, string[]>(
   'cart',
   (cart) => cart?.items.map((item) => item.id) ?? [],
-  (a, b) => a.length === b.length && a.every((id, i) => id === b[i]),
+  shallowEqual,
 )
 ```
+
+`from` says which storage is meant when one key is used in two: `{ storageType: 'session' }` or `{ storage }`.
 
 With [typed keys](/docs/typescript#typed-keys) the generics go away: `useSmartSelector('cart', (cart) => …)` knows what `cart` is.
 

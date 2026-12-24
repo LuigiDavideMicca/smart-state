@@ -5,7 +5,7 @@ group: Features
 order: 140
 ---
 
-`connectDevtools()`, from `@smart-state/core/devtools`, shows every keyed state in the [Redux DevTools](https://github.com/reduxjs/redux-devtools) browser extension. About 0.45 kB on top of the core.
+`connectDevtools()`, from `@smart-state/core/devtools`, shows every keyed state in the [Redux DevTools](https://github.com/reduxjs/redux-devtools) browser extension.
 
 ```ts check
 import { connectDevtools } from '@smart-state/core/devtools'

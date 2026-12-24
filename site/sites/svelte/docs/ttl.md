@@ -17,7 +17,7 @@ const session = smartState<string | null>(null, {
 
 ## Counted from the last write
 
-The clock starts at the last write, and every write starts it again; reads do not. It is a sliding expiry, not a fixed deadline from the first write: a value the user keeps changing stays, a value left alone expires.
+The clock starts at the last write, and every write starts it again; reads do not. Assigning the value it already holds counts as a write. It is a sliding expiry, not a fixed deadline from the first write: a value the user keeps changing stays, a value left alone expires.
 
 For a deadline that must not move, write the value once and leave it alone, or store the deadline inside the value and check it yourself.
 
@@ -53,6 +53,8 @@ The state falls back to its initial value, and every reader re-runs: an `{#if}` 
 
 The timer runs while something reads the state, which a template always does. A state nobody reads has no timer, and does not need one: the next read checks the deadline, and an expired value reads as the initial value.
 
+`onExpire` is called when the value expires in an open tab, and when a read finds an entry that expired in the meantime: `smartState('', { …, onExpire: () => location.assign('/login') })`.
+
 ## In storage
 
 A value with a `ttl` is stored in an envelope that carries its deadline, in milliseconds since the epoch:
@@ -61,7 +63,7 @@ A value with a `ttl` is stored in an envelope that carries its deadline, in mill
 {"__vss":1,"value":"{\"code\":\"042917\"}","expires":1767225600000}
 ```
 
-An expired entry is deleted from storage the next time it is read. On the server, [`readSmartCookie`](/docs/sveltekit#the-cookie-recipe) understands the same envelope and returns `undefined` for an expired cookie, so a server load never renders a value the browser would throw away.
+An expired entry is deleted by the open tab when its time runs out, or by the next read. On the server, [`readSmartCookie`](/docs/sveltekit#the-cookie-recipe) understands the same envelope and returns `undefined` for an expired cookie, so a server load never renders a value the browser would throw away.
 
 A `ttl` longer than the 24.8 days a single `setTimeout` can wait is handled: an open tab still resets on time.
 

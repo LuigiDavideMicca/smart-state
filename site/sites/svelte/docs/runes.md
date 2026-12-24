@@ -96,6 +96,22 @@ On Svelte 5.9 or later, a function binding says the same thing in one attribute:
 />
 ```
 
+## A slice of a key
+
+A component that shows one field and never writes does not need the state. `smartSelector` follows a key by name, and changes only when the slice does:
+
+```svelte
+<script lang="ts">
+  import { smartSelector } from '@smart-state/svelte'
+
+  const itemCount = smartSelector<Item[], number>('cart', (items) => items?.length ?? 0)
+</script>
+
+<span>{itemCount.current}</span>
+```
+
+The selector sees `undefined` until a state uses the key. One that builds an object or an array wants `shallowEqual`, exported by the package, as its third argument.
+
 ## In $derived and $effect
 
 Anything computed from a smart state belongs in a `$derived`, not in a second smart state:
@@ -108,11 +124,11 @@ An `$effect` that reads `.current` re-runs on every change, which makes it the p
 
 ## Lifetime
 
-A state listens while something reads it: a template, a `$derived` that is itself read, an `$effect`, or a `subscribe` call (which is what `$theme` does). When the last reader goes (the component is destroyed, or the effect is torn down), the subscription ends: a pending debounced write is flushed, and if nothing else uses the key it is freed from memory, so keys like `draft:${id}` do not pile up.
+A state listens while something reads it: a template, a `$derived` that is itself read, an `$effect`, or a `subscribe` call (which is what `$theme` does). Read or set anywhere else, it stays for a second after its last use. When the last reader goes (the component is destroyed, or the effect is torn down), the subscription ends: a pending debounced write is flushed, and if nothing else uses the key it is freed from memory, so keys like `draft:${id}` do not pile up.
 
 Nothing is lost by that. The next read of `.current` reads storage afresh, so a state in a module that nothing renders for a while comes back with whatever another tab wrote in the meantime. What changes while nothing reads it:
 
 - there is no tab sync and no expiry timer running, because there is no one to tell; the next read still sees the latest stored value, and an expired one reads as the initial value;
-- `writeDebounce` has nothing to wait for, so each write goes straight to storage.
+- a debounced write made from a script or an event handler waits as usual, and is flushed at the latest when the state lets go.
 
 A state used in a template is always read, so none of this applies to components that show the value.

@@ -5,7 +5,7 @@ group: Start
 order: 10
 ---
 
-`@smart-state/svelte` is state that remembers, for Svelte 5. You call `smartState(initial, options)` and get back an object with a reactive `.current`: read it in a template and it is tracked, assign it and every reader updates. Add a `storageKey` and the value survives a reload. Add options and it follows other tabs, expires, migrates and validates what it reads. About 5 kB min+gzip, engine included, and no dependency beyond its own engine.
+`@smart-state/svelte` is state that remembers, for Svelte 5. You call `smartState(initial, options)` and get back an object with a reactive `.current`: read it in a template and it is tracked, assign it and every reader updates. Add a `storageKey` and the value survives a reload. Add options and it follows other tabs, expires, migrates and validates what it reads. No dependency beyond its own engine. For a value that only needs to persist, there is a [lite entry](https://smart-state.luigimicca.com/docs/lite) on an engine about half the size.
 
 ## Install
 
@@ -75,6 +75,7 @@ That call does four things:
 | `clear()` | Removes the stored entry and goes back to the initial value. |
 | `flush()` | Writes a pending [debounced](/docs/debounce-and-flush) value now. |
 | `initial` | The initial value. |
+| `hydrated()`, `persistent()`… | Whether the stored value has arrived, and whether what you set is being kept: see [the API reference](/docs/api#the-smartstate-object). |
 
 The methods are bound: `onclick={theme.reset}` works as it is. [The API reference](/docs/api) has every detail.
 

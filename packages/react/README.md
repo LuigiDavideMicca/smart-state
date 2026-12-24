@@ -1,6 +1,6 @@
 # @smart-state/react
 
-React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe**, with no provider, zero third-party dependencies and **~4.6 kB** min+gzip (engine included).
+React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe**, with no provider, zero third-party dependencies and **5.1 kB** min+gzip (engine included), or 2.8 kB from the [lite entry](#lite).
 
 [![npm](https://img.shields.io/npm/v/@smart-state/react)](https://www.npmjs.com/package/@smart-state/react)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -32,7 +32,7 @@ function Counter() {
 }
 ```
 
-Drop-in `useState` semantics — lazy initializer included — plus a third element with `reset()`, `clear()` and `flush()`.
+Drop-in `useState` semantics — lazy initializer included — plus a third element with the controls: `reset()`, `clear()`, `flush()`, `hydrated()`, `onHydrated()`, `whenHydrated()`, `rehydrate()` and `persistent()` (is what I set being kept?).
 
 ## Persistence (and everything around it)
 
@@ -46,7 +46,7 @@ const [theme, setTheme] = useSmartState<'light' | 'dark'>('light', {
 
 One call gives you: restore on load, write on change, cross-tab sync, and — because keyed state lives in a shared store — **every component using `storageKey: 'theme'` sees the same value instantly, with no Context provider**.
 
-Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores (all custom backends share one store per key, so an inline `storage` object created on every render is fine; `cookieStorage()` itself returns the same object for the same options) (`getSmartState`, `useSmartSelector` & co. address the first one created for that key, among those in use). Components sharing a store should pass the same options and initial value: the first initial value wins while the key is in use (it is what `reset()`/`clear()` go back to), options from later components are merged in (so are options that change on a re-render, such as a new `onError` closure or a toggled `syncTabs`), and in development a `console.warn` flags the mismatch.
+Stores are shared per key *and* backend: `storageKey: 'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores. A custom storage is told apart by its object, or by its `name` if it has one, so create it once, outside the component, and pass the same object everywhere. `cookieStorage()`, `indexedDBStorage()` and `urlStorage()` have a name and can be written inline. `getSmartState`, `useSmartSelector` & co. address the first storage a key was used in; pass `{ storageType: 'session' }` or `{ storage }` as the last argument to choose another. Components sharing a store should pass the same options and initial value: the first initial value wins while the key is in use (it is what `reset()`/`clear()` go back to), options from later components are merged in (so are options that change on a re-render, such as a new `onError` closure or a toggled `syncTabs`), and in development a `console.warn` flags the mismatch.
 
 ```tsx
 // A session that expires on its own
@@ -54,6 +54,12 @@ useSmartState('', { persist: true, storageKey: 'token', ttl: 15 * 60 * 1000 })
 
 // A draft that doesn't hammer storage on every keystroke
 useSmartState('', { persist: true, storageKey: 'draft', writeDebounce: 300 })
+
+// A canvas saved twice a second while you drag, not once at the end
+useSmartState([], { persist: true, storageKey: 'canvas', writeDebounce: throttle(500) })
+
+// Everything but one field
+useSmartState(account, { persist: true, storageKey: 'account', partialize: omit('user.token') })
 
 // Non-JSON values (Set, Map, Date, NaN, BigInt…) need a serializer
 useSmartState(new Set<string>(), {
@@ -77,7 +83,7 @@ const send = () => {
 }
 ```
 
-**TTL** counts from the last *write*: every update renews it, reading doesn't (a sliding expiry on writes, not an absolute deadline from the first write). Once it elapses the value falls back to the initial value in memory too — open tabs reset on time and later reads get the initial value — and an expired entry is deleted from storage the next time it is read.
+**TTL** counts from the last *write*: every update renews it, reading doesn't (a sliding expiry on writes, not an absolute deadline from the first write). Once it elapses the value falls back to the initial value in memory too — open tabs reset on time and later reads get the initial value — and the entry is removed from storage, by the open tab or by the next read. `onExpire` is called when that happens. Setting the value it already holds renews the TTL too.
 
 **`undefined`** can't be represented in JSON, so setting a persisted state to `undefined` removes the stored entry: the current tab sees `undefined`, a reload (or another tab) sees the initial value. The same goes for an entry removed from outside, including `localStorage.clear()` in another tab.
 
@@ -102,9 +108,11 @@ const [user, setUser] = useSmartState(guest, {
 
 The schema runs on every read and cross-tab message, after `migrate`. A schema (and `migrate`) may be async: the stored value then arrives once it has settled. No schema library? The lighter `parse` option — any `(value: unknown) => T` that throws — does the same job; when both are provided, `schema` wins and `parse` is ignored. `version`/`migrate` upgrade values persisted by previous releases instead of crashing on old shapes. A migrated value is written back once, with the new `version` and its original expiry, so it is not migrated again on every load (in the browser only, and only when storage is available). A value stored with a *newer* `version` than the app's (say, after rolling back a release) is never passed to `migrate`: the initial value is used, `onError` receives the error (`'read'`, or `'sync'` for another tab), and the stored data is left untouched until the user sets a new value, so rolling forward again finds it intact.
 
+With several versions behind you, `migrations()` runs one step per version, in order: `migrate: migrations({ 2: (old) => …, 3: (old) => … })`.
+
 ### Defaults for new fields
 
-Shipped a new field? Old stored objects don't have it. `mergeDefaults: true` shallow-merges the stored object over your defaults — `{ ...defaults, ...stored }`, top level only — or pass `(stored, defaults) => T` for anything deeper. It applies only when both sides are plain objects and runs after `parse`/`schema`/`migrate`:
+Shipped a new field? Old stored objects don't have it. `mergeDefaults: true` shallow-merges the stored object over your defaults — `{ ...defaults, ...stored }`, top level only — pass `mergeDeep` for nested objects, or your own `(stored, defaults) => T`. It applies only when both sides are plain objects and runs after `parse`/`schema`/`migrate`:
 
 ```tsx
 useSmartState({ theme: 'light', density: 'normal' }, {
@@ -161,13 +169,13 @@ The server renders the right class and the right toggle in the first byte, and h
 
 `readSmartCookie(cookieHeader, key, options?)` takes the raw `Cookie` request header (`headers().get('cookie')`, `request.headers.get('cookie')`, `req.headers.cookie`), URI-decodes the value, understands the TTL/version envelope and runs the same `serializer`/`version`/`migrate`/`schema`/`parse` options as the hook; it returns `undefined` when the cookie is missing, expired or invalid.
 
-In a Server Component, import it from **`@smart-state/react/server`**. The main `@smart-state/react` entry ships with a `'use client'` directive (it holds the hooks), so in the Next.js App Router everything a Server Component imports from it is a client reference: calling `readSmartCookie` from there throws *"Attempted to call readSmartCookie() from the server but readSmartCookie is on the client"*. `@smart-state/react/server` has no directive and no React: it exports `readSmartCookie`, `cookieStorage` and the types (`DecodeOptions`, `Serializer`, `StandardSchemaV1`, `StorageLike`, `CookieStorageOptions`, `SmartStateRegistry`), and registry augmentation on `'@smart-state/react'` types its keys too. Outside React Server Components (route handlers, middleware, Pages Router `getServerSideProps`, any Node server, client code) the root export works as well.
+In a Server Component, import it from **`@smart-state/react/server`**. The main `@smart-state/react` entry ships with a `'use client'` directive (it holds the hooks), so in the Next.js App Router everything a Server Component imports from it is a client reference: calling `readSmartCookie` from there throws *"Attempted to call readSmartCookie() from the server but readSmartCookie is on the client"*. `@smart-state/react/server` has no directive and no React: it exports `readSmartCookie`, `readSmartCookieAsync`, `cookieStorage`, `configureSmartState` and the types (`DecodeOptions`, `Serializer`, `StandardSchemaV1`, `StorageLike`, `CookieStorageOptions`, `SmartStateRegistry`), and registry augmentation on `'@smart-state/react'` types its keys too. Outside React Server Components (route handlers, middleware, Pages Router `getServerSideProps`, any Node server, client code) the root export works as well.
 
-`cookieStorage` is SSR-safe on its own: without a `document`, reads return `null` and writes no-op. A malformed cookie value reads as `null`, and a value over the browser's 4 KB cookie limit throws, so it reaches `onError` instead of being dropped silently. Options: `days` (365), `path` (`/`), `domain` (current host), `sameSite` (`lax`), `secure` (`false`, and always on with `sameSite: 'none'`). The same options return the same storage object.
+`cookieStorage` is SSR-safe on its own: without a `document`, reads return `null` and writes no-op. A malformed cookie value reads as `null`, and a value over the browser's 4 KB cookie limit throws, so it reaches `onError` instead of being dropped silently. Options: `days` (365), `maxAge` in seconds (wins over `days`), `partitioned` (for a cookie in a cross-site iframe), `path` (`/`), `domain` (current host), `sameSite` (`lax`), `secure` (`false`, and always on with `sameSite: 'none'`). The same options return the same storage object.
 
 ## Cross-tab sync, two transports
 
-`syncTabs: true` (or `'storage'`) uses the `storage` event: zero setup, `localStorage` only. `syncTabs: 'broadcast'` uses a `BroadcastChannel` named after the key — `vss:<key>` for `localStorage` and custom storage, `vss:session:<key>` for `sessionStorage`, so a `localStorage` and a `sessionStorage` state on the same key stay apart (every adapter of the family uses these names, so React, Vue, Solid and Svelte tabs sync with each other) — which also covers `sessionStorage` and custom storage backends:
+`syncTabs: true` (or `'storage'`) uses the `storage` event: zero setup, `localStorage` only (with a custom storage, `true` means `'broadcast'`). `syncTabs: 'broadcast'` uses a `BroadcastChannel` named after the key — `vss:<key>` for `localStorage`, `vss:session:<key>` for `sessionStorage`, `vss:<name>:<key>` for a storage with a `name`, so states on the same key in different storages stay apart (every adapter of the family uses these names, so React, Vue, Solid and Svelte tabs sync with each other) — which also covers `sessionStorage` and custom storage backends:
 
 ```tsx
 useSmartState('draft', { persist: true, storageKey: 'draft', storageType: 'session', syncTabs: 'broadcast' })
@@ -183,7 +191,9 @@ Re-render only on the slice you care about:
 const itemCount = useSmartSelector<Cart, number>('cart', (cart) => cart?.items.length ?? 0)
 ```
 
-Inline selectors and `isEqual` functions are fine: the latest ones are used on every render, so selectors that close over props stay correct. A selector may mount before the component owning the key: it sees `undefined` until the owning `useSmartState` mounts, then updates. On the server and while hydrating it renders `selector(undefined)` — the same on both sides, so there is no mismatch — and switches to the stored value right after hydration. Where a value must render on the server, read it with `useSmartState`.
+A selector that builds an object or an array wants `shallowEqual` as its third argument. Inline selectors and `isEqual` functions are fine: the latest ones are used on every render, so selectors that close over props stay correct. A selector may mount before the component owning the key: it sees `undefined` until the owning `useSmartState` mounts, then updates. On the server and while hydrating it renders `selector(undefined)` — the same on both sides, so there is no mismatch — and switches to the stored value right after hydration. Where a value must render on the server, read it with `useSmartState`.
+
+`useSmartHydrated('cart')` says whether a key has read its stored value, for UI that must not show the initial one: useful with an [async storage](https://smart-state.luigimicca.com/docs/async-storage).
 
 And listen from anywhere, React or not (also before any component uses the key):
 
@@ -234,7 +244,9 @@ clearSmartState('token') // entry removed, components back to the initial value
 resetSmartState('filters') // back to the initial value, persisted
 ```
 
-Handy in event handlers, analytics glue or non-React islands. They address a key a `useSmartState` has used: before the first one mounts, `getSmartState` returns `undefined` and `setSmartState`, `resetSmartState` and `clearSmartState` do nothing (on the server too).
+Handy in event handlers, analytics glue or non-React islands. They address a key a `useSmartState` has used: before the first one mounts, `getSmartState` returns `undefined` and `setSmartState`, `resetSmartState` and `clearSmartState` do nothing (on the server too). `declareSmartState(initial, options)` makes a key known without a component, and `loadSmartState(key)` resolves with its value once storage has been read.
+
+Also exported: `loadSmartState` and `declareSmartState` (a key without a component), `clearSmartStates` and `smartStateKeys` (every key), `pauseSmartStates` and `resumeSmartStates` ([cookie consent](https://smart-state.luigimicca.com/docs/consent)), `configureSmartState` ([a key prefix, one `onError`, workers](https://smart-state.luigimicca.com/docs/app-settings)), `memoryStorage`, `fallbackStorage` and `refreshStorage`, `readSmartCookieAsync`, and the helpers `pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle` and `migrations`.
 
 ### Memory
 
@@ -246,7 +258,15 @@ A key's store lives only while something uses it: a mounted component, a `useSma
 
 ## Sharing state across frameworks
 
-Every package of the family writes the exact same storage envelope (`{"__vss":1,…}`, TTL and version included), locked by byte-level fixture tests shared by all of them: a React island and a Vue, Solid or Svelte widget on the same origin read each other's persisted state out of the box. In one page they also follow each other live: the stores of [`@smart-state/core`](../core) (React, Solid, Svelte, vanilla) are one store per key, and a Vue `useState` on the same key is told about every write directly. To read or write a key from plain TypeScript, use `createSmartState` from `@smart-state/core`.
+Every package of the family writes the exact same storage envelope (`{"__vss":1,…}`, TTL and version included), locked by byte-level fixture tests shared by all of them: a React island and a Vue, Solid or Svelte widget on the same origin read each other's persisted state out of the box. In one page they share one store per key, whatever the framework. To hold a key from plain TypeScript, use `createSmartState`, exported here too.
+
+## Lite
+
+`@smart-state/react/lite` has the same hooks and by-key functions on an engine about half the size: a value, a synchronous storage, a serializer and `syncTabs` over the `storage` event. It has no `ttl`, versions, validation, debounce, `partialize`, `BroadcastChannel` or async storage: those options are ignored, with a warning in development. If anything on the page uses a main entry, the full engine serves every state. [More](https://smart-state.luigimicca.com/docs/lite).
+
+## Opt-in entries of the core
+
+`@smart-state/core/url` ([state in the URL](https://smart-state.luigimicca.com/docs/url-state)), `/history` ([undo and redo](https://smart-state.luigimicca.com/docs/history)), `/idb` ([IndexedDB](https://smart-state.luigimicca.com/docs/async-storage)), `/serializers`, `/compress`, `/crypto` and `/devtools` work with these hooks as they are. In React Native, pass AsyncStorage as `storage`: the engine is written for it and tested in a window without events, not on a device.
 
 ## How it compares
 
@@ -254,7 +274,7 @@ Sizes are the tree-shaken import, min+gzip, measured with esbuild.
 
 | | `@smart-state/react` | `zustand` + `persist` | `use-local-storage-state` | hand-rolled hook |
 | --- | :-: | :-: | :-: | :-: |
-| Bundle size | ~4.6 kB, zero third-party deps | ~1.4 kB (zustand + persist) | ~0.7 kB | 0 kB — you maintain it |
+| Bundle size | 5.1 kB (2.8 kB lite), zero third-party deps | ~1.4 kB (zustand + persist) | ~0.7 kB | 0 kB — you maintain it |
 | TTL / expiry | ✅ | ❌ | ❌ | you write it |
 | Versioned migrations | ✅ | ✅ | ❌ | you write it |
 | Validation (Standard Schema / `parse`) | ✅ | ❌ (bring your own) | ❌ | you write it |
@@ -275,19 +295,23 @@ Built on `useSyncExternalStore`: concurrent-mode correct, tearing-safe, and re-r
 | `persist`       | `boolean`                                | `false`        | Persist to web storage (requires `storageKey`).                    |
 | `storageKey`    | `string`                                 | —              | Storage key; also the sharing key across components.               |
 | `storageType`   | `'local' \| 'session'`                   | `'local'`      | Which storage to use.                                              |
-| `storage`       | `StorageLike`                            | —              | Custom sync storage backend; wins over `storageType`.              |
+| `storage`       | `AsyncStorageLike`                       | —              | Custom storage, sync or async; wins over `storageType`.            |
 | `syncTabs`      | `boolean \| 'storage' \| 'broadcast'`    | `false`        | Sync across tabs via the `storage` event or a BroadcastChannel.    |
 | `ttl`           | `number`                                 | —              | Milliseconds a persisted value stays fresh after its last write.   |
-| `writeDebounce` | `number`                                 | —              | Debounce storage writes; flushed on page hide, unmount, `flush()`. |
-| `serializer`    | `{ read(raw): T; write(value): string }` | JSON           | Custom (de)serialization (needed for Set, Map, Date, NaN…).        |
+| `onExpire`      | `() => void`                             | —              | Called when the value expires.                                      |
+| `writeDebounce` | `number`, or `throttle(ms)`              | —              | Debounce (`0`: once per tick) or throttle storage writes; flushed on page hide, unmount, `flush()`. |
+| `partialize`    | `(value) => Partial<T>`                  | —              | Persist only part of the value: `pick()`, `omit()` or a function.   |
+| `serializer`    | `{ read(raw): T; write(value): string }` | JSON           | Custom (de)serialization, sync or async (needed for Set, Map, Date, NaN…).        |
 | `onError`       | `(error, context) => void`               | `console.warn` | Called on read/write/sync failures.                                |
 | `parse`         | `(value: unknown) => T`                  | —              | Validate untrusted data from storage/sync (throw to reject).       |
-| `schema`        | `StandardSchemaV1<unknown, T>`           | —              | Standard Schema validator (sync only); wins over `parse`.          |
+| `schema`        | `StandardSchemaV1<unknown, T>`           | —              | Standard Schema validator, sync or async; wins over `parse`.       |
 | `mergeDefaults` | `boolean \| (stored, defaults) => T`     | `false`        | Merge stored plain objects over the defaults (`true` = shallow).   |
 | `version`       | `number`                                 | —              | Schema version of the persisted value.                             |
-| `migrate`       | `(value, fromVersion) => T \| undefined` | —              | Upgrade older persisted values; undefined discards them.           |
+| `migrate`       | `(value, fromVersion) => T \| undefined` | —              | Upgrade older persisted values; undefined discards them. `migrations()` builds one from steps. |
 
-Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe); in Server Components import them from `@smart-state/react/server`), plus `useSmartSelector`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState`.
+Also exported: `cookieStorage(options)` and `readSmartCookie(cookieHeader, key, options?)` (see the [cookie recipe](#custom-storage-and-the-no-flash-cookie-recipe); in Server Components import them from `@smart-state/react/server`), plus `useSmartSelector`, `useSmartHydrated`, `createSmartState`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState`, and [the rest of the functions](#outside-react).
+
+Coming from `useLocalStorage`? See [from usehooks-ts](https://smart-state.luigimicca.com/docs/from-usehooks-ts). Coming from 1.0? See [moving to 1.1](https://smart-state.luigimicca.com/docs/migrate-1.1).
 
 ## Migrating from `smart-state`
 

@@ -19,24 +19,19 @@ const [user, setUser] = useState({ name: 'Ada' }, {
 
 `storageType` picks `localStorage` (the default) or `sessionStorage`. Where the browser refuses web storage altogether, as Safari does with cookies blocked, or a sandboxed iframe, reaching `window.localStorage` throws: the error goes to `onError`, and the state lives in memory.
 
-### Any synchronous backend
+### Any storage, sync or async
 
-Anything with `getItem`, `setItem` and `removeItem`, all synchronous, works as a backend through the `storage` option. It takes precedence over `storageType`.
+Anything with `getItem`, `setItem` and `removeItem` works as a backend through the `storage` option. It takes precedence over `storageType`. Create it once, in a module, and pass the same object everywhere: the object, or its `name` if it has one, says which storage a state lives in.
 
 ```ts
-import { useState, type StorageLike } from '@smart-state/vue'
+import { memoryStorage, useState } from '@smart-state/vue'
 
-const memory = new Map<string, string>()
-const inMemory: StorageLike = {
-  getItem: (key) => memory.get(key) ?? null,
-  setItem: (key, value) => void memory.set(key, value),
-  removeItem: (key) => void memory.delete(key)
-}
+const inMemory = memoryStorage() // once: for the life of the page
 
 const [filters] = useState({ q: '' }, { persist: true, storageKey: 'filters', storage: inMemory })
 ```
 
-The package ships one: [`cookieStorage()`](/docs/cookies-and-ssr#cookie-storage), whose values travel with every request, so the server can render them. Asynchronous stores such as IndexedDB are not supported.
+[`cookieStorage()`](/docs/cookies-and-ssr#cookie-storage) keeps values that travel with every request, so the server can render them. `memoryStorage()` and `fallbackStorage()` cover [storage that may be missing](https://smart-state.luigimicca.com/docs/persistence#when-storage-may-be-missing), and `@smart-state/core` has [`indexedDBStorage()`](https://smart-state.luigimicca.com/docs/async-storage) and [`urlStorage()`](https://smart-state.luigimicca.com/docs/url-state). With an async storage the state shows its initial value until the stored one arrives; `hydrated()` says when.
 
 ## What ends up in storage
 
@@ -71,6 +66,22 @@ Every `useState` persisting under the same storage and the same key, in the same
 
 To keep other tabs in step too, add [`syncTabs`](/docs/cross-tab-sync).
 
+The first call's initial value wins while the key is in use, and options from later calls are merged in, with a warning in development when they differ.
+
+## Only part of a value
+
+`partialize` leaves fields out of storage. What was left out comes back from the initial value:
+
+```ts
+import { omit, useState } from '@smart-state/vue'
+
+const [account] = useState({ user: { name: '', token: '' }, theme: 'light' }, {
+  persist: true,
+  storageKey: 'account',
+  partialize: omit('user.token') // or pick('theme'), or a function
+})
+```
+
 ## Defaults for new fields
 
 Added a field to a persisted object? `mergeDefaults` fills the gap in data stored before it existed:
@@ -83,15 +94,7 @@ const [prefs] = useState({ theme: 'light', fontSize: 14 }, {
 })
 ```
 
-The merge is shallow, and only happens when both the stored value and the initial value are plain objects. For nested objects, pass a function:
-
-```ts
-mergeDefaults: (stored, defaults) => ({
-  ...defaults,
-  ...stored,
-  layout: { ...defaults.layout, ...stored.layout }
-})
-```
+The merge is shallow, and only happens when both the stored value and the initial value are plain objects. For nested objects, pass `mergeDeep`, exported by the package, or a function of your own, `(stored, defaults) => merged`.
 
 It runs after `migrate`, `schema` and `parse`, so it only ever sees a value that passed them.
 

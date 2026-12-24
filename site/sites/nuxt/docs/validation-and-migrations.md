@@ -28,7 +28,7 @@ export const usePrefs = () =>
   })
 ```
 
-A cookie the schema rejects never reaches the render: the server renders the initial value, the rejection goes to `onError` (or a console warning), and the next write replaces the bad entry. The schema must be synchronous; an async one is reported and the initial value is used.
+A cookie the schema rejects never reaches the render: the server renders the initial value, the rejection goes to `onError` (or a console warning), and the next write replaces the bad entry. Keep the schema synchronous for a value the server renders: an async one is still running when the HTML goes out, and it cannot check the payload, whose value is then ignored.
 
 For a single value, a plain guard is enough. `parse` returns the value or throws:
 
@@ -68,6 +68,8 @@ const [prefs] = useSmartState<PrefsV2>({ density: 'comfortable', perPage: 20 }, 
 - The migrated value goes through `schema` or `parse` like any other, so the two work together: `migrate` upgrades, the schema checks the result.
 - A value written by a **newer** version (you rolled a deploy back) is never passed to `migrate`. It is reported and left alone, and the initial value is used.
 
+With several versions behind you, `migrations({ 2: (old) => …, 3: (old) => … })`, from `@smart-state/vue`, runs one step per version, in order.
+
 With a `version`, the entry is stored in an envelope that carries it, `{"__vss":1,"value":"…","v":2}`, in cookies as in `localStorage`. The server writes the same envelope, so a cookie set during SSR is read back by the browser with its version.
 
 ## Add fields without a version
@@ -82,7 +84,7 @@ const [prefs] = useSmartState({ density: 'comfortable', perPage: 20, showAvatars
 })
 ```
 
-The merge is shallow. Pass a function, `(stored, defaults) => merged`, for a deeper one.
+The merge is shallow. Pass `mergeDeep` from `@smart-state/vue` for nested objects, or a function, `(stored, defaults) => merged`.
 
 ## The payload
 

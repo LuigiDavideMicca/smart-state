@@ -27,7 +27,7 @@ export const BLOG_POST = "https://luigimicca.com/en/blog/persistent-state-in-rea
 
 export const TAGLINE = "State that remembers, in every framework";
 export const DESCRIPTION =
-  "smart-state is state that remembers, for React, Vue, Nuxt, Solid, Svelte and plain JavaScript: persistent, shared across components, tabs and frameworks, with TTL, versioned migrations, schema validation and debounced writes. About 5 kB, zero dependencies.";
+  "smart-state is state that remembers, for React, Vue, Nuxt, Solid, Svelte and plain JavaScript: persistent, shared across components, tabs and frameworks, with TTL, versioned migrations, schema validation and debounced writes. Zero dependencies.";
 
 // the icon in the tab: a framework's site wears its colour there too. It
 // takes the place of index.html's, so every head names it, the 404's and the

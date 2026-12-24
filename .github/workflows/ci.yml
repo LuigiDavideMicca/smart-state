@@ -23,7 +23,7 @@ jobs:
         run: bun run typecheck
       - name: Test (each package + the conformance suite)
         run: bun run test
-      - name: Size budget (6 kB min+gzip per binding, engine included; the core's subpaths less)
+      - name: Size budget (what an app ships per import, engine included)
         run: bun run size
       - name: Pack every package and check the tarballs
         run: bun run pack
@@ -77,8 +77,8 @@ jobs:
       - name: Chromium, Firefox and WebKit, with what they need
         working-directory: packages/browser
         run: npx playwright install --with-deps chromium firefox webkit
-      - name: Every binding in real browsers
+      - name: Every binding in real browsers, server-rendered pages and a built Nuxt app included
         working-directory: packages/browser
         env:
           CI: 'true'
-        run: npx vite build && npx playwright test
+        run: bun run test:browser

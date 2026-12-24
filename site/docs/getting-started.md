@@ -5,7 +5,7 @@ group: Start
 order: 10
 ---
 
-smart-state is state that remembers. It starts out as your framework's own state (a `useState`, a ref, a signal, a rune) and grows the things real apps end up writing by hand: persistence, state shared by key, cross-tab sync, expiry, migrations, validation, debounced writes, and a cookie the server can read. No provider, no store to wire, zero dependencies, about 5 kB min+gzip with its engine.
+smart-state is state that remembers. It starts out as your framework's own state (a `useState`, a ref, a signal, a rune) and grows the things real apps end up writing by hand: persistence, state shared by key, cross-tab sync, expiry, migrations, validation, debounced writes, and a cookie the server can read. No provider, no store to wire, zero dependencies. For the simplest states there is a [lite entry](/docs/lite) on an engine about half the size.
 
 Every package is a thin binding over one engine, `@smart-state/core`, and writes one storage format: whichever framework wrote a value, any other reads it.
 
@@ -20,7 +20,7 @@ npm install @smart-state/react
 
 ```bash fw=vue
 npm install @smart-state/vue
-# Vue 3.2+
+# Vue 3.3+
 ```
 
 ```bash fw=nuxt
@@ -110,7 +110,7 @@ button.onclick = () => count.set((n) => n + 1)
 
 ## What you get back
 
-Every binding gives you the value, a setter that takes a value or an updater `(current) => next`, and three controls:
+Every binding gives you the value, a setter that takes a value or an updater `(current) => next`, and a set of controls. These three are the ones you will use most:
 
 | | What it does |
 | --- | --- |
@@ -118,16 +118,18 @@ Every binding gives you the value, a setter that takes a value or an updater `(c
 | `clear()` | Removes the persisted entry and goes back to the initial value. |
 | `flush()` | Writes a pending [debounced](/docs/debounce-and-flush) value to storage right now; a no-op without one. |
 
+The others say whether the stored value has arrived (`hydrated()`, `onHydrated()`, `whenHydrated()`, `rehydrate()`: see [hydration](/docs/hydration)), and whether what you set is being kept (`persistent()`: see [persistence](/docs/persistence#when-storage-may-be-missing)).
+
 How the value comes back is your framework's way:
 
 | Package | Call | Returns |
 | --- | --- | --- |
-| `@smart-state/react` | `useSmartState(initial, options)` | `[value, setValue, { reset, clear, flush }]` |
-| `@smart-state/vue` | `useState(initial, options)` | `[ref, setValue, { reset, clear, flush }]` |
+| `@smart-state/react` | `useSmartState(initial, options)` | `[value, setValue, controls]` |
+| `@smart-state/vue` | `useState(initial, options)` | `[ref, setValue, controls]` |
 | `@smart-state/nuxt` | `useSmartState(initial, options)` | the same as Vue, SSR-aware |
-| `@smart-state/solid` | `createSmartState(initial, options)` | `[accessor, setValue, { reset, clear, flush }]` |
-| `@smart-state/svelte` | `smartState(initial, options)` | an object: `.current`, `set`, `update`, `subscribe`, `reset`, `clear`, `flush` |
-| `@smart-state/core` | `createSmartState(initial, options)` | an object: `get`, `set`, `subscribe`, `reset`, `clear`, `flush`, `destroy` |
+| `@smart-state/solid` | `createSmartState(initial, options)` | `[accessor, setValue, controls]`, with `destroy` among the controls |
+| `@smart-state/svelte` | `smartState(initial, options)` | an object: `.current`, `set`, `update`, `subscribe` and the controls |
+| `@smart-state/core` | `createSmartState(initial, options)` | an object: `get`, `set`, `subscribe`, `select`, `destroy` and the controls |
 
 ## Make it remember
 
@@ -192,4 +194,5 @@ In the React, Solid, Svelte and vanilla packages, `persist: true` *requires* `st
 - [TTL](/docs/ttl): values that expire on their own.
 - [Validation and migrations](/docs/validation-and-migrations): treat storage as untrusted input.
 - [Cookies and SSR](/docs/cookies-and-ssr): render the stored value from the first byte.
+- [The lite entries](/docs/lite): the same API at about half the size.
 - [API reference](/docs/api): every package, every export, every option.

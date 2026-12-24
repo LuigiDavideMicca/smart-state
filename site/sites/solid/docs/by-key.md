@@ -27,11 +27,13 @@ resetSmartState('filters') // back to the initial value, and persisted
 | `clearSmartState(key)` | The state's `clear()`: entry removed, back to the initial value. |
 | `subscribeSmartState(key, listener)` | Calls `listener(value)` on each change; returns the function that stops it. |
 
-Importing them from `@smart-state/core` instead gives the same functions on the same store, as long as your package manager installed one copy of the core, as it does when the packages are installed together.
+The functions the whole family shares are exported too: `loadSmartState` and `declareSmartState`, `clearSmartStates` and `smartStateKeys`, `pauseSmartStates` and `resumeSmartStates` ([cookie consent](https://smart-state.luigimicca.com/docs/consent)), `configureSmartState` ([a key prefix, one `onError`](https://smart-state.luigimicca.com/docs/app-settings)), `memoryStorage`, `fallbackStorage` and `refreshStorage`, `readSmartCookieAsync`, and the helpers `pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle` and `migrations`. The [family's reference](https://smart-state.luigimicca.com/docs/api#functions) describes each one.
+
+Importing them from `@smart-state/core` instead gives the same functions on the same store.
 
 ## A key has to be known first
 
-These functions act on a key that a state has used in this page: the key's initial value and options come from that state. Before any `createSmartState` on the key, `getSmartState` returns `undefined`, and the setters do nothing. On the server they always do nothing, since nothing is shared between requests there.
+These functions act on a key that a state has used in this page: the key's initial value and options come from that state. Before any `createSmartState` on the key, `getSmartState` returns `undefined`, and the setters do nothing. `declareSmartState(initial, options)` makes a key known without a state. On the server they always do nothing, since nothing is shared between requests there.
 
 After the last component using a key unmounts, the key is still known: its options and initial value are remembered, so `getSmartState` reads storage with them, and the setters write storage, at once even with `writeDebounce`.
 

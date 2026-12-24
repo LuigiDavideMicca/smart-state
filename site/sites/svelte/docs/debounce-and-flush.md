@@ -25,6 +25,10 @@ A textarea bound to a persisted `.current` writes storage on every keystroke. `w
 
 The state itself changes on every keystroke: the textarea stays responsive, and everything reading the key in this tab (a word count, a preview, another component) sees each change at once. Only the write to storage, and what other tabs receive, waits for the pause.
 
+## Throttle instead
+
+`throttle` is exported by the package. `writeDebounce: throttle(500)` writes at once and then at most every 500 ms, for changes that come without a pause, such as a drag. `writeDebounce: 0` makes one write per tick.
+
 ## Nothing is lost
 
 A pending write is flushed, so the last keystroke reaches storage:
@@ -60,11 +64,9 @@ A pending write is flushed, so the last keystroke reaches storage:
 
 If the request fails, the draft is still in storage for the next attempt, even after a reload.
 
-## Debouncing needs a reader
+## Outside components
 
-A `smartState` is kept in memory while something reads it. A component that shows or binds the value always does, so in components this never comes up. A state in a module that nothing reads at the moment has nothing to wait for: each assignment goes straight to storage. That is the safe direction, since nothing is ever left unwritten.
-
-If you write a module state from code with no component involved and still want the writes debounced, keep a reader for as long as it matters: `const stop = draft.subscribe(() => {})`, and `stop()` when done.
+A state in a module, set from an event handler or a script with no component reading it, stays in memory for a second after its last use, so its writes are debounced too. When it lets go, the pending write is flushed.
 
 ## With other tabs
 

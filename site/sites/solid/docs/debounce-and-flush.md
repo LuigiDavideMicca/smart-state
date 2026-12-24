@@ -21,6 +21,10 @@ const [note, setNote] = createSmartState('', {
 
 The signal itself updates on every set. The textarea stays live, and every component reading the key in this tab sees each keystroke as it happens. Storage, and the other tabs that listen to it, get the value once `writeDebounce` milliseconds pass without a new set.
 
+## Throttle instead
+
+`throttle` is exported by the package. `writeDebounce: throttle(500)` writes at once and then at most every 500 ms, for changes that come without a pause, such as a drag. `writeDebounce: 0` makes one write per tick.
+
 ## Nothing is lost
 
 A pending write is flushed at once:
@@ -50,7 +54,7 @@ const send = async () => {
 
 ## Always a reader
 
-A state from `@smart-state/solid` subscribes to its key from the moment it is created, in the browser, until its owner is disposed. So the debounce always has someone to wait for. That differs from the Svelte package, which only keeps a key while something reads it; in Solid there is nothing to arrange.
+A state from `@smart-state/solid` subscribes to its key from the moment it is created, in the browser, until its owner is disposed. So the debounce always has someone to wait for, and there is nothing to arrange.
 
 ## With other tabs
 

@@ -117,7 +117,7 @@ const [, , { clear }] = useTheme()
 
 - **The plain `cookieStorage()`** is auto-imported too, but the server cannot read it: it is `@smart-state/vue`'s storage over `document.cookie`, which does not exist during SSR. A page using it renders the initial value and switches after hydration. Use it for state only the browser needs.
 - **A prerendered page** (`nuxi generate`, or `prerender: true` in route rules) was rendered at build time, when there was no visitor and no cookie. There `useCookieStorage()` is applied after mount, like `localStorage`.
-- **A page served from a shared cache** (ISR, `swr` route rules, a CDN) was rendered for someone else. The module cannot tell it apart from a fresh render. Keep per-visitor cookie state out of cached routes, or pass `hydrate: 'mounted'` to that call.
+- **A page served from a shared cache** (ISR, `swr` route rules, a CDN) was rendered for someone else. The visitor's cookie is applied after mount there, without a hydration mismatch, but the first paint shows the cached theme. A route whose first paint must be the visitor's own cannot be cached for everyone.
 
 ## Keep cookies small
 

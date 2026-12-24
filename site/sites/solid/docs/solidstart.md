@@ -89,6 +89,7 @@ readSmartCookie<T>(cookieHeader: string | null | undefined, storageKey: string, 
 - `cookieHeader` is a raw `Cookie` header, or `document.cookie`, which has the same format. `null` and `undefined` are accepted.
 - It decodes the value as the state does: the ttl and version envelope, then `serializer`, `migrate`, `schema` or `parse`. Pass the same options you gave the state.
 - It returns `undefined` when the cookie is missing, expired or invalid, so `?? initial` covers every case.
+- With an async serializer, schema or `migrate`, use `await readSmartCookieAsync(…)`, which takes the same arguments.
 - With [typed keys](/docs/typescript#typed-keys), the generic is not needed.
 
 ## cookieStorage
@@ -100,6 +101,8 @@ cookieStorage(options?: CookieStorageOptions): StorageLike
 | Option | Default | |
 | --- | --- | --- |
 | `days` | `365` | Days until the cookie expires. |
+| `maxAge` | none | Seconds until the cookie expires. Wins over `days`. |
+| `partitioned` | `false` | The `Partitioned` attribute, for a cookie in a cross-site iframe. Turns `Secure` on. |
 | `path` | `'/'` | The cookie's path. |
 | `domain` | the current host | For example `.example.com`, to share it with subdomains. |
 | `sameSite` | `'lax'` | `'lax'`, `'strict'` or `'none'`. |

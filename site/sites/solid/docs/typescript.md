@@ -90,9 +90,10 @@ const [volume, setVolume] = createPersisted('volume', 50, { syncTabs: true })
 | `EphemeralOptions` | The options without persistence: `persist?: false` and `onError`. |
 | `DecodeOptions<T>` | `serializer`, `parse`, `schema`, `version`, `migrate`: what `readSmartCookie` takes. |
 | `SetSmartState<T>` | `(next: T \| ((current: T) => T)) => void`. |
-| `SmartStateControls` | `{ reset, clear, flush }`. |
+| `SmartStateControls` | `reset`, `clear`, `flush`, `hydrated`, `onHydrated`, `whenHydrated`, `rehydrate`, `persistent`. |
 | `SmartStateRegistry` | The interface to augment for typed keys. |
 | `Serializer<T>` | `{ read(raw: string): T; write(value: T): string }`. |
-| `StorageLike` | `getItem`, `setItem`, `removeItem`, all synchronous. |
+| `AsyncStorageLike` | `getItem`, `setItem`, `removeItem`, sync or async, and an optional `name`: what `storage` takes. |
+| `StorageLike` | The same, synchronous only. |
 | `CookieStorageOptions` | `days`, `path`, `domain`, `sameSite`, `secure`. |
 | `StandardSchemaV1`, `StandardSchemaResult` | The Standard Schema interface, for validators of your own. |

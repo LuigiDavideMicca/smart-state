@@ -53,6 +53,14 @@ const expiresAt = (key: string): number | undefined => {
 }
 ```
 
+## When it expires
+
+`onExpire` is called when the value expires in an open tab, and when a read finds an entry that expired in the meantime:
+
+```tsx
+useSmartState('', { persist: true, storageKey: 'token', ttl: 15 * 60_000, onExpire: () => navigate('/login') })
+```
+
 ## With other options
 
 `ttl` combines with everything else. `version` adds a `v` to the same envelope; a migrated value is written back with its original expiry; and with [`writeDebounce`](/docs/debounce-and-flush) the deadline counts from the update itself, not from the moment the debounced write lands in storage.

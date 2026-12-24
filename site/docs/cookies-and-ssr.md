@@ -14,8 +14,8 @@ Every package is safe for server rendering by design, with no `typeof window` gu
 - **Hydration starts from the initial value**, like the server did, wherever a mismatch would matter:
   - React renders the initial value while hydrating and switches to the stored one right after, with no mismatch warning.
   - Solid does the same: the initial value while hydrating, the stored one once mounted.
-  - Vue reads storage during setup unless you pass `hydrate: 'mounted'`, which reads it after mount instead. Nuxt picks the right one for you.
-  - Svelte reads storage at once; it repairs text that differs as it hydrates.
+  - Vue reads storage after mount in a component that hydrates server HTML, and during setup everywhere else; `hydrate` overrides that. Nuxt also knows which storage the server could read.
+  - Svelte shows the initial value until the component is mounted.
 - **Client-only renders read storage synchronously**: a single-page app, a client-side navigation or anything mounted after hydration shows the stored value in its first frame.
 
 The one gap is the first paint of a server-rendered page: the server cannot read `localStorage`. The cookie recipe closes it.
@@ -151,6 +151,8 @@ readSmartCookie<T>(cookieHeader, key, options?): T | undefined
 - `cookieHeader` is the raw `Cookie` request header: `request.headers.get('cookie')`, `req.headers.cookie`, `document.cookie`. `null` and `undefined` are accepted.
 - It URI-decodes the value, understands the ttl and version envelope, and runs the same `serializer`, `version`, `migrate`, `schema` and `parse` options as the states do. Pass the same ones.
 - It returns `undefined` when the cookie is missing, expired or invalid.
+- With an async serializer, schema or `migrate`, use `await readSmartCookieAsync(…)`, which takes the same arguments. `readSmartCookie` returns `undefined` there and warns.
+- With a [key prefix](/docs/app-settings), call `configureSmartState` on the server too.
 - Every package exports it. In a React Server Component, import it from **`@smart-state/react/server`**: that entry has no `'use client'` and no React. Called from the main entry, a Server Component fails with *"Attempted to call readSmartCookie() from the server but readSmartCookie is on the client"*. `@smart-state/core` has no `'use client'` either, and works anywhere.
 
 ## `cookieStorage`
@@ -162,9 +164,11 @@ cookieStorage(options?): StorageLike
 | Option | Default | |
 | --- | --- | --- |
 | `days` | `365` | Days until the cookie expires. |
+| `maxAge` | | Seconds until the cookie expires. Wins over `days`. |
 | `path` | `'/'` | Cookie path. |
 | `domain` | the current host | e.g. `.example.com` to share it with subdomains. |
 | `sameSite` | `'lax'` | `'lax'`, `'strict'` or `'none'`. |
 | `secure` | `false`, and always on with `sameSite: 'none'` | The `Secure` attribute. |
+| `partitioned` | `false` | The `Partitioned` attribute (CHIPS), for a cookie used in an iframe on another site. Turns `Secure` on. |
 
-It is SSR-safe on its own: without a `document`, reads return `null` and writes do nothing. Calls with the same options return the same object, so states built from separate calls stay in step. A malformed cookie value reads as `null`, and a value over the browser's 4 KB cookie limit throws, so it reaches `onError` instead of being dropped silently.
+It is SSR-safe on its own: without a `document`, reads return `null` and writes do nothing. Calls with the same options return the same object, so writing it inline is fine. Every `cookieStorage()` state on one key is one state, whatever its options: give one key one set of options. A malformed cookie value reads as `null`, and a value over the browser's 4 KB cookie limit throws, so it reaches `onError` instead of being dropped silently.
