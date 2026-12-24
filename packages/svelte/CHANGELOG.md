@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/svelte@1.0.0...@smart-state/svelte@1.1.0) (2026-12-24)
+
+
+### Features
+
+* a compact engine, a lite one for Nuxt, and the review's fixes ([fe9e5a7](https://github.com/LuigiDavideMicca/smart-state/commit/fe9e5a7bfb1c5d678c42db46805137aef920c0be))
+* smart-state 1.1 ([dca59dd](https://github.com/LuigiDavideMicca/smart-state/commit/dca59ddb3e8b0d2ce713acd89ce76f28827e61a3))
+* the 1.1 engine: lite entries, URL storage, history, compression, selectors everywhere, and every fix from the 1.0 study ([affb22a](https://github.com/LuigiDavideMicca/smart-state/commit/affb22ad93e65f693e4141160ac31e1eed7e6635))
+
 ## [1.0.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/svelte@0.5.0...@smart-state/svelte@1.0.0) (2026-12-15)
 
 

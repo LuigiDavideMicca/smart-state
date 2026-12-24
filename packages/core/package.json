@@ -1,6 +1,6 @@
 {
   "name": "@smart-state/core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The framework-free heart of the smart-state family: persistent, cross-tab, keyed state with TTL, versioned migrations, Standard Schema validation, cookie storage readable on the server and debounced writes. Zero dependencies.",
   "type": "module",
   "main": "./dist/index.cjs",

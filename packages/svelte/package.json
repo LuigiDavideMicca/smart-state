@@ -1,6 +1,6 @@
 {
   "name": "@smart-state/svelte",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Svelte 5 state that remembers: a reactive .current that persists, is shared across components and tabs, with TTL expiry, versioned migrations, schema validation, cookie storage readable on the server and debounced writes. Also a Svelte store. Part of the smart-state family.",
   "type": "module",
   "module": "./dist/index.js",
