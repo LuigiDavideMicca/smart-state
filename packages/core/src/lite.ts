@@ -1,4 +1,4 @@
-// @smart-state/core/lite: the same states on an engine half the size. A value,
+// @smart-state/core/lite: the same states on an engine a third smaller. A value,
 // a sync storage, tabs over the `storage` event, by-key access. No ttl,
 // versions, validation, debounce, BroadcastChannel or async storage.
 //

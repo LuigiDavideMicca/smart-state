@@ -60,7 +60,7 @@ const [banner] = useSmartState(true, { storageKey: 'banner', storage: useCookieS
 - `defaults` takes the options that can live in a config file: `persist`, `storageType`, `syncTabs`, `ttl`, `writeDebounce`, `hydrate`, `deepWatch`, `shallow` and `mergeDefaults` (`true`/`false`). A default `persist` applies only to calls with a `storageKey`, so state without one stays in memory, without a warning.
 - `cookie` takes the `useCookieStorage()` options: `days`, `maxAge`, `path`, `domain`, `sameSite`, `secure`, `partitioned`.
 - `prefix` goes in front of every storage key.
-- `lite: true` runs the same composables on the [lite engine](https://smart-state.luigimicca.com/docs/lite), about half the size: no `ttl`, versions, validation, debounce, `partialize`, `BroadcastChannel` or async storage.
+- `lite: true` runs the same composables on the [lite engine](https://smart-state.luigimicca.com/docs/lite), about a third smaller: no `ttl`, versions, validation, debounce, `partialize`, `BroadcastChannel` or async storage.
 
 The options travel in the public runtime config, so an environment variable can set any of them per deploy, whether or not `nuxt.config` mentions it: `NUXT_PUBLIC_SMART_STATE_COOKIE_SECURE=true` turns on secure cookies in production only, and `NUXT_PUBLIC_SMART_STATE_DEFAULTS_TTL=60000` sets a default expiry.
 
@@ -120,7 +120,7 @@ The `StorageLike`, `StandardSchemaV1`, `UseSmartStateOptions`, `CookieStorageOpt
 
 `useSmartSelector('cart', (cart) => cart?.items.length ?? 0)` follows a slice of a key, and `useSmartHydrated('cart')` says whether its stored value has been read; both are read-only refs. By key, from anywhere in the browser: `getSmartState`, `loadSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `clearSmartStates`, `subscribeSmartState` and `declareSmartState`. For [cookie consent](https://smart-state.luigimicca.com/docs/consent): `pauseSmartStates` and `resumeSmartStates`.
 
-The helpers (`pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle`, `migrations`) and `memoryStorage`, `fallbackStorage`, `refreshStorage` are imported from `@smart-state/vue`.
+So are `refreshStorage`, `fallbackStorage` and the helpers `pick`, `omit`, `throttle`, `migrations` and `shallowEqual`. `mergeDeep` and `memoryStorage` are imported from `@smart-state/vue`. With `lite: true`, `loadSmartState`, `fallbackStorage` and the helpers are not auto-imported.
 
 ### One state per key
 

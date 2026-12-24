@@ -1,11 +1,11 @@
 ---
 title: The lite entries
-description: "The same API on an engine about half the size: what it keeps, what it leaves out, and how the two engines share a page."
+description: "The same API on an engine about a third smaller: what it keeps, what it leaves out, and how the two engines share a page."
 group: Features
 order: 155
 ---
 
-Many states only need to remember a value: a theme, a dismissed banner, an open sidebar. For those, every package has a `/lite` entry: the same calls, on an engine about half the size. In Nuxt it is a line in `nuxt.config`.
+Many states only need to remember a value: a theme, a dismissed banner, an open sidebar. For those, every package has a `/lite` entry: the same calls, on an engine about a third smaller. In Nuxt it is a line in `nuxt.config`.
 
 ```tsx fw=react
 import { useSmartState } from '@smart-state/react/lite'
@@ -50,11 +50,12 @@ Minified and gzipped, for the import an app writes, with the engine included and
 
 | Package | Main entry | `/lite` |
 | --- | --- | --- |
-| `@smart-state/core` | 5.3 kB | 3.0 kB |
-| `@smart-state/react` | 5.1 kB | 2.8 kB |
-| `@smart-state/vue` | 6.2 kB | 3.9 kB |
-| `@smart-state/solid` | 5.7 kB | 3.4 kB |
-| `@smart-state/svelte` | 6.0 kB | 3.6 kB |
+| `@smart-state/core` | 4.2 kB | 2.6 kB |
+| `@smart-state/react` | 4.1 kB | 2.6 kB |
+| `@smart-state/vue` | 5.1 kB | 3.6 kB |
+| `@smart-state/solid` | 4.6 kB | 3.1 kB |
+| `@smart-state/svelte` | 4.8 kB | 3.3 kB |
+| `@smart-state/nuxt` | 6.8 kB | 5.3 kB, with `lite: true` |
 
 ## What it does
 

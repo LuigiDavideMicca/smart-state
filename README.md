@@ -100,13 +100,14 @@ What an app's bundle gains from the import it writes, engine included, framework
 
 | Import | min+gzip | From `/lite` |
 | --- | --- | --- |
-| `useSmartState` from `@smart-state/react` | 5.1 kB | 2.8 kB |
-| `useState` from `@smart-state/vue` | 6.2 kB | 3.9 kB |
-| `createSmartState` from `@smart-state/solid` | 5.7 kB | 3.4 kB |
-| `smartState` from `@smart-state/svelte` | 6.0 kB | 3.6 kB |
-| `createSmartState` from `@smart-state/core` | 5.3 kB | 3.0 kB |
+| `useSmartState` from `@smart-state/react` | 4.1 kB | 2.6 kB |
+| `useState` from `@smart-state/vue` | 5.1 kB | 3.6 kB |
+| `createSmartState` from `@smart-state/solid` | 4.6 kB | 3.1 kB |
+| `smartState` from `@smart-state/svelte` | 4.8 kB | 3.3 kB |
+| `createSmartState` from `@smart-state/core` | 4.2 kB | 2.6 kB |
+| `useSmartState` from `@smart-state/nuxt` | 6.8 kB | 5.3 kB (`lite: true`) |
 
-The opt-in entries of `@smart-state/core` add: `/idb` 0.8 kB, `/crypto` 0.7 kB, `/serializers` 0.6 kB, `/compress` 0.5 kB, `/url` 0.4 kB, `/history` 0.4 kB.
+The opt-in entries of `@smart-state/core` add: `/idb` 0.8 kB, `/crypto` 0.7 kB, `/serializers` 0.6 kB, `/compress` 0.5 kB, `/url` 0.6 kB, `/history` 0.4 kB.
 
 ## This repository
 

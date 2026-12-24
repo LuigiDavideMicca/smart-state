@@ -1,6 +1,6 @@
 # @smart-state/react
 
-React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe**, with no provider, zero third-party dependencies and **5.1 kB** min+gzip (engine included), or 2.8 kB from the [lite entry](#lite).
+React's `useState`, grown up: **persistent, shared across components and tabs, TTL expiry, versioned migrations, schema validation (Standard Schema), custom storage with a cookie adapter, debounced writes, SSR/Next.js-safe**, with no provider, zero third-party dependencies and **4.1 kB** min+gzip (engine included), or 2.6 kB from the [lite entry](#lite).
 
 [![npm](https://img.shields.io/npm/v/@smart-state/react)](https://www.npmjs.com/package/@smart-state/react)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -262,7 +262,7 @@ Every package of the family writes the exact same storage envelope (`{"__vss":1,
 
 ## Lite
 
-`@smart-state/react/lite` has the same hooks and by-key functions on an engine about half the size: a value, a synchronous storage, a serializer and `syncTabs` over the `storage` event. It has no `ttl`, versions, validation, debounce, `partialize`, `BroadcastChannel` or async storage: those options are ignored, with a warning in development. If anything on the page uses a main entry, the full engine serves every state. [More](https://smart-state.luigimicca.com/docs/lite).
+`@smart-state/react/lite` has the same hooks and by-key functions on an engine about a third smaller: a value, a synchronous storage, a serializer and `syncTabs` over the `storage` event. It has no `ttl`, versions, validation, debounce, `partialize`, `BroadcastChannel` or async storage: those options are ignored, with a warning in development. If anything on the page uses a main entry, the full engine serves every state. [More](https://smart-state.luigimicca.com/docs/lite).
 
 ## Opt-in entries of the core
 
@@ -274,7 +274,7 @@ Sizes are the tree-shaken import, min+gzip, measured with esbuild.
 
 | | `@smart-state/react` | `zustand` + `persist` | `use-local-storage-state` | hand-rolled hook |
 | --- | :-: | :-: | :-: | :-: |
-| Bundle size | 5.1 kB (2.8 kB lite), zero third-party deps | ~1.4 kB (zustand + persist) | ~0.7 kB | 0 kB — you maintain it |
+| Bundle size | 4.1 kB (2.6 kB lite), zero third-party deps | ~1.4 kB (zustand + persist) | ~0.7 kB | 0 kB — you maintain it |
 | TTL / expiry | ✅ | ❌ | ❌ | you write it |
 | Versioned migrations | ✅ | ✅ | ❌ | you write it |
 | Validation (Standard Schema / `parse`) | ✅ | ❌ (bring your own) | ❌ | you write it |

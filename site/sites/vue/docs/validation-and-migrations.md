@@ -48,7 +48,7 @@ When both are given, `schema` wins and `parse` is ignored.
 
 ### What you hear about it
 
-Rejected data is reported to `onError` either way: a throwing `parse` with its own error, a schema with an `Error` that lists its issues (`schema validation failed for key "prefs": …`). The context is `'read'` when the value came from storage and `'sync'` when it came from another tab. A stored value that is rejected leaves the initial value; one from another tab leaves the state as it is. For several versions, `migrations({ 2: (old) => …, 3: (old) => … })` builds a `migrate` that runs one step per version, in order.
+Rejected data is reported to `onError` either way: a throwing `parse` with its own error, a schema with an `Error` that lists its issues (`"prefs": …`). The context is `'read'` when the value came from storage and `'sync'` when it came from another tab. A stored value that is rejected leaves the initial value; one from another tab leaves the state as it is. For several versions, `migrations({ 2: (old) => …, 3: (old) => … })` builds a `migrate` that runs one step per version, in order.
 
 ```ts
 onError: (error, context) => {
@@ -84,7 +84,7 @@ const [settings, setSettings] = useState({ theme: 'light', locale: 'en' }, {
 Roll a release back, and storage may hold values written by the newer one. Such a value is never handed to `migrate`, which only knows older shapes:
 
 - the state starts from the initial value;
-- the error is reported to `onError` (`stored version 3 of key "settings" is newer than version 2`);
+- the error is reported to `onError` (`"settings": stored version 3 is newer than 2`);
 - the stored data stays untouched until the user sets a new value, so it is still there when the newer release comes back.
 
 `readSmartCookie` returns `undefined` for it, so the server renders the initial value too.

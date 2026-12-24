@@ -40,6 +40,8 @@ const vault: StorageLike = {
 
 An unnamed storage written inline in two components now gives two states that do not see each other; a development warning says so. The storages of the packages are already covered: `cookieStorage()`, `useCookieStorage()`, `indexedDBStorage()` and `urlStorage()` carry a name. `memoryStorage()` and `fallbackStorage()` do not, so create those once.
 
+If one component is given another unnamed storage object under the same key (another account's, say), its state moves to it: writes go there and the value is read again. In 1.0 it stayed on the first.
+
 **A named storage has its own broadcast channel**: `vss:<name>:<key>` instead of `vss:<key>`. IndexedDB and cookies have a name since 1.1, so a tab still running 1.0 and a tab running 1.1 do not hear each other over a `BroadcastChannel` for states kept there. Both still read and write the same entries. It ends when the old tab reloads. `localStorage` and `sessionStorage` kept their channels.
 
 **An update made before an async storage answers runs on the stored value.** `set((n) => n + 1)` called while IndexedDB is still reading used to add to the initial value, and replaced what was stored. Now the updater runs on the stored value once it arrives. A plain value still wins over the stored one.
@@ -54,12 +56,13 @@ An unnamed storage written inline in two components now gives two states that do
 
 - Vue: the setter reaches the store synchronously.
 - Nuxt: a page from a shared cache (`swr`, `isr`) hydrates without a mismatch, and every `NUXT_PUBLIC_SMART_STATE_*` variable works without setting the option in `nuxt.config` first.
+- Nuxt: the module's server code no longer reaches the browser.
 - Solid: 1.0 made bundlers keep all of `solid-js` (12 kB of it instead of 3). 1.1 does not.
 - Two bundles on one page, or the ESM and CJS copies of the engine, share one store per key when both are 1.1.
 
 ## What is new
 
-- [Lite entries](/docs/lite) on an engine about half the size, and `lite: true` for Nuxt.
+- [Lite entries](/docs/lite) on an engine about a third smaller, and `lite: true` for Nuxt.
 - [State in the URL](/docs/url-state), [undo and redo](/docs/history), and [compression](/docs/serializers#compression).
 - [Selectors](/docs/selectors) and [hydration status](/docs/hydration) in every package.
 - [`pauseSmartStates` and `clearSmartStates`](/docs/consent) for cookie consent and "delete my data".

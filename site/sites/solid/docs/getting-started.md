@@ -5,7 +5,7 @@ group: Start
 order: 10
 ---
 
-`@smart-state/solid` gives you `createSmartState`: a signal shaped like `createSignal` that can also remember. Persist it and it survives a reload, every component on its key reads one value, other tabs follow it, and it can expire, migrate and validate what it reads. No provider, no context, no store to wire. For a value that only needs to persist, there is a [lite entry](https://smart-state.luigimicca.com/docs/lite) on an engine about half the size.
+`@smart-state/solid` gives you `createSmartState`: a signal shaped like `createSignal` that can also remember. Persist it and it survives a reload, every component on its key reads one value, other tabs follow it, and it can expire, migrate and validate what it reads. No provider, no context, no store to wire. For a value that only needs to persist, there is a [lite entry](https://smart-state.luigimicca.com/docs/lite) on an engine about a third smaller.
 
 ## Install
 

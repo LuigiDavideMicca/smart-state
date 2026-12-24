@@ -5,7 +5,7 @@ group: Reference
 order: 120
 ---
 
-Everything `@smart-state/vue` exports. `import { … } from '@smart-state/vue'`, as ESM and CommonJS, with its types. `@smart-state/vue/lite` has the same functions on an engine about half the size, for values that only need to persist. What it leaves out is in [the lite entries](https://smart-state.luigimicca.com/docs/lite). Vue `>= 3.3` is the only peer dependency; `@smart-state/core`, the engine, is its only dependency.
+Everything `@smart-state/vue` exports. `import { … } from '@smart-state/vue'`, as ESM and CommonJS, with its types. `@smart-state/vue/lite` has the same functions on an engine about a third smaller, for values that only need to persist. What it leaves out is in [the lite entries](https://smart-state.luigimicca.com/docs/lite). Vue `>= 3.3` is the only peer dependency; `@smart-state/core`, the engine, is its only dependency.
 
 ## Exports
 

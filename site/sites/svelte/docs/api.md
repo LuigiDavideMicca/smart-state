@@ -11,7 +11,7 @@ Everything `@smart-state/svelte` exports. The package is plain ESM JavaScript wi
 npm install @smart-state/svelte
 ```
 
-`@smart-state/svelte/lite` has the same functions on an engine about half the size, for values that only need to persist. What it leaves out is in [the lite entries](https://smart-state.luigimicca.com/docs/lite).
+`@smart-state/svelte/lite` has the same functions on an engine about a third smaller, for values that only need to persist. What it leaves out is in [the lite entries](https://smart-state.luigimicca.com/docs/lite).
 
 ## smartState
 

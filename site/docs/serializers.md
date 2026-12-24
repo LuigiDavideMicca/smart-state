@@ -33,7 +33,7 @@ export const account = createSmartState(
 )
 ```
 
-`pick('theme', 'user.name')` is the opposite: only these. The paths are typed, up to four levels deep. What was left out comes back from the initial value, at every depth.
+`pick('theme', 'user.name')` is the opposite: only these. The paths are typed, up to four levels deep. What was left out comes back from the initial value. Any other nested object is read back as it was stored, so an entry you deleted from it stays deleted.
 
 It also takes a function of your own. What is read back is then merged over the initial value one level deep:
 

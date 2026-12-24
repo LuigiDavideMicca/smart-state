@@ -1,6 +1,6 @@
 # @smart-state/core
 
-The framework-free heart of the [smart-state family](https://github.com/LuigiDavideMicca/smart-state): state that **remembers**. Persistent (localStorage, sessionStorage, cookies or your own storage), shared by key, synced across tabs, with TTL expiry, versioned migrations, Standard Schema validation and debounced writes. Zero dependencies, no framework, no `'use client'`: safe on the server. **5.3 kB** min+gzip for `createSmartState`, 3.0 kB from the [lite entry](#lite).
+The framework-free heart of the [smart-state family](https://github.com/LuigiDavideMicca/smart-state): state that **remembers**. Persistent (localStorage, sessionStorage, cookies or your own storage), shared by key, synced across tabs, with TTL expiry, versioned migrations, Standard Schema validation and debounced writes. Zero dependencies, no framework, no `'use client'`: safe on the server. **4.2 kB** min+gzip for `createSmartState`, 2.6 kB from the [lite entry](#lite).
 
 [![npm](https://img.shields.io/npm/v/@smart-state/core)](https://www.npmjs.com/package/@smart-state/core)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -96,7 +96,7 @@ Also exported: `loadSmartState` and `declareSmartState` (a key without a compone
 
 ## Lite
 
-`@smart-state/core/lite` has the same `createSmartState` and by-key functions on an engine about half the size: a value, a synchronous storage, a serializer and `syncTabs` over the `storage` event. It has no `ttl`, versions, validation, debounce, `partialize`, `BroadcastChannel` or async storage: those options are ignored, with a warning in development. If anything on the page uses a main entry, the full engine serves every state. [More](https://smart-state.luigimicca.com/docs/lite).
+`@smart-state/core/lite` has the same `createSmartState` and by-key functions on an engine about a third smaller: a value, a synchronous storage, a serializer and `syncTabs` over the `storage` event. It has no `ttl`, versions, validation, debounce, `partialize`, `BroadcastChannel` or async storage: those options are ignored, with a warning in development. If anything on the page uses a main entry, the full engine serves every state. [More](https://smart-state.luigimicca.com/docs/lite).
 
 ## Opt-in entries
 

@@ -155,7 +155,7 @@ useHead({ htmlAttrs: { class: theme } })
     },
     {
       q: "How much does it add to the client bundle?",
-      a: "What reaches the browser is @smart-state/vue with its engine, and the module's runtime around it. If your states only need to persist, lite: true in nuxt.config runs them on an engine about half the size. The server half (request cookies, Set-Cookie) runs only on the server.",
+      a: "What reaches the browser is @smart-state/vue with its engine, and the module's runtime around it. If your states only need to persist, lite: true in nuxt.config runs them on an engine about a third smaller. The server half (request cookies, Set-Cookie) runs only on the server.",
     },
   ],
 

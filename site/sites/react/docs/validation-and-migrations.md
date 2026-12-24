@@ -109,7 +109,7 @@ It applies only when both sides are plain objects, and runs last, after `migrate
 
 A rejected value reaches `onError` with an `Error` whose message names the key:
 
-- a schema failure: `schema validation failed for key "user": <the schema's issues>`;
-- a value from a newer release: `stored version 3 of key "user" is newer than version 2`.
+- a schema failure: `"user": <the schema's issues>`;
+- a value from a newer release: `"user": stored version 3 is newer than 2`.
 
 These messages read the same in every package of the family since 0.5.0. If you matched on the wording of `smart-state` 0.4, see [Migrating](/migrate#error-messages).

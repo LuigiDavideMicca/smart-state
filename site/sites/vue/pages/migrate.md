@@ -41,7 +41,7 @@ A search and replace of `'vue-smart-state'` with `'@smart-state/vue'` across the
 ## What is different
 
 - **Log messages start with `[smart-state]`**, where they said `[vue-smart-state]`. If you filter the console or your error reporting on the old prefix, update the filter.
-- **Two error messages are shorter.** The errors passed to `onError` for a value from a newer version and for an async schema no longer end in `— keeping the initial value`; they now read the same in every package (`stored version 3 of key "settings" is newer than version 2`). If you match on the full text, match on the start.
+- **Two error messages are shorter.** The errors passed to `onError` for a value from a newer version and for an async schema no longer end in `— keeping the initial value`; they now read the same in every package (`"settings": stored version 3 is newer than 2`). If you match on the full text, match on the start.
 - **Typed keys.** `SmartStateRegistry` is new: declare your keys once, and `readSmartCookie` reads them typed. See [typed keys](/docs/typescript#typed-keys).
 - **Other frameworks on the same page.** A Vue `useState` now follows the engine's stores on the same key, in the same tab and at once: a React or Svelte widget, or plain code using `@smart-state/core`, sees what your Vue components write, and the other way round. See [outside components](/docs/outside-components#with-other-frameworks-and-plain-scripts).
 

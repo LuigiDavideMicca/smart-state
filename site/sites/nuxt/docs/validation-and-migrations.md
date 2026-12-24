@@ -100,4 +100,4 @@ onError: (error, context) => {
 }
 ```
 
-The messages name the key, and read the same in every smart-state package: `schema validation failed for key "prefs": …`, `stored version 3 of key "prefs" is newer than version 2`.
+The messages name the key, and read the same in every smart-state package: `"prefs": …`, `"prefs": stored version 3 is newer than 2`.

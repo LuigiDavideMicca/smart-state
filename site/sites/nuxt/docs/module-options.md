@@ -76,7 +76,7 @@ They reach `useCookieStorage()` only. The plain `cookieStorage()`, auto-imported
 
 `prefix: 'shop:'` goes in front of every storage key, on the server and in the browser: `storageKey: 'theme'` is stored as `shop:theme`. It keeps two apps on one origin apart. Adding it to a live app means that values stored without it are not read any more.
 
-`lite: true` runs the same composables on an engine about half the size, for an app whose states only need to persist. `ttl`, versions, validation, `writeDebounce`, `partialize`, `mergeDefaults` and `syncTabs: 'broadcast'` are ignored there, with a warning in development, and storages must be synchronous. See [the lite engine](https://smart-state.luigimicca.com/docs/lite).
+`lite: true` runs the same composables on an engine about a third smaller, for an app whose states only need to persist. `ttl`, versions, validation, `writeDebounce`, `partialize`, `mergeDefaults` and `syncTabs: 'broadcast'` are ignored there, with a warning in development, and storages must be synchronous. See [the lite engine](https://smart-state.luigimicca.com/docs/lite).
 
 ## Changing them per deploy
 
@@ -86,7 +86,7 @@ The module writes its options into the **public runtime config**, under `smartSt
 NUXT_PUBLIC_SMART_STATE_COOKIE_SECURE=true
 ```
 
-turns on secure cookies in production only, with no change to the code. The same pattern reaches every option:
+turns on secure cookies in production only, with no change to the code. The same pattern reaches every option except `lite`, which is chosen when the app is built:
 
 ```bash
 NUXT_PUBLIC_SMART_STATE_DEFAULTS_WRITE_DEBOUNCE=500

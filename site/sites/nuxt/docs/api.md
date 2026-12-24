@@ -16,6 +16,8 @@ Everything `@smart-state/nuxt` adds to an app. The module registers auto-imports
 | `useSmartSelector`, `useSmartHydrated` | Composables | A [slice](https://smart-state.luigimicca.com/docs/selectors) of a key, and whether its stored value [has been read](https://smart-state.luigimicca.com/docs/hydration), as read-only refs. |
 | `getSmartState`, `loadSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `clearSmartStates`, `subscribeSmartState`, `declareSmartState` | Functions | [By key](https://smart-state.luigimicca.com/docs/outside-react), from anywhere in the browser. |
 | `pauseSmartStates`, `resumeSmartStates` | Functions | [Cookie consent](https://smart-state.luigimicca.com/docs/consent). |
+| `pick`, `omit`, `throttle`, `migrations`, `shallowEqual` | Helpers | For `partialize`, `writeDebounce`, `migrate` and selectors. Not with `lite: true`, and neither are `loadSmartState` and `fallbackStorage`. |
+| `fallbackStorage`, `refreshStorage` | Functions | [The first storage that works](https://smart-state.luigimicca.com/docs/persistence), and re-reading one that changed from outside. |
 | [`cookieStorage`](#cookiestorage) | Storage | `@smart-state/vue`'s, re-exported. |
 | `UseSmartStateOptions`, `StorageLike`, `StandardSchemaV1`, `CookieStorageOptions`, `SetState`, `UseStateControls` | Types | See [TypeScript](/docs/typescript#auto-imported-types). |
 
@@ -93,7 +95,7 @@ The default export is the Nuxt module; `ModuleOptions` is the type of `smartStat
 
 `nuxt-smart-state` 0.5.0, the old name, re-exports this module and its types. See [the migration guide](/migrate).
 
-What is not auto-imported comes from `@smart-state/vue`: `pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle`, `migrations`, `memoryStorage`, `fallbackStorage`, `refreshStorage`, `smartStateKeys`, `readSmartCookie`.
+What is not auto-imported comes from `@smart-state/vue`: `mergeDeep`, `memoryStorage`, `smartStateKeys`, `readSmartCookie`.
 
 ## The stored format
 

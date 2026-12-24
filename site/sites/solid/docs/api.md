@@ -11,7 +11,7 @@ Everything `@smart-state/solid` exports, in one page: `createSmartState`, its op
 npm install @smart-state/solid
 ```
 
-`@smart-state/solid/lite` has the same functions on an engine about half the size, for values that only need to persist. What it leaves out is in [the lite entries](https://smart-state.luigimicca.com/docs/lite).
+`@smart-state/solid/lite` has the same functions on an engine about a third smaller, for values that only need to persist. What it leaves out is in [the lite entries](https://smart-state.luigimicca.com/docs/lite).
 
 Peer dependency: `solid-js` 1.8 or later, Solid 2 included. ESM only. The `solid`, `browser`, `node` and `import` export conditions all point at one file: the code has no JSX and no separate server build, and checks for a `window` at runtime.
 

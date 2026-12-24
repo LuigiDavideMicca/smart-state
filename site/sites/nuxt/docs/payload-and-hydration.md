@@ -57,7 +57,7 @@ After hydration (a client-side navigation, a component mounted later, a page ren
 In two cases the server never saw the visitor's cookie, so `useCookieStorage()` waits for the mount like the rest:
 
 - **Prerendered pages** (`nuxi generate`, `prerender` route rules) were rendered at build time. The module detects this from the payload and waits.
-- **Pages from a shared cache** (ISR, `swr` route rules, a CDN) were rendered for someone else. The visitor's cookie is applied after mount, without a mismatch: they see the cached value for a moment first.
+- **Pages from a shared cache** (ISR, `swr` route rules, a CDN) were rendered for someone else. The visitor's cookie is applied after mount, without a mismatch: they see the cached value for a moment first. Do not set a cookie state while such a page renders: every visitor's cookie would then be overwritten with the value set for the cache.
 
 ### Choosing it yourself
 

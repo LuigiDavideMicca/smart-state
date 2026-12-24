@@ -4,7 +4,7 @@ import type { SmartStateConfig } from './runtime/shared'
 
 export interface ModuleOptions extends SmartStateConfig {
   /**
-   * Run the app on the lite engine, about half the size: values, cookies and
+   * Run the app on the lite engine, about a third smaller: values, cookies and
    * tabs, without ttl, versions, validation, debounce or async storage.
    */
   lite?: boolean

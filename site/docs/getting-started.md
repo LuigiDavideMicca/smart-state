@@ -5,7 +5,7 @@ group: Start
 order: 10
 ---
 
-smart-state is state that remembers. It starts out as your framework's own state (a `useState`, a ref, a signal, a rune) and grows the things real apps end up writing by hand: persistence, state shared by key, cross-tab sync, expiry, migrations, validation, debounced writes, and a cookie the server can read. No provider, no store to wire, zero dependencies. For the simplest states there is a [lite entry](/docs/lite) on an engine about half the size.
+smart-state is state that remembers. It starts out as your framework's own state (a `useState`, a ref, a signal, a rune) and grows the things real apps end up writing by hand: persistence, state shared by key, cross-tab sync, expiry, migrations, validation, debounced writes, and a cookie the server can read. No provider, no store to wire, zero dependencies. For the simplest states there is a [lite entry](/docs/lite) on an engine about a third smaller.
 
 Every package is a thin binding over one engine, `@smart-state/core`, and writes one storage format: whichever framework wrote a value, any other reads it.
 
@@ -194,5 +194,5 @@ In the React, Solid, Svelte and vanilla packages, `persist: true` *requires* `st
 - [TTL](/docs/ttl): values that expire on their own.
 - [Validation and migrations](/docs/validation-and-migrations): treat storage as untrusted input.
 - [Cookies and SSR](/docs/cookies-and-ssr): render the stored value from the first byte.
-- [The lite entries](/docs/lite): the same API at about half the size.
+- [The lite entries](/docs/lite): the same API at about a third smaller.
 - [API reference](/docs/api): every package, every export, every option.
