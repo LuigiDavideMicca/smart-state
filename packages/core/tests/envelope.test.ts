@@ -34,7 +34,7 @@ describe('the envelope fixtures', () => {
       const decoded = decodeStored(raw, version === undefined ? {} : { version }, 'k')
       if (ttl !== undefined) {
         // expired by now: it was written at time 0
-        expect(decoded).toEqual({ expires: ttl, live: false })
+        expect(decoded).toEqual({ expires: ttl, valid: false })
       } else {
         expect(decoded.value).toEqual(value)
       }
@@ -61,12 +61,12 @@ describe('decodeStored', () => {
 
   it('migrates older versions and says so', () => {
     const decoded = decodeStored(envelope({ name: 'Ada' }, 1), { version: 2, migrate: (v) => ({ ...(v as object), m: 1 }) }, 'k')
-    expect(decoded as unknown).toEqual({ value: { name: 'Ada', m: 1 }, expires: future, live: true, migrated: true })
+    expect(decoded as unknown).toEqual({ value: { name: 'Ada', m: 1 }, expires: future, valid: true, migrated: true })
   })
 
   it('discards an older version without migrate, or when migrate returns undefined', () => {
-    expect(decodeStored(envelope(1, 1), { version: 2 }, 'k')).toEqual({ expires: future, live: false })
-    expect(decodeStored(envelope(1, 1), { version: 2, migrate: (): undefined => undefined }, 'k').live).toBe(false)
+    expect(decodeStored(envelope(1, 1), { version: 2 }, 'k')).toEqual({ expires: future, valid: false })
+    expect(decodeStored(envelope(1, 1), { version: 2, migrate: (): undefined => undefined }, 'k').valid).toBe(false)
   })
 
   it('rejects a newer version without calling migrate', () => {

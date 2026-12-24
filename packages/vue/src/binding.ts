@@ -119,6 +119,8 @@ export function useBoundState<T>(
   /** Read by `hydrated()` and `persistent()`, bumped when the store has news. */
   const status = shallowRef(0)
   const local = (): T => toRaw(state.value) as T
+  /** The value the store and the ref last agreed on. */
+  let seen = local()
 
   // A value that came from the store must not go back into it. Without
   // deepWatch the watcher only fires on a new value, recognised by identity;
@@ -145,6 +147,7 @@ export function useBoundState<T>(
     if (deepWatch) known = (plain ? store.raw() : undefined) ?? textOf(local())
   }
   const assignQuietly = (next: unknown): void => {
+    seen = toRaw(next) as T
     if (local() === toRaw(next)) return
     quietRaw = toRaw(next)
     state.value = next as UnwrapRef<T>
@@ -175,8 +178,11 @@ export function useBoundState<T>(
     if (!mounted && !touchedAfterSetup) return
     // a new value, or with deepWatch an in-place edit (the store writes only
     // what differs)
-    if (local() !== store.get()) store.set(() => local())
-    else if (deepWatch && textOf(local()) !== known) store.touch()
+    const current = store.get()
+    if (local() !== current) {
+      // not changed here: the store moved on (it expired), and a set would undo that
+      if (local() !== seen || !mounted) store.set(() => local())
+    } else if (deepWatch && textOf(local()) !== known) store.touch()
   }
 
   watch(
@@ -192,6 +198,7 @@ export function useBoundState<T>(
       if (!mounted && !touchedAfterSetup) return
       if (raw === store.get()) store.touch()
       else store.set(() => raw as T)
+      seen = raw as T
       // the store has it: only flush and disposal ask again, and it writes what differs
       known = NONE
     },
@@ -203,8 +210,10 @@ export function useBoundState<T>(
     if (mounted) return
     mounted = true
     stopTracking?.()
-    if (touchedAfterSetup) store.set(() => local())
-    else {
+    if (touchedAfterSetup) {
+      store.set(() => local())
+      seen = local()
+    } else {
       if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
         const initially = textOf(defaults)
         if (textOf(local()) !== initially && textOf(store.get()) !== initially) {

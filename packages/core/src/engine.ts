@@ -128,8 +128,13 @@ export function createStore<T>(
   }
   /** Its time has passed: back to the initial value, unless another tab renewed it. */
   const lapse = (quiet?: boolean): void => {
+    const before = value
     if (storage && !debounce.at() && !store.busy()) read(false, undefined, quiet)
-    if (!isPast(expires)) return
+    if (!isPast(expires)) {
+      // the caller has the renewed value, the others do not
+      if (quiet && value !== before) queueMicrotask(notify)
+      return
+    }
     track(undefined)
     value = fresh()
     // an async storage was asked just now: its answer decides
@@ -152,7 +157,7 @@ export function createStore<T>(
 
   /** Take what storage or another tab holds; whether the value changed. `kept`: the same as before, renewed. */
   const land = (text: string | null, decoded: Decoded<T> | undefined, first: boolean | undefined): boolean => {
-    const live = decoded?.live
+    const live = decoded?.valid
     let result = live ? (decoded.value as T) : fresh()
     const { partialize, mergeDefaults = partialize?.merge ?? !!partialize } = store.options
     if (live && result !== value && mergeDefaults && isPlainObject(result) && isPlainObject(store.initial)) {
@@ -164,8 +169,11 @@ export function createStore<T>(
     next = undefined
     if (writing) crossed = true
     raw = text
-    track(live ? decoded.expires : undefined)
+    // renewed: it has not expired after all
+    if (live) lapsing = false
     const early = replay
+    // an updater is an update: it starts the ttl again
+    track(live && early.length === 0 ? decoded.expires : undefined)
     replay = []
     result = early.reduce((current, update) => update(current), result)
     const changed = !Object.is(result, value)
@@ -208,6 +216,7 @@ export function createStore<T>(
       // the read failed: what updaters made of the initial value stays
       if (replay.length > 0) {
         replay = []
+        track(undefined)
         write()
       }
       if (arrived) {
@@ -231,10 +240,10 @@ export function createStore<T>(
           if (text === raw && !debounce.at() && !next) return replay.length > 0 && text === null ? apply() : undefined
           if (text === null) return apply()
           // the value this tab holds, renewed by another: nothing to decode
-          const ours = raw && !debounce.at() && !writing && replay.length === 0 && envelopeOf(raw)
+          const ours = raw && !debounce.at() && !writing && !next && replay.length === 0 && envelopeOf(raw)
           const theirs = ours && envelopeOf(text)
           if (theirs && theirs.value === ours.value && theirs.v === ours.v && !isPast(theirs.expires)) {
-            return apply({ value, expires: theirs.expires, live: true })
+            return apply({ value, expires: theirs.expires, valid: true })
           }
           return andThen(decodeStored(text, store.options, key!), apply)
         }),
@@ -269,7 +278,8 @@ export function createStore<T>(
       () =>
         andThen(remove || value === undefined ? null : encode(value), (written) => {
           const text = written === null ? null : encodeEnvelope(written, ttl === undefined ? undefined : expires, version)
-          if (text === raw) return
+          // a removal is always made: something this tab did not hear may have written
+          if (text === raw && !remove) return
           return andThen(text === null ? to.removeItem(full) : to.setItem(full, text), () => {
             raw = text
             wroteAt = Date.now()
@@ -430,9 +440,9 @@ export function createStore<T>(
         ready = !persisted
         value = fresh()
         track(undefined)
-      } else if (started && storage && !debounce.at() && !store.busy()) {
+      } else {
         track(expires)
-        read()
+        if (started && storage && !debounce.at() && !store.busy()) read()
       }
     },
     heard: (text) => {

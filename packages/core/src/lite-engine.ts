@@ -85,7 +85,7 @@ export function createLiteStore<T>(
     const was = blocked
     try {
       const raw = remove || value === undefined ? null : sync(serializer().write(value))
-      if (raw !== lastWritten) void sync(raw === null ? storage.removeItem(full) : storage.setItem(full, raw))
+      if (remove || raw !== lastWritten) void sync(raw === null ? storage.removeItem(full) : storage.setItem(full, raw))
       lastWritten = raw
       blocked = false
     } catch (error) {
@@ -111,7 +111,10 @@ export function createLiteStore<T>(
       registry.stores.delete(id!)
       registry.dormant.delete(id!)
       if (store.live && !store.asleep) register(to as Store<unknown>)
+      // not in storage yet: held by a pause, or the write failed
+      const unsaved = due || blocked
       store.moved = to
+      if (unsaved) to.set(() => value)
     },
     raw: () => lastWritten,
     get: () => {

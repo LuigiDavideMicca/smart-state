@@ -202,7 +202,7 @@ export function release(from: Store<unknown> | undefined): void {
 }
 
 /** The keyed store for by-key calls, live or not. Without `from`: localStorage's, or the first one of the key. */
-const storeOf = (key: string, from?: StorageRef): Store<unknown> | undefined => {
+export const storeOf = (key: string, from?: StorageRef): Store<unknown> | undefined => {
   const id = storeId(key, from ?? {})
   const found = stores.get(id) ?? dormant.get(id)
   if (found || from) return found
@@ -295,7 +295,15 @@ function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T), 
     } catch (error) {
       report(options, key, error, 'read')
     }
-    store = registry.create!(resolveInitial(initialValue), options, storage, key, id, true, old?.listeners)
+    store = registry.create!(
+      old ? old.initial : resolveInitial(initialValue),
+      { ...old?.options, ...options },
+      storage,
+      key,
+      id,
+      true,
+      old?.listeners
+    )
     // made by the lite entry: this one takes its place, and its users
     old?.lite!(store)
   } else if (known) {
@@ -474,7 +482,7 @@ export const smartStateKeys = (): string[] => [...new Set([...stores.values(), .
  */
 export function clearSmartStates(match: (storageKey: string) => boolean = () => true): void {
   for (const store of [...stores.values(), ...dormant.values()]) {
-    if (match(store.key!)) clearSmartState(store.key!, store.options as StorageRef)
+    if (match(store.key!)) store.controls.clear()
   }
   const { prefix } = registry.config
   if (!prefix || !onClient()) return

@@ -1,5 +1,5 @@
 // @smart-state/core/history: undo and redo over a smart state.
-import { getSmartState, isHydrated, setSmartState, subscribeSmartState } from './keyed'
+import { getSmartState, isHydrated, setSmartState, storeOf, subscribeSmartState } from './keyed'
 import type { StorageRef } from './types'
 
 /** What a history needs of a state: `createSmartState` returns one. */
@@ -9,6 +9,7 @@ export interface Undoable<T> {
   subscribe: (listener: (value: T) => void) => () => void
   /** Whether the stored value has been read: its arrival is no step to undo. */
   hydrated?: () => boolean
+  onHydrated?: (listener: () => void) => void
 }
 
 export interface HistoryOptions {
@@ -43,6 +44,8 @@ export function withHistory<T>(state: Undoable<T>, options: HistoryOptions = {})
   let current = state.get()
   const isReady = (): boolean => state.hydrated?.() ?? true
   let ready = isReady()
+  // the read may bring nothing new: no change tells of it
+  if (!ready) state.onHydrated?.(() => (ready = true))
   let moving = false
   let lastAt = -Infinity
   const tell = (): void => listeners.forEach((listener) => listener())
@@ -97,5 +100,6 @@ export const keyedState = <T>(storageKey: string, from?: StorageRef): Undoable<T
   get: () => getSmartState<T>(storageKey, from) as T,
   set: (next) => setSmartState<T>(storageKey, () => next, from),
   subscribe: (listener) => subscribeSmartState<T>(storageKey, listener, from),
-  hydrated: () => isHydrated(storageKey, from)
+  hydrated: () => isHydrated(storageKey, from),
+  onHydrated: (listener) => void storeOf(storageKey, from)?.controls.onHydrated(listener)
 })

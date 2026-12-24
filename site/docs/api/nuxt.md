@@ -71,7 +71,7 @@ The options travel in the public runtime config, so an environment variable sets
 
 ## Auto-imports
 
-`useSmartState`, `useSmartSelector`, `useSmartHydrated`, `useCookieStorage`, `cookieStorage`, `getSmartState`, `loadSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `clearSmartStates`, `subscribeSmartState`, `declareSmartState`, `pauseSmartStates`, `resumeSmartStates` and `refreshStorage`; without `lite`, also `loadSmartState`, `pick`, `omit`, `shallowEqual`, `migrations`, `throttle` and `fallbackStorage`. The other [functions](/docs/api#functions) are imported from `@smart-state/vue`.
+`useSmartState`, `useSmartSelector`, `useSmartHydrated`, `useCookieStorage`, `cookieStorage`, `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `clearSmartStates`, `subscribeSmartState`, `declareSmartState`, `pauseSmartStates`, `resumeSmartStates` and `refreshStorage`; without `lite`, also `loadSmartState`, `pick`, `omit`, `shallowEqual`, `migrations`, `throttle` and `fallbackStorage`. The other [functions](/docs/api#functions) are imported from `@smart-state/vue`.
 
 The by-key functions work in the browser. On the server they do nothing, as everywhere.
 

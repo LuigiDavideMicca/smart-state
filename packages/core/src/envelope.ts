@@ -134,12 +134,12 @@ export function encodeEnvelope(written: string, expires?: number, version?: numb
 
 /** What a stored string decodes to. */
 export interface Decoded<T> {
-  /** undefined unless `live` */
+  /** undefined unless `valid` */
   value?: T | undefined
   /** the envelope's expiry, if any */
   expires?: number | undefined
   /** false: expired, or outdated with no migration that keeps it */
-  live: boolean
+  valid: boolean
   /** `migrate` upgraded it: storage still holds the old shape */
   migrated?: boolean
 }
@@ -158,15 +158,15 @@ export function decodeStored<T>(raw: string, options: DecodeOptions<T>, key: str
   // told by its first bytes: a plain value is parsed once, and one that is not
   // JSON (encrypted, compressed) does not cost a thrown SyntaxError
   const { value = raw, expires, v = 0 } = envelopeOf(raw) ?? {}
-  if (isPast(expires)) return { expires, live: false }
+  if (isPast(expires)) return { expires, valid: false }
   const migrated = version !== undefined && v !== version
   return andThen(serializer.read(value), (read) => {
     // Written by a newer release (the app was rolled back): migrate only knows
     // older shapes, and the data stays for the release that wrote it.
     if (migrated && v > version) throw new Error(`"${key}": stored version ${v} is newer than ${version}`)
     return andThen(migrated ? migrate?.(read, v) : read, (current) => {
-      if (migrated && current === undefined) return { expires, live: false }
-      const done = (final: unknown): Decoded<T> => ({ value: final as T, expires, live: true, migrated })
+      if (migrated && current === undefined) return { expires, valid: false }
+      const done = (final: unknown): Decoded<T> => ({ value: final as T, expires, valid: true, migrated })
       if (!schema) return done(parse ? parse(current) : current)
       return andThen(schema['~standard'].validate(current), (result) => {
         if (!result.issues) return done(result.value)
