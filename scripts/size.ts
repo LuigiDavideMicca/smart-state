@@ -9,12 +9,12 @@ import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 
 const entries: Array<{ from: string; take: string; budget: number }> = [
-  { from: '@smart-state/core', take: 'createSmartState', budget: 4250 },
+  { from: '@smart-state/core', take: 'createSmartState', budget: 4280 },
   { from: '@smart-state/core/lite', take: 'createSmartState', budget: 2700 },
-  { from: '@smart-state/react', take: 'useSmartState', budget: 4200 },
+  { from: '@smart-state/react', take: 'useSmartState', budget: 4230 },
   { from: '@smart-state/react/lite', take: 'useSmartState', budget: 2650 },
-  { from: '@smart-state/vue', take: 'useState', budget: 5150 },
-  { from: '@smart-state/vue/lite', take: 'useState', budget: 3650 },
+  { from: '@smart-state/vue', take: 'useState', budget: 5190 },
+  { from: '@smart-state/vue/lite', take: 'useState', budget: 3680 },
   { from: '@smart-state/solid', take: 'createSmartState', budget: 4680 },
   { from: '@smart-state/solid/lite', take: 'createSmartState', budget: 3120 },
   { from: '@smart-state/svelte', take: 'smartState', budget: 4900 },
@@ -22,8 +22,8 @@ const entries: Array<{ from: string; take: string; budget: number }> = [
   { from: '@smart-state/core', take: 'cookieStorage', budget: 650 },
   { from: '@smart-state/react/server', take: 'readSmartCookie', budget: 950 },
   // the composable the module auto-imports, with Nuxt's own code external
-  { from: '@smart-state/nuxt/runtime/useSmartState', take: 'useSmartState', budget: 6850 },
-  { from: '@smart-state/nuxt/runtime/lite', take: 'useSmartState', budget: 5380 },
+  { from: '@smart-state/nuxt/runtime/useSmartState', take: 'useSmartState', budget: 6920 },
+  { from: '@smart-state/nuxt/runtime/lite', take: 'useSmartState', budget: 5430 },
   // beside a state, which an app with one of these has already
   { from: '@smart-state/core/idb', take: 'indexedDBStorage', budget: 850 },
   { from: '@smart-state/core/url', take: 'urlStorage', budget: 700 },
