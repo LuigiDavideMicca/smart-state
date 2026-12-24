@@ -24,7 +24,7 @@ export async function loader({ params, site }: LoaderContext) {
     return redirect(own ? `${own.origin}/` : `${SITES.family.origin}/vanilla`, 301);
   }
   const { version, samples, sizes } = await import("@/samples.gen");
-  const size = sizes[fw === "nuxt" ? "vue" : fw === "vanilla" ? "core" : fw];
+  const size = sizes[fw === "vanilla" ? "core" : fw];
   return { fw, version, quick: samples.quickstart[fw], memory: samples.memory[fw], size };
 }
 
@@ -96,7 +96,7 @@ export default function FrameworkPage({ fw, version, quick, size }: Props) {
             </div>
             <ul className="fw-facts">
               <li>
-                <b>{(size / 1024).toFixed(1)} kB</b> min+gzip, engine included
+                <b>{(size / 1000).toFixed(1)} kB</b> min+gzip, engine included
               </li>
               <li>{f.peer}</li>
               <li>

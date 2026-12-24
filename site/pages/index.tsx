@@ -27,7 +27,7 @@ export async function loader({ site: asked }: LoaderContext) {
     child: {
       site,
       copy: COPY[site],
-      size: sizes[site === "nuxt" ? "vue" : site],
+      size: sizes[site],
       code: homes[site],
       demos: { prefs: samples.prefs[site], tabs: samples.tabs[site], otp: samples.otp[site] },
     },
@@ -120,7 +120,7 @@ const DEMOS: Array<{ id: string; kind: "prefs" | "tabs" | "otp"; n: string; titl
 const SIGN: Record<Cell, string> = { yes: "✓", no: "✕", partial: "◐" };
 const SAY: Record<Cell, string> = { yes: "Yes", no: "No", partial: "Partly" };
 
-const kb = (bytes: number) => (bytes / 1024).toFixed(1);
+const kb = (bytes: number) => (bytes / 1000).toFixed(1);
 const fmt = (n: number) => new Intl.NumberFormat("en").format(n);
 
 function Install() {
@@ -147,7 +147,7 @@ export default function Home({ version, family, child }: Props) {
 }
 
 function FamilyHome({ version, samples, sizes, numbers }: FamilyProps) {
-  const sizeOf = (fw: (typeof FWS)[number]) => sizes[fw === "nuxt" ? "vue" : fw === "vanilla" ? "core" : fw];
+  const sizeOf = (fw: (typeof FWS)[number]) => sizes[fw === "vanilla" ? "core" : fw];
 
   return (
     <main className="home">
@@ -385,7 +385,7 @@ function FamilyHome({ version, samples, sizes, numbers }: FamilyProps) {
           </h2>
           <ul className="proof" data-reveal>
             <li>
-              <b>{kb(Math.max(sizes.react, sizes.vue, sizes.solid, sizes.svelte))} kB</b>
+              <b>{kb(Math.max(sizes.react, sizes.vue, sizes.nuxt, sizes.solid, sizes.svelte))} kB</b>
               <span>the largest framework package, engine included, min+gzip</span>
             </li>
             <li>

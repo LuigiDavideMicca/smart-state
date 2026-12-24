@@ -16,15 +16,15 @@
   },
   "dependencies": {
     "@resvg/resvg-wasm": "^2.6.2",
-    "@smart-state/core": "^1.0.0",
-    "@smart-state/react": "^1.0.0",
-    "@smart-state/solid": "^1.0.0",
-    "@smart-state/svelte": "^1.0.0",
-    "@smart-state/vue": "^1.0.0",
+    "@smart-state/core": "^1.1.0",
+    "@smart-state/react": "^1.1.0",
+    "@smart-state/solid": "^1.1.0",
+    "@smart-state/svelte": "^1.1.0",
+    "@smart-state/vue": "^1.1.0",
     "borgo-framework": "^1.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "satori": "^0.65.0",
+    "satori": "^0.67.1",
     "solid-js": "^1.9.21",
     "svelte": "^5.63.0",
     "vue": "^3.5.48"
@@ -34,7 +34,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "highlight.js": "^11.13.0",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "typescript": "^7.1.2",
     "zod": "^4.6.7"
   }

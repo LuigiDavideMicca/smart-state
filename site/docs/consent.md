@@ -27,7 +27,7 @@ export function onRefuse() {
 - **It covers the whole page**: every key, every framework, states made later included.
 - **It holds writes, not reads.** A value stored on an earlier visit is still read.
 - **Removals go through.** `clear()` on a paused page deletes the stored entry at once: that is what a visitor who refuses asks for.
-- Writes that were already waiting (debounced ones) go out before the pause begins. Pause at startup and there are none. On an async storage, a second write queued behind one still under way is held.
+- Writes that were already waiting (debounced ones) go out before the pause begins. Pause at startup and there are none. On an async storage, a second write queued behind one still under way is held. And if you clear a state while a write is under way and then set it again, the old entry stays until `resumeSmartStates()`. Pause before setting anything and neither can happen.
 - On the server both functions do nothing. With Nuxt, `useCookieStorage()` still answers a write made during rendering with `Set-Cookie`: do not set states on the server before consent.
 - The choice itself has to be remembered somewhere, and a paused page does not write it. Resume first, or store it with your consent tool.
 

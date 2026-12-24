@@ -3,7 +3,7 @@
 // measured, and the family's version. It writes samples.gen.ts, which the
 // loaders import. Deterministic: the same sources give the same bytes, and
 // the file is only rewritten when it differs.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { highlight } from "../lib/code";
@@ -30,22 +30,38 @@ const homes = byName(CHILD_IDS, (id) => {
   return { hero: block(hero.code), ssr: block(ssr.code) };
 });
 
-// each adapter, as an app ships it: its published ESM entry bundled with
-// the core, the framework left out, minified and gzipped. Measured here,
-// every build, so the numbers on the page are the numbers of the release.
-const EXTERNAL = { core: [], react: ["react"], vue: ["vue"], solid: ["solid-js", "solid-js/*"], svelte: ["svelte", "svelte/*"] };
-const sizes: Record<string, number> = {};
-for (const [name, external] of Object.entries(EXTERNAL)) {
-  const result = await Bun.build({
-    entrypoints: [join(siteDir, `node_modules/@smart-state/${name}/dist/index.js`)],
-    minify: true,
-    target: "browser",
-    format: "esm",
-    external,
-    define: { "process.env.NODE_ENV": '"production"' },
-  });
-  if (!result.success) throw new AggregateError(result.logs, `the size of ${name}`);
-  sizes[name] = gzipSync(new Uint8Array(await result.outputs[0]!.arrayBuffer()), { level: 9 }).length;
+// each adapter, as an app ships it: the import it writes, bundled with the
+// engine, the framework left out, minified and gzipped, as the packages'
+// own size budget does it. Measured here, every build, so the numbers on the
+// page are the numbers of the release.
+const MEASURED = {
+  core: { take: "createSmartState", external: [] },
+  react: { take: "useSmartState", external: ["react"] },
+  vue: { take: "useState", external: ["vue"] },
+  solid: { take: "createSmartState", external: ["solid-js", "solid-js/*"] },
+  svelte: { take: "smartState", external: ["svelte", "svelte/*"] },
+};
+const sizes: Record<string, number> = {
+  // the module needs Nuxt to install: this is scripts/size.ts's number for 1.1
+  nuxt: 6847,
+};
+for (const [name, { take, external }] of Object.entries(MEASURED)) {
+  const entry = join(siteDir, `.size-${name}.ts`);
+  writeFileSync(entry, `export { ${take} } from "@smart-state/${name}";\n`);
+  try {
+    const result = await Bun.build({
+      entrypoints: [entry],
+      minify: true,
+      target: "browser",
+      format: "esm",
+      external,
+      define: { "process.env.NODE_ENV": '"production"' },
+    });
+    if (!result.success) throw new AggregateError(result.logs, `the size of ${name}`);
+    sizes[name] = gzipSync(new Uint8Array(await result.outputs[0]!.arrayBuffer()), { level: 9 }).length;
+  } finally {
+    rmSync(entry, { force: true });
+  }
 }
 
 const out = [
@@ -57,6 +73,6 @@ const target = join(siteDir, "samples.gen.ts");
 if (!existsSync(target) || readFileSync(target, "utf8") !== out) writeFileSync(target, out);
 console.log(
   `  samples: ${Object.keys(samples).length} × ${FWS.length}, sizes ${Object.entries(sizes)
-    .map(([k, v]) => `${k} ${(v / 1024).toFixed(2)} kB`)
+    .map(([k, v]) => `${k} ${(v / 1000).toFixed(2)} kB`)
     .join(", ")}`,
 );

@@ -156,7 +156,7 @@ export function FwHome({ site, copy, version, size, code, demos }: FwHomeProps) 
             </div>
             <ul className="fw-facts">
               <li>
-                <b>{(size / 1024).toFixed(1)} kB</b> min+gzip, engine included
+                <b>{(size / 1000).toFixed(1)} kB</b> min+gzip, engine included
               </li>
               <li>{f.peer}</li>
               <li>0 dependencies</li>
