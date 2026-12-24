@@ -22,7 +22,7 @@ const PUBLIC = [
   'pick',
   'readSmartCookie',
   'readSmartCookieAsync',
-  'resetSmartState',
+  'resetSmartState', 'refreshStorage', 'migrations', 'throttle',
   'resumeSmartStates',
   'setSmartState',
   'shallowEqual',

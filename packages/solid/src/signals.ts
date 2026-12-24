@@ -6,13 +6,12 @@ import type {
   PersistOptions,
   RegistryKey,
   SetSmartState,
-  SmartState,
   SmartStateControls,
   SmartStateOptions,
   SmartStateRegistry,
   StorageRef
 } from '@smart-state/core'
-import { bindSmartState, isHydrated, onClient, peekSmartState, watchSmartState } from '@smart-state/core/internal'
+import { bindSmartState, type BoundSmartState, isHydrated, onClient, peekSmartState, watchSmartState } from '@smart-state/core/internal'
 
 /** reset/clear/flush, the hydration API, and destroy() for a state made outside any owner. */
 export interface SmartSignalControls extends SmartStateControls {
@@ -51,7 +50,7 @@ export function createBoundState<T>(
 ): SmartSignal<T> {
   const source = (options as { storageKey?: string | Accessor<string> }).storageKey
   const keyOf = (): string | undefined => (typeof source === 'function' ? source() : source)
-  const open = (key: string | undefined): SmartState<T> =>
+  const open = (key: string | undefined): BoundSmartState<T> =>
     bindSmartState(initialValue, { ...options, storageKey: key } as SmartStateOptions<T>)
   const client = onClient()
   const [version, bump] = createSignal(0, { equals: false })
@@ -60,10 +59,10 @@ export function createBoundState<T>(
   let destroyed = false
   let unsubscribe: (() => void) | undefined
   const follow = (): void => {
-    if (client && !destroyed) unsubscribe = state.subscribe(() => bump(0))
+    if (client && !destroyed) unsubscribe = state.watch(() => bump(0))
   }
   /** the state of the key the accessor names now (a reactive key switches it) */
-  const live = (): SmartState<T> => {
+  const live = (): BoundSmartState<T> => {
     const next = keyOf()
     if (next !== key) {
       unsubscribe?.()
@@ -98,8 +97,6 @@ export function createBoundState<T>(
     onHydrated: (listener) => live().onHydrated(listener),
     whenHydrated: () => live().whenHydrated(),
     persistent: () => (version(), live().persistent()),
-    pause: () => live().pause(),
-    resume: () => live().resume(),
     rehydrate: () => live().rehydrate(),
     destroy: () => {
       destroyed = true

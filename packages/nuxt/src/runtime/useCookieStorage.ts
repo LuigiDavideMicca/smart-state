@@ -140,7 +140,7 @@ export function useCookieStorage(options: CookieStorageOptions = {}): StorageLik
     partitioned = false
   } = { ...configOf(tryUseNuxtApp()).cookie, ...options }
 
-  if (!isServer) {
+  if (!(import.meta.server ?? isServer)) {
     const id = JSON.stringify([lifetime, path, domain, sameSite, secure, partitioned])
     let storage = clientStorages.get(id)
     if (!storage) {

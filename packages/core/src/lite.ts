@@ -11,6 +11,7 @@ export {
   configureSmartState,
   getSmartState,
   pauseSmartStates,
+  refreshStorage,
   resetSmartState,
   resumeSmartStates,
   setSmartState,

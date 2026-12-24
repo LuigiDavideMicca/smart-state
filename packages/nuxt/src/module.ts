@@ -2,7 +2,13 @@ import { addImports, createResolver, defineNuxtModule } from '@nuxt/kit'
 import type { NuxtModule } from '@nuxt/schema'
 import type { SmartStateConfig } from './runtime/shared'
 
-export type ModuleOptions = SmartStateConfig
+export interface ModuleOptions extends SmartStateConfig {
+  /**
+   * Run the app on the lite engine, about half the size: values, cookies and
+   * tabs, without ttl, versions, validation, debounce or async storage.
+   */
+  lite?: boolean
+}
 
 const DEFAULTS = [
   'persist',
@@ -10,7 +16,6 @@ const DEFAULTS = [
   'syncTabs',
   'ttl',
   'writeDebounce',
-  'writeThrottle',
   'hydrate',
   'deepWatch',
   'shallow',
@@ -43,7 +48,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     }
 
     const resolver = createResolver(import.meta.url)
-    const composable = resolver.resolve('./runtime/useSmartState')
+    const composable = resolver.resolve(options.lite ? './runtime/lite' : './runtime/useSmartState')
     // Aliased: Nuxt ships its own (server-oriented) useState.
     addImports([
       { name: 'useSmartState', from: composable },
@@ -52,7 +57,6 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
         'useSmartHydrated',
         'cookieStorage',
         'getSmartState',
-        'loadSmartState',
         'setSmartState',
         'resetSmartState',
         'clearSmartState',
@@ -60,7 +64,11 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
         'subscribeSmartState',
         'declareSmartState',
         'pauseSmartStates',
-        'resumeSmartStates'
+        'resumeSmartStates',
+        'refreshStorage',
+        ...(options.lite
+          ? []
+          : ['loadSmartState', 'omit', 'pick', 'migrations', 'throttle', 'shallowEqual', 'fallbackStorage'])
       ].map((name) => ({ name, from: composable })),
       { name: 'useCookieStorage', from: resolver.resolve('./runtime/useCookieStorage') },
       ...[

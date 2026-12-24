@@ -9,13 +9,12 @@ import { createSubscriber } from 'svelte/reactivity'
 import type {
   RegistryKey,
   SetSmartState,
-  SmartState as CoreSmartState,
   SmartStateControls,
   SmartStateOptions,
   SmartStateRegistry,
   StorageRef
 } from '@smart-state/core'
-import { bindSmartState, isHydrated, onClient, peekSmartState, watchSmartState } from '@smart-state/core/internal'
+import { bindSmartState, type BoundSmartState, isHydrated, onClient, peekSmartState, watchSmartState } from '@smart-state/core/internal'
 
 /**
  * A reactive value that remembers. Read and assign `.current` (runes style);
@@ -23,7 +22,7 @@ import { bindSmartState, isHydrated, onClient, peekSmartState, watchSmartState }
  * in components and it plugs into Svelte 4 style code.
  */
 export class SmartState<T> implements SmartStateControls {
-  readonly #state: CoreSmartState<T>
+  readonly #state: BoundSmartState<T>
   readonly #track: () => void
   /** tells the effects reading `.current` to read again */
   #update: (() => void) | undefined
@@ -41,7 +40,7 @@ export class SmartState<T> implements SmartStateControls {
     const state = (this.#state = bindSmartState(initialValue, options))
     this.#track = createSubscriber((update) => {
       this.#update = update
-      const off = state.subscribe(update)
+      const off = state.watch(update)
       return () => {
         off()
         this.#update = undefined
@@ -114,8 +113,8 @@ export class SmartState<T> implements SmartStateControls {
 
   set current(value: T) {
     this.#use()
-    this.#serverView = false
     this.#state.set(() => value)
+    this.#leaveServerView()
   }
 
   /** The initial value (a lazy initializer has run). */
@@ -126,8 +125,8 @@ export class SmartState<T> implements SmartStateControls {
   /** Set a value, or update it from the current one (store contract). */
   set: SetSmartState<T> = (next) => {
     this.#use()
-    this.#serverView = false
     this.#state.set(next)
+    this.#leaveServerView()
   }
 
   /** Update from the current value (store contract). */
@@ -179,12 +178,6 @@ export class SmartState<T> implements SmartStateControls {
     this.#track()
     return this.#state.persistent()
   }
-
-  /** Stop writing to storage; the value goes on in memory. */
-  pause = (): void => this.#state.pause()
-
-  /** Write again, starting with what changed while paused. */
-  resume = (): void => this.#state.resume()
 
   /** Read storage again; resolves once the value read is applied. */
   rehydrate = (): Promise<void> => this.#state.rehydrate()

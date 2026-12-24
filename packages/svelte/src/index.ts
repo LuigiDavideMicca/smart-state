@@ -16,17 +16,20 @@ export {
   loadSmartState,
   memoryStorage,
   mergeDeep,
+  migrations,
   omit,
   pauseSmartStates,
   pick,
   readSmartCookie,
   readSmartCookieAsync,
+  refreshStorage,
   resetSmartState,
   resumeSmartStates,
   setSmartState,
   shallowEqual,
   smartStateKeys,
-  subscribeSmartState
+  subscribeSmartState,
+  throttle
 } from '@smart-state/core'
 export type {
   AsyncStorageLike,

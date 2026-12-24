@@ -19,10 +19,17 @@ import type {
   StoreOptions
 } from './types'
 
-const { stores, primary, watchers, remembered, peeked, changes } = registry
+const { stores, watchers, dormant, changes } = registry
 
-/** How many freed keys are remembered: ever-changing ones must not pile up. */
-const REMEMBERED_KEYS = 256
+/** `watch` also tells when only the status changed: hydrated, or a write that failed. */
+export interface BoundSmartState<T> extends SmartState<T> {
+  watch: (listener: () => void) => () => void
+}
+
+const UNSET: unique symbol = Symbol()
+
+/** How many stores nothing uses are kept. */
+const DORMANT_STORES = 256
 
 /** Listen to every change of every keyed state in this tab; returns the remover. */
 export const onAnyChange = (listener: (key: string, value: unknown) => void): (() => void) => {
@@ -34,8 +41,7 @@ export const resolveNext = <T>(next: T | ((current: T) => T), current: T): T =>
   typeof next === 'function' ? (next as (current: T) => T)(current) : next
 
 /** The initial value, calling a lazy initializer. */
-export const resolveInitial = <T>(initial: T | (() => T)): T =>
-  typeof initial === 'function' ? (initial as () => T)() : initial
+export const resolveInitial = <T>(initial: T | (() => T)): T => resolveNext(initial as T | ((current: T) => T), undefined as T)
 
 export const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) return false
@@ -51,12 +57,12 @@ export const persistOf = <T>(options: SmartStateOptions<T>): PersistOptions<T> |
 export const storedKey = (key: string): string => (registry.config.prefix ?? '') + key
 
 /** Tell whoever wants to know that something failed. */
-export const report = (options: { onError?: PersistOptions<unknown>['onError'] }, key: string | undefined, error: unknown, context: ErrorContext): void => {
+export const report = (options: { onError?: PersistOptions<unknown>['onError'] }, key = '', error: unknown, context: ErrorContext): void => {
   const { onError } = registry.config
   try {
     if (options.onError) options.onError(error, context)
-    else if (onError) onError(error, context, key ?? '')
-    else console.warn(`[smart-state] ${context} failed${key ? ` for key "${key}"` : ''}`, error)
+    else if (onError) onError(error, context, key)
+    else console.warn(`[smart-state] ${context} failed for key "${key}"`, error)
   } catch (thrown) {
     // a handler that throws must not break the write queue
     console.error(thrown)
@@ -67,71 +73,56 @@ export const report = (options: { onError?: PersistOptions<unknown>['onError'] }
 export const eachWatcher = ({ key, id }: Store<unknown>, run: (listener: () => void) => void): void => {
   if (key === undefined || !stores.has(id!)) return
   watchers.get(id!)?.forEach(run)
-  if (primary.get(key) === id) watchers.get(key)?.forEach(run)
+  const byKey = watchers.get(key)
+  if (byKey && storeOf(key)!.id === id) byKey.forEach(run)
 }
 
-/**
- * A replaced store sends what it is asked on to the one that replaced it: a
- * setter kept in a closure goes on working.
- */
-export const routed = <T>(store: Store<T>): Store<T> => {
-  type Fns = Record<string, (...args: unknown[]) => unknown>
-  const route = (own: Fns, there: (to: Store<T>) => unknown): void => {
-    for (const name of Object.keys(own)) {
-      const run = own[name]!
-      own[name] = (...args) => (store.forward ? (there(store.forward) as Fns)[name]! : run)(...args)
-    }
-  }
-  const { get, set, touch, flush } = store
-  const main = { get, set, touch, flush }
-  route(main as unknown as Fns, (to) => to)
-  route(store.controls as unknown as Fns, (to) => to.controls)
-  return Object.assign(store, main)
+/** The value of a store changed: tell its users, whoever watches the key, and the devtools. */
+export const notifyOf = <T>(store: Store<T>): void => {
+  const { key, listeners } = store
+  listeners.forEach((listener) => listener())
+  eachWatcher(store as Store<unknown>, (listener) => listener())
+  if (key !== undefined) changes.forEach((listener) => listener(key, store.get()))
 }
 
-/** Add a user to a store, brought back or replaced by the live one of its key. */
+/** Add a user to a store: it is live from now until the last one leaves. */
 export const subscribeTo = <T>(store: Store<T>, listener: () => void): (() => void) => {
-  const target = adopt(store)
-  target.listeners.add(listener)
-  target.sync()
+  register(store as Store<unknown>)
+  store.asleep = 0
+  store.listeners.add(listener)
+  store.sync()
   return () => {
-    target.listeners.delete(listener)
-    // The last user of the store is gone: write what it typed now, then
-    // free the store if nothing else uses it.
-    if (target.listeners.size === 0) void target.flush()
-    target.sync()
-    release(target as Store<unknown>)
+    store.listeners.delete(listener)
+    release(store as Store<unknown>)
   }
 }
 
 /** Flush every pending write when the page is hidden or closed. */
 const listen = (): void => {
   // React Native has a window without events: nothing to listen to there
-  if (registry.listening || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
+  if (registry.listening || !globalThis.window?.addEventListener) return
   registry.listening = true
-  const flush = (): void => stores.forEach((store) => void store.flush())
   window.addEventListener('storage', ({ key, newValue, storageArea }) => {
     if (!storageArea) return
     const area = `${storageId(storageArea)}:`
-    if (key !== null) stores.get(area + key)?.onStorage(newValue)
-    // the other tab called storage.clear()
-    else stores.forEach((store) => store.id!.startsWith(area) && store.onStorage(null))
+    // without a key: the other tab called storage.clear()
+    stores.forEach((store, id) => {
+      if (key === null ? id.startsWith(area) : id === area + key) store.heard(newValue)
+    })
   })
-  window.addEventListener('pagehide', flush)
-  if (typeof document === 'undefined') return
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flush()
-  })
+  // hidden or shown again: there is nothing left to write then
+  for (const event of ['pagehide', 'visibilitychange']) {
+    window.addEventListener(event, () => stores.forEach((store) => void store.flush()), true)
+  }
 }
 
-const webStorage = (type?: StorageType): Storage | undefined =>
-  type === 'session' ? window.sessionStorage : window.localStorage
+const webStorage = (type?: StorageType): Storage | undefined => window[type === 'session' ? 'sessionStorage' : 'localStorage']
 
 /** `local`, `session`, `~<name>` or `#<n>`: one id per storage. */
 const storageId = (storage: AsyncStorageLike): string => {
   for (const type of ['local', 'session'] as const) {
     try {
-      if (storage === (webStorage(type) as unknown)) return type
+      if (storage === webStorage(type)) return type
     } catch {
       // blocked: not this one
     }
@@ -145,111 +136,96 @@ const storageId = (storage: AsyncStorageLike): string => {
 const storeId = (key: string, { storage, storageType = 'local' }: StorageRef): string =>
   `${storage ? storageId(storage) : storageType}:${storedKey(key)}`
 
-const signatureOf = (o: StoreOptions<unknown>, initial: unknown): string | undefined => {
-  try {
-    return JSON.stringify([
+/** What two users of a key should agree on: the options, and the initial value unless it is a function. */
+const signatureOf = (o: StoreOptions<unknown>, initial: unknown): Array<string | undefined> => {
+  const text = (value: unknown): string | undefined => {
+    try {
+      return JSON.stringify(value)
+    } catch {
+      return undefined
+    }
+  }
+  return [
+    text([
       o.ttl,
       o.version,
-      o.writeDebounce,
-      o.writeThrottle,
+      String(o.writeDebounce),
       o.syncTabs,
       [o.serializer, o.parse, o.schema, o.migrate, o.mergeDefaults, o.partialize].map((option) =>
         typeof option === 'function' || typeof option === 'object' ? 1 : option
-      ),
-      typeof initial === 'function' ? 0 : initial
-    ])
-  } catch {
-    return undefined
-  }
+      )
+    ]),
+    typeof initial === 'function' ? undefined : text(initial)
+  ]
 }
 
-/** Clears `peeked` once the render that filled it is over. */
-let peekTimer: ReturnType<typeof setTimeout> | undefined
-
-const register = (store: Store<unknown>): void => {
+export const register = (store: Store<unknown>): void => {
+  const { id } = store
+  if (store.live || id === undefined) return
   listen()
-  stores.set(store.id!, store)
-  if (peeked.delete(store.id!) && peeked.size === 0) clearTimeout(peekTimer)
-  if (!stores.has(primary.get(store.key!) ?? '')) primary.set(store.key!, store.id!)
+  dormant.delete(id)
+  stores.set(id, store)
+  store.live = true
+  // freed since: what it held may not be what storage has (partialize, another tab)
+  store.wake(store.asleep === 2)
+  // whoever watched the key before there was a state sees it now
+  eachWatcher(store, (listener) => listener())
 }
 
-const remember = (id: string, key: string, options: PersistOptions<unknown>, initial: unknown): void => {
-  remembered.delete(id)
-  remembered.set(id, { options, initial })
-  if (!primary.has(key)) primary.set(key, id)
-  if (remembered.size <= REMEMBERED_KEYS) return
-  // the least recently freed goes, as if never used: by-key calls no-op again
-  const [oldest, { options: { storageKey } }] = remembered.entries().next().value!
-  remembered.delete(oldest)
-  if (primary.get(storageKey) === oldest && !stores.has(oldest)) primary.delete(storageKey)
+/** Keep a store nothing uses for by-key calls and the next user of its key; the oldest goes. */
+const rest = (store: Store<unknown>): void => {
+  dormant.set(store.id!, store)
+  if (dormant.size > DORMANT_STORES) dormant.delete(dormant.keys().next().value!)
 }
 
 /**
  * Free a keyed store nothing uses any more (no subscriber, no outside
  * listener, no read or write on its way): ever-changing keys must not pile
- * up. Its options and initial value are remembered so the key can still be
- * read and written by key.
+ * up. The last ones stay at hand, without timers or channels, so the key can
+ * still be read and written by key.
  */
-export function release(store: Store<unknown> | undefined): void {
-  if (!store || stores.get(store.id!) !== store || store.listeners.size > 0) return
-  const { id, key } = store as { id: string; key: string }
-  const isPrimary = primary.get(key) === id
-  if ((watchers.get(id)?.size ?? 0) > 0 || (isPrimary && (watchers.get(key)?.size ?? 0) > 0)) return
+export function release(from: Store<unknown> | undefined): void {
+  const store = from?.moved ?? from
+  if (!store?.live || store.listeners.size > 0) return
+  let watched = false
+  eachWatcher(store, () => (watched = true))
+  if (watched) return
+  // what was typed last is written now
   void store.flush()
   // comes back here once the read or the write has landed
   if (store.busy()) return
-  store.sync() // closes the channel
-  store.sleep()
-  stores.delete(id)
-  remember(id, key, store.options as PersistOptions<unknown>, store.initial)
-  if (!isPrimary) return
-  for (const other of stores.values()) {
-    if (other.key === key) {
-      primary.set(key, other.id!)
-      break
-    }
-  }
+  store.live = false
+  store.asleep ||= 2
+  store.dispose()
+  stores.delete(store.id!)
+  rest(store)
 }
 
-/** A subscriber to a store that was freed in between (StrictMode, Activity): bring it back. */
-const adopt = <T>(store: Store<T>): Store<T> => {
-  while (store.forward) store = store.forward
-  if (store.id === undefined) return store
-  const live = stores.get(store.id) as Store<T> | undefined
-  if (live && live !== store) return (store.forward = live)
-  if (!live) {
-    register(store as Store<unknown>)
-    store.wake()
-  }
-  return store
-}
-
-/** The keyed store for by-key calls, recreated from remembered options if it was freed. */
+/** The keyed store for by-key calls, live or not. Without `from`: localStorage's, or the first one of the key. */
 const storeOf = (key: string, from?: StorageRef): Store<unknown> | undefined => {
-  const id = from ? storeId(key, from) : primary.get(key)
-  if (id === undefined) return undefined
-  const saved = remembered.get(id)
-  return stores.get(id) ?? (saved && onClient() ? keyedStore(saved.options, () => saved.initial) : undefined)
-}
-
-/** Run `fn` on the keyed store, then free it again if nothing else uses it. */
-const withStore = <R>(key: string, from: StorageRef | undefined, fn: (store: Store<unknown>) => R): R | undefined => {
-  const store = storeOf(key, from)
-  if (!store) return undefined
-  try {
-    return fn(store)
-  } finally {
-    release(store)
-  }
-}
-
-const liveStore = (key: string, from?: StorageRef): Store<unknown> | undefined => {
-  const id = from ? storeId(key, from) : primary.get(key)
-  const live = id === undefined ? undefined : stores.get(id)
-  if (live || peeked.size === 0) return live
-  if (from) return peeked.get(id!)
-  for (const store of peeked.values()) if (store.key === key) return store
+  const id = storeId(key, from ?? {})
+  const found = stores.get(id) ?? dormant.get(id)
+  if (found || from) return found
+  for (const map of [stores, dormant]) for (const store of map.values()) if (store.key === key) return store
   return undefined
+}
+
+/**
+ * Called by a store that is read or set: one nothing uses comes back to life
+ * for as long as that takes (its writes, its tabs), then it is freed again.
+ */
+export const revive = <T>(store: Store<T>): void => {
+  if (!store.asleep) return
+  // read by key again before it was freed: storage may have changed since
+  if (store.live) return store.wake()
+  register(store as Store<unknown>)
+  queueMicrotask(() => release(store as Store<unknown>))
+}
+
+/** The store of a key while something uses it, or a render is about to. */
+const liveStore = (key: string, from?: StorageRef): Store<unknown> | undefined => {
+  const store = storeOf(key, from)
+  return store?.asleep ? undefined : store
 }
 
 /**
@@ -260,15 +236,19 @@ const liveStore = (key: string, from?: StorageRef): Store<unknown> | undefined =
 export const watchSmartState = (key: string, listener: () => void, from?: StorageRef): (() => void) => {
   if (!onClient()) return () => undefined
   const slot = from ? storeId(key, from) : key
+  const known = storeOf(key, from)
+  if (known) {
+    register(known)
+    known.asleep = 0
+    known.sync()
+  }
+  // added last: the caller reads the value itself, and may not be told while it does
   const set = watchers.get(slot) ?? new Set()
   watchers.set(slot, set.add(listener))
-  storeOf(key, from)?.sync()
   return () => {
     set.delete(listener)
     if (set.size === 0 && watchers.get(slot) === set) watchers.delete(slot)
-    const store = liveStore(key, from)
-    store?.sync()
-    release(store)
+    release(liveStore(key, from))
   }
 }
 
@@ -284,8 +264,15 @@ export const isHydrated = (key: string, from?: StorageRef): boolean =>
  * fresh page, for test suites that clear storage between tests.
  */
 export const resetStores = (): void => {
-  stores.forEach((store) => store.dispose())
-  for (const map of [stores, primary, watchers, remembered, peeked]) map.clear()
+  for (const map of [stores, dormant]) {
+    map.forEach((store) => {
+      store.dispose()
+      store.listeners.clear()
+      store.live = false
+      store.wake(true)
+    })
+  }
+  for (const map of [stores, watchers, dormant]) map.clear()
   registry.held = false
   registry.config = {}
 }
@@ -295,48 +282,61 @@ export const resetStores = (): void => {
  * registered (nor listening to the window) until something subscribes to it,
  * so a render that never commits leaves nothing behind.
  */
-function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T), peek = false): Store<T> {
+function keyedStore<T>(options: PersistOptions<T>, initialValue: T | (() => T), peek?: boolean): Store<T> {
   const { storageKey: key, storage: custom, storageType } = options
   const id = storeId(key, options)
-  let store = (stores.get(id) ?? peeked.get(id)) as Store<T> | undefined
-  const signature = typeof process !== 'undefined' && process.env.NODE_ENV !== 'production' ? signatureOf(options as StoreOptions<unknown>, initialValue) : undefined
-  if (!store) {
+  let store = (stores.get(id) ?? dormant.get(id)) as Store<T> | undefined
+  const old = registry.full && store?.lite ? store : undefined
+  const known = store && !store.asleep
+  if (!store || old) {
     let storage: AsyncStorageLike | undefined
     try {
-      storage = custom ?? webStorage(storageType) ?? undefined
+      storage = custom ?? webStorage(storageType)
     } catch (error) {
       report(options, key, error, 'read')
     }
-    // written inline, not in a variable: bundlers then drop it from production
-    if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
-      if (custom && options.syncTabs === 'storage' && id.startsWith('~') !== id.startsWith('#')) {
-        console.warn(
-          `[smart-state] "${key}": syncTabs 'storage' never fires for a custom storage - use 'broadcast' (or true)`
-        )
+    store = registry.create!(resolveInitial(initialValue), options, storage, key, id, true, old?.listeners)
+    // made by the lite entry: this one takes its place, and its users
+    old?.lite!(store)
+  } else if (known) {
+    store.options = { ...store.options, ...options }
+    store.sync()
+  }
+  else {
+    // nothing has used it since it was freed: as new
+    store.initial = resolveInitial(initialValue)
+    store.options = options
+    store.wake(true)
+    store.asleep = 0
+  }
+  // written inline, not in a variable: bundlers then drop it from production
+  if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
+    const signature = signatureOf(options as StoreOptions<unknown>, initialValue)
+    if (!known || old) {
+      store.signature = signature
+      if (custom && options.syncTabs === 'storage' && !/^(local|session):/.test(id)) {
+        console.warn(`[smart-state] "${key}": syncTabs 'storage' never fires for a custom storage - use 'broadcast' (or true)`)
       }
-      if (id.startsWith('#') && [...stores.keys()].some((other) => other.startsWith('#') && other.endsWith(`:${storedKey(key)}`))) {
+      if (id.startsWith('#') && [...stores].some(([other, { key: theirs }]) => other !== id && other.startsWith('#') && theirs === key)) {
         console.warn(
           `[smart-state] "${key}" is used with two storage objects: two separate states. Create the storage once, or give it a name`
         )
       }
-    }
-    store = registry.create!(resolveInitial(initialValue), options, storage, key, signature, id, true)
-    if (peek) {
-      // the other components of this render meet the same store; what never
-      // commits is forgotten
-      if (peeked.size === 0) peekTimer = setTimeout(() => peeked.clear())
-      peeked.set(id, store as Store<unknown>)
-    } else register(store as Store<unknown>)
-  } else {
-    store.options = { ...store.options, ...options }
-    if (!peek && !stores.has(id)) register(store as Store<unknown>)
-    if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production' && signature !== store.signature && !store.warned) {
-      store.warned = true
+    } else if (store.signature?.some((part, i) => part !== undefined && signature[i] !== undefined && part !== signature[i])) {
+      store.signature = []
       console.warn(
         `[smart-state] "${key}" is used with different options or initial values: ` +
           'they share one store, the first initial value wins, later options are merged in'
       )
     }
+  }
+  if (!peek) register(store as Store<unknown>)
+  else if (!store.live) {
+    rest(store as Store<unknown>)
+    // the components of one render share it; a render that never commits leaves nothing
+    queueMicrotask(() => {
+      if (!store.live) store.asleep ||= 1
+    })
   }
   return store
 }
@@ -354,22 +354,23 @@ export function smartStore<T>(
   initialValue: T | (() => T),
   options: SmartStateOptions<T>,
   attached?: SmartStore<T>,
-  peek = false
+  peek?: boolean
 ): SmartStore<T> | undefined {
   const persisted = persistOf(options)
   if (!persisted || !onClient()) return undefined
   const mine = attached as Store<T> | undefined
   const id = storeId(persisted.storageKey, persisted)
-  const same = mine?.id === id || (mine?.key === persisted.storageKey && mine.id!.startsWith('#') && id.startsWith('#'))
-  if (same) {
-    const existing = stores.get(mine!.id!) as Store<T> | undefined
-    // the live store, or the not-yet-registered one this binding peeked last render
-    if (existing ? existing === mine : peek && !mine!.forward) {
-      // Options changed on a re-render (a new onError closure, a toggled
-      // syncTabs or writeDebounce…) apply from now on.
-      if (mine!.options !== persisted) mine!.options = { ...mine!.options, ...persisted }
-      return mine
+  const inline = mine?.key === persisted.storageKey && mine.id!.startsWith('#') && id.startsWith('#')
+  if (mine && (mine.id === id || inline) && !mine.asleep && !mine.moved) {
+    // another storage object: one made again by a render, or another account's
+    if (persisted.storage !== mine.options.storage) {
+      void mine.flush()
+      queueMicrotask(() => mine.wake())
     }
+    // Options changed on a re-render (a new onError closure, a toggled
+    // syncTabs or writeDebounce…) apply from now on.
+    if (mine.options !== persisted) mine.options = { ...mine.options, ...persisted }
+    return mine
   }
   return keyedStore(persisted, initialValue, peek)
 }
@@ -379,7 +380,7 @@ export function smartStore<T>(
  * own on the server, over a storage that reads that request (Nuxt's cookies).
  */
 export function privateStore<T>(initialValue: T | (() => T), options: PersistOptions<T> & BindingOptions<T>): SmartStore<T> {
-  return registry.create!(resolveInitial(initialValue), options, options.storage, options.storageKey, undefined, undefined, true)
+  return registry.create!(resolveInitial(initialValue), options, options.storage, options.storageKey, undefined, true)
 }
 
 /**
@@ -388,7 +389,7 @@ export function privateStore<T>(initialValue: T | (() => T), options: PersistOpt
  * read (the server), so it never reports itself hydrated.
  */
 export function localStore<T>(initialValue: T | (() => T), persisted = false, options: BindingOptions<T> = {}): SmartStore<T> {
-  return registry.create!(resolveInitial(initialValue), options as StoreOptions<T>, undefined, undefined, undefined, undefined, persisted)
+  return registry.create!(resolveInitial(initialValue), options as StoreOptions<T>, undefined, undefined, undefined, persisted)
 }
 
 /**
@@ -404,8 +405,9 @@ export const configureSmartState = (config: SmartStateConfig): void => void Obje
  */
 export function declareSmartState<T>(initialValue: T | (() => T), options: PersistOptions<T>): void {
   if (!onClient()) return
-  const id = storeId(options.storageKey, options)
-  if (!stores.has(id)) remember(id, options.storageKey, options as PersistOptions<unknown>, resolveInitial(initialValue))
+  const store = keyedStore(options, initialValue, true)
+  // the first state to use the key brings its own
+  if (!store.live) store.asleep = 2
 }
 
 /**
@@ -418,7 +420,7 @@ export function declareSmartState<T>(initialValue: T | (() => T), options: Persi
 export function getSmartState<K extends RegistryKey>(storageKey: K, from?: StorageRef): SmartStateRegistry[K] | undefined
 export function getSmartState<T>(storageKey: string, from?: StorageRef): T | undefined
 export function getSmartState<T>(storageKey: string, from?: StorageRef): T | undefined {
-  return withStore(storageKey, from, (store) => store.get()) as T | undefined
+  return storeOf(storageKey, from)?.get() as T | undefined
 }
 
 /** `getSmartState`, once the stored value has been read. */
@@ -427,6 +429,7 @@ export function loadSmartState<T>(storageKey: string, from?: StorageRef): Promis
 export async function loadSmartState<T>(storageKey: string, from?: StorageRef): Promise<T | undefined> {
   const store = storeOf(storageKey, from)
   if (!store) return undefined
+  // held meanwhile: freed, it would forget what it has just read
   const leave = store.subscribe(() => undefined)
   try {
     await store.controls.whenHydrated()
@@ -444,12 +447,12 @@ export function setSmartState<K extends RegistryKey>(
 ): void
 export function setSmartState<T>(storageKey: string, next: T | ((current: T) => T), from?: StorageRef): void
 export function setSmartState<T>(storageKey: string, next: T | ((current: T) => T), from?: StorageRef): void {
-  withStore(storageKey, from, (store) => (store as Store<T>).set(next))
+  ;(storeOf(storageKey, from) as Store<T> | undefined)?.set(next)
 }
 
 /** `reset()` a keyed smart state by key (no-op if nothing has used it yet, and always on the server). */
 export function resetSmartState(storageKey: RegistryKey | (string & {}), from?: StorageRef): void {
-  withStore(storageKey, from, (store) => store.controls.reset())
+  storeOf(storageKey, from)?.controls.reset()
 }
 
 /**
@@ -458,11 +461,11 @@ export function resetSmartState(storageKey: RegistryKey | (string & {}), from?: 
  * the server).
  */
 export function clearSmartState(storageKey: RegistryKey | (string & {}), from?: StorageRef): void {
-  withStore(storageKey, from, (store) => store.controls.clear())
+  storeOf(storageKey, from)?.controls.clear()
 }
 
 /** Every key a state has used in this page and not yet forgotten. */
-export const smartStateKeys = (): string[] => [...primary.keys()]
+export const smartStateKeys = (): string[] => [...new Set([...stores.values(), ...dormant.values()].map((store) => store.key!))]
 
 /**
  * `clear()` every persisted state of the page (a logout), or those whose key
@@ -470,9 +473,8 @@ export const smartStateKeys = (): string[] => [...primary.keys()]
  * sessionStorage under it go too, used in this page or not.
  */
 export function clearSmartStates(match: (storageKey: string) => boolean = () => true): void {
-  for (const id of new Set([...stores.keys(), ...remembered.keys()])) {
-    const { storageKey, storage, storageType } = (stores.get(id)?.options ?? remembered.get(id)?.options) as PersistOptions<unknown>
-    if (match(storageKey)) clearSmartState(storageKey, { storage, storageType } as StorageRef)
+  for (const store of [...stores.values(), ...dormant.values()]) {
+    if (match(store.key!)) clearSmartState(store.key!, store.options as StorageRef)
   }
   const { prefix } = registry.config
   if (!prefix || !onClient()) return
@@ -498,6 +500,13 @@ export const pauseSmartStates = (): void => {
   registry.held = true
 }
 
+/**
+ * Tell the states on `storage` that something else changed it (the URL on
+ * back and forward, a server that pushes): they read it again.
+ */
+export const refreshStorage = (storage: AsyncStorageLike): void =>
+  stores.forEach((store) => store.options.storage === storage && store.wake())
+
 /** End `pauseSmartStates`: what changed meanwhile is written now. */
 export const resumeSmartStates = (): void => {
   registry.held = false
@@ -518,12 +527,12 @@ export function subscribeSmartState<K extends RegistryKey>(
 ): () => void
 export function subscribeSmartState<T>(storageKey: string, listener: (value: T) => void, from?: StorageRef): () => void
 export function subscribeSmartState<T>(storageKey: string, listener: (value: T) => void, from?: StorageRef): () => void {
-  let last: unknown
+  let last: unknown = UNSET
   const unwatch = watchSmartState(
     storageKey,
     () => {
       const value = peekSmartState(storageKey, from)
-      if (Object.is(value, last)) return
+      if (last === UNSET || Object.is(value, last)) return
       last = value
       listener(value as T)
     },
@@ -586,24 +595,13 @@ export function createSmartState<T>(
 export function bindSmartState<T>(
   initialValue: T | (() => T),
   options: SmartStateOptions<T> = {}
-): SmartState<T> {
+): BoundSmartState<T> {
   return handle(initialValue, options, false)
 }
 
-const UNSET: unique symbol = Symbol('unset')
-
-function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, hold: boolean): SmartState<T> {
-  let store = (smartStore(initialValue, options) ?? localStore(initialValue, options.persist === true)) as Store<T>
+function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, hold: boolean): BoundSmartState<T> {
+  const store = (smartStore(initialValue, options) ?? localStore(initialValue, options.persist === true)) as Store<T>
   const removers = new Set<() => void>()
-  /** Run `fn` on the live store, freeing it again when nothing listens. */
-  const using = <R>(fn: (store: Store<T>) => R): R => {
-    store = adopt(store)
-    try {
-      return fn(store)
-    } finally {
-      release(store as Store<unknown>)
-    }
-  }
   const subscribe = (listener: (value: T) => void): (() => void) => {
     let last: T | typeof UNSET = UNSET
     // subscribed first, read after: reading first freed the store in between,
@@ -614,8 +612,6 @@ function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, h
       last = value
       listener(value)
     })
-    // adopt() inside subscribe may have moved on to the live store
-    while (store.forward) store = store.forward
     last = store.get()
     let active = true
     const remove = (): void => {
@@ -627,38 +623,22 @@ function handle<T>(initialValue: T | (() => T), options: SmartStateOptions<T>, h
     removers.add(remove)
     return remove
   }
-  const held = <R>(run: (controls: SmartStateControls) => Promise<R>): Promise<R> => {
-    const leave = subscribe(() => {})
-    return run(store.controls).finally(leave)
-  }
   // held: one listener of its own keeps the store (its timers, its channel) alive until destroy()
   if (hold) subscribe(() => {})
   else release(store as Store<unknown>)
   return {
+    ...store.controls,
     initial: store.initial,
-    get: () => using((live) => live.get()),
-    set: (next) => using((live) => live.set(next)),
-    reset: () => using((live) => live.controls.reset()),
-    clear: () => using((live) => live.controls.clear()),
-    flush: () => using((live) => live.flush()),
-    hydrated: () => using((live) => live.controls.hydrated()),
-    onHydrated: (listener) => {
-      // listening to hydration holds the store until the listener is removed
-      const hold = subscribe(() => {})
-      const remove = store.controls.onHydrated(listener)
-      return () => {
-        remove()
-        hold()
-      }
+    get: store.get,
+    set: store.set,
+    watch: (listener) => {
+      const leave = store.subscribe(listener)
+      store.get()
+      return leave
     },
-    whenHydrated: () => held((controls) => controls.whenHydrated()),
-    rehydrate: () => held((controls) => controls.rehydrate()),
-    persistent: () => using((live) => live.controls.persistent()),
-    pause: () => using((live) => live.controls.pause()),
-    resume: () => using((live) => live.controls.resume()),
     subscribe,
     select: (selector, listener, isEqual = Object.is) => {
-      let last = selector(using((live) => live.get()))
+      let last = selector(store.get())
       return subscribe((value) => {
         const next = selector(value)
         if (isEqual(last, next)) return

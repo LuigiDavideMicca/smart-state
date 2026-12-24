@@ -58,12 +58,11 @@ export interface PersistOptions<T> extends CommonOptions, DecodeOptions<T> {
   /** Called when the value expires (in an open tab, or found expired in storage). */
   onExpire?: () => void
   /**
-   * Debounce storage writes by this many ms, or `'microtask'`: every set of
-   * the same tick is one write. Pending writes flush when the page is hidden.
+   * Debounce storage writes by this many ms (0: one write per tick). Pending
+   * writes flush when the page is hidden. A function is told when the last
+   * write was and gives the time of the next one: `throttle(500)`.
    */
-  writeDebounce?: number | 'microtask'
-  /** Write at once, then at most every this many ms, the last value always landing. */
-  writeThrottle?: number
+  writeDebounce?: number | ((lastWrite: number) => number)
   /**
    * When both the stored and the initial value are plain objects, merge the
    * stored one over the defaults: `true` = shallow `{ ...defaults, ...stored }`,
@@ -132,10 +131,6 @@ export interface SmartStateControls {
    * failed (quota) until one lands, and on the server.
    */
   persistent: () => boolean
-  /** Stop writing to storage; the value goes on in memory. */
-  pause: () => void
-  /** Write again, starting with what changed while paused. */
-  resume: () => void
   /** Read storage again; resolves once the value read is applied. */
   rehydrate: () => Promise<void>
 }
@@ -156,7 +151,9 @@ export interface SmartStore<T> {
    * Persist and announce the current value as `set` would, though it is the
    * same object: for a binding whose state is mutated in place (Vue).
    */
-  readonly touch: (onlyIfChanged?: boolean) => void
+  readonly touch: () => void
+  /** What storage holds, as far as this store knows (undefined: not read yet). */
+  readonly raw: () => string | null | undefined
 }
 
 /**
@@ -171,30 +168,37 @@ export interface BindingOptions<T> {
 export type StoreOptions<T> = Omit<Partial<PersistOptions<T>>, 'persist'>
 
 export interface Store<T> extends SmartStore<T> {
-  readonly key: string | undefined
+  initial: T
   options: StoreOptions<T>
+  /** storage and key; keyed stores only */
+  readonly id: string | undefined
+  readonly key: string | undefined
   readonly listeners: Set<() => void>
-  /** Open or close the channel, as its listeners and options ask. */
+  /** in the map of live stores: used by something */
+  live?: boolean
+  /**
+   * Used by nobody: whoever takes the key next brings its own initial value
+   * and options. 1: made by a render that has not committed; 2: freed.
+   */
+  asleep?: 0 | 1 | 2 | undefined
+  /** Open or close the channel, as its users and options ask. */
   readonly sync: () => void
+  /** Write what is due now; resolves when it has landed. */
   readonly flush: () => Promise<void>
-  /** A `storage` event told of this raw value. */
-  readonly onStorage: (raw: string | null) => void
+  /** Another tab wrote this raw value. */
+  readonly heard: (raw: string | null) => void
   /** A read or a write is on its way, or held: too early to free the store. */
   readonly busy: () => boolean
   /** Write what was held back while the page was paused. */
   readonly release: () => void
-  readonly signature: string | undefined
-  /** `storeId`, keyed stores only. */
-  readonly id: string | undefined
-  /** Stop timers of a store no longer registered (see `release`). */
-  readonly sleep: () => void
-  /** Re-arm a paused store and catch up with storage. */
-  readonly wake: () => void
-  /** Drop everything: timers, channel, listeners (`resetStores`). */
+  /** Read storage again if it was read before; `forget`: start over from the initial value. */
+  readonly wake: (forget?: boolean) => void
+  /** Drop everything: timers, channel, what is due (`resetStores`). */
   readonly dispose: () => void
-  /** Set when a paused store was replaced by a newer one for the same id. */
-  forward: Store<T> | undefined
-  warned?: boolean
+  signature?: Array<string | undefined>
+  /** On the lite engine: hands its place and users to a full store, then `moved`. */
+  lite?: (to: Store<T>) => void
+  moved?: Store<T>
 }
 
 /** Which storage a key is meant in, for by-key calls. */
@@ -209,7 +213,8 @@ export type StoreFactory = <T>(
   options: StoreOptions<T>,
   storage?: AsyncStorageLike,
   key?: string,
-  signature?: string,
   id?: string,
-  persisted?: boolean
+  persisted?: boolean,
+  /** of the store it takes over from */
+  listeners?: Set<() => void>
 ) => Store<T>

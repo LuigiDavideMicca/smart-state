@@ -2,13 +2,13 @@
 // The same store as the full one's to everything around it, less what most
 // states never use.
 import { envelopeOf, isPromise, json, type AsyncStorageLike, type Serializer } from './envelope'
-import { eachWatcher, report, resolveNext, routed, storedKey, subscribeTo } from './keyed'
+import { eachWatcher, notifyOf, register, report, resolveNext, revive, storedKey, subscribeTo } from './keyed'
 import { onClient, registry } from './registry'
 import type { BindingOptions, ErrorContext, Store, StoreOptions } from './types'
 
 /** Options only the full engine knows. */
 const FULL_ONLY = [
-  'ttl', 'onExpire', 'version', 'migrate', 'schema', 'parse', 'writeDebounce', 'writeThrottle', 'partialize', 'mergeDefaults'
+  'ttl', 'onExpire', 'version', 'migrate', 'schema', 'parse', 'writeDebounce', 'partialize', 'mergeDefaults'
 ] as const
 
 export function createLiteStore<T>(
@@ -16,19 +16,19 @@ export function createLiteStore<T>(
   options: StoreOptions<T>,
   storage?: AsyncStorageLike,
   key?: string,
-  signature?: string,
   id?: string,
-  persisted: boolean = storage !== undefined
+  persisted: boolean = storage !== undefined,
+  listeners: Set<() => void> = new Set()
 ): Store<T> {
-  const full = key === undefined ? '' : storedKey(key)
-  const fresh = (): T => (options as BindingOptions<T>).fresh?.() ?? initial
-  let value = fresh()
+  const full = storedKey(key ?? '')
+  const fresh = (): T => (store.options as BindingOptions<T>).fresh?.() ?? store.initial
+  let value: T
   let started = !storage
   let ready = !persisted
   let lastWritten: string | null | undefined
   let blocked = false
-  let paused = false
-  let dirty = false
+  /** a pause held a write back; a removal goes through */
+  let due = false
   const hydratedListeners = new Set<() => void>()
 
   if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
@@ -40,11 +40,7 @@ export function createLiteStore<T>(
   }
 
   const fail = (error: unknown, context: ErrorContext): void => report(store.options, key, error, context)
-  const notify = (): void => {
-    store.listeners.forEach((listener) => listener())
-    eachWatcher(store as Store<unknown>, (listener) => listener())
-    if (key !== undefined) registry.changes.forEach((listener) => listener(key, value))
-  }
+  const notify = (): void => notifyOf(store)
   const sync = <R>(result: R | Promise<R>): R => {
     if (!isPromise(result)) return result as R
     result.catch(() => undefined)
@@ -61,6 +57,8 @@ export function createLiteStore<T>(
       const gone = raw === null || Date.now() > (envelope?.expires ?? Infinity)
       const next = gone ? fresh() : sync(serializer().read(envelope?.value ?? raw))
       lastWritten = raw
+      // newer than what a pause held back here
+      due = false
       const changed = !Object.is(next, value)
       value = next
       return changed
@@ -80,9 +78,10 @@ export function createLiteStore<T>(
       hydratedListeners.forEach((listener) => listener())
     }
   }
-  const write = (remove?: boolean): void => {
+  const write = (remove = false): void => {
     if (!storage) return
-    if ((dirty = paused || registry.held)) return
+    due = registry.held && !remove
+    if (due) return
     const was = blocked
     try {
       const raw = remove || value === undefined ? null : sync(serializer().write(value))
@@ -102,15 +101,21 @@ export function createLiteStore<T>(
     notify()
   }
 
-  const store: Store<T> = routed<T>({
-    forward: undefined,
+  const store: Store<T> = {
     initial,
     key,
     options,
-    signature,
     id,
-    listeners: new Set(),
+    listeners,
+    lite: (to) => {
+      registry.stores.delete(id!)
+      registry.dormant.delete(id!)
+      if (store.live && !store.asleep) register(to as Store<unknown>)
+      store.moved = to
+    },
+    raw: () => lastWritten,
     get: () => {
+      revive(store)
       if (!started) {
         started = true
         read('read')
@@ -145,33 +150,43 @@ export function createLiteStore<T>(
           if (ready) resolve()
         }),
       persistent: () => storage !== undefined && !blocked && onClient(),
-      pause: () => void (paused = true),
-      resume: () => {
-        paused = false
-        store.release()
-      },
       rehydrate: async () => {
         started = true
         if (storage && read('read')) notify()
       }
     },
     subscribe: (listener) => subscribeTo(store, listener),
-    // a user came: selectors waiting for the key read it now
-    sync: () => {
-      if (store.listeners.size === 1) eachWatcher(store as Store<unknown>, (listener) => listener())
-    },
-    busy: () => dirty,
+    sync: () => undefined,
+    busy: () => due,
     release: () => {
-      if (dirty) write()
+      if (due) write()
     },
-    dispose: () => store.listeners.clear(),
-    sleep: () => undefined,
-    wake: () => {
-      if (started && storage && read('sync')) notify()
+    dispose: () => undefined,
+    wake: (forget) => {
+      if (forget) {
+        started = !storage
+        ready = !persisted
+        lastWritten = undefined
+        due = false
+        value = fresh()
+      } else if (started && storage && !due && read('sync')) notify()
     },
-    onStorage: (raw) => {
+    heard: (raw) => {
       if (store.options.syncTabs && take(raw, 'sync')) notify()
     }
-  })
+  }
+  value = fresh()
+  // the full entry was used on this key since: its store answers from then on
+  for (const part of ['controls', undefined] as const) {
+    const own = (part ? store[part] : store) as unknown as Record<string, unknown>
+    for (const [name, run] of Object.entries(own)) {
+      if (typeof run !== 'function' || name === 'lite') continue
+      own[name] = (...args: unknown[]): unknown => {
+        const to = store.moved
+        const now = (to ? ((part ? to[part] : to) as unknown as typeof own)[name] : run) as (...args: unknown[]) => unknown
+        return now(...args)
+      }
+    }
+  }
   return store
 }

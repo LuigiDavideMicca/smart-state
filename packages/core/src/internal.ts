@@ -14,6 +14,7 @@ export {
   isPlainObject,
   storedKey
 } from './keyed'
+export type { BoundSmartState } from './keyed'
 export type { BindingOptions, LiteOptions, SmartStore } from './types'
 export { cookieValue } from './cookie'
 export { decodeStored, encodeEnvelope, envelopeOf, isEnvelope, isPromise } from './envelope'

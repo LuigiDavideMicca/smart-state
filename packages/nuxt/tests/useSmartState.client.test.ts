@@ -54,7 +54,7 @@ describe('useSmartState (client)', () => {
     const onError = vi.fn()
     const [theme] = useSmartState('light', { payloadKey: 'theme', schema: stringSchema, onError })
     expect(theme.value).toBe('light')
-    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/schema validation failed for key/) }), 'read')
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/^"/) }), 'read')
   })
 
   it('falls back to the initial value when parse throws on the payload', async () => {

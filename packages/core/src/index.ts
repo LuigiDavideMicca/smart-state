@@ -15,6 +15,7 @@ export {
   getSmartState,
   loadSmartState,
   pauseSmartStates,
+  refreshStorage,
   resetSmartState,
   resumeSmartStates,
   setSmartState,
@@ -36,6 +37,8 @@ export type {
   StorageRef
 } from './types'
 export type { SmartStateConfig } from './registry'
+export { migrations, throttle } from './migrations'
+export type { MigrationSteps } from './migrations'
 export { mergeDeep, omit, pick } from './partial'
 export type { PathOf } from './partial'
 export { cookieStorage, COOKIE_LIMIT } from './cookie'
@@ -47,7 +50,6 @@ export type {
   AsyncStorageLike,
   DecodeOptions,
   MaybePromise,
-  MigrationSteps,
   Serializer,
   StandardSchemaResult,
   StandardSchemaV1,

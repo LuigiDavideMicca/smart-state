@@ -1,10 +1,12 @@
 // The full engine: a value and its storage, sync or async, with expiry,
-// validation and migrations, delayed writes, tabs, and pauses.
+// validation and migrations, delayed writes and tabs.
+import { createAlarm } from './alarm'
 import {
   andThen,
   decodeStored,
   encodeEnvelope,
   envelopeOf,
+  isPast,
   isPromise,
   json,
   type AsyncStorageLike,
@@ -12,13 +14,9 @@ import {
   type MaybePromise,
   type Serializer
 } from './envelope'
-import { createDelay, type Delay } from './delay'
-import { createExpiry, type Expiry } from './expiry'
-import { eachWatcher, isPlainObject, release, report, resolveNext, routed, storedKey, subscribeTo } from './keyed'
+import { eachWatcher, isPlainObject, notifyOf, release, report, resolveNext, revive, storedKey, subscribeTo } from './keyed'
 import { onClient, registry } from './registry'
-import type { BindingOptions, ErrorContext, PersistOptions, Store, StoreOptions } from './types'
-
-const { stores, changes } = registry
+import type { BindingOptions, ErrorContext, Store, StoreOptions } from './types'
 
 /** Own writes younger than this may have crossed another tab's. */
 const CROSSING_MS = 1000
@@ -28,19 +26,21 @@ export function createStore<T>(
   options: StoreOptions<T>,
   storage?: AsyncStorageLike,
   key?: string,
-  signature?: string,
   id?: string,
-  persisted: boolean = storage !== undefined
+  persisted: boolean = storage !== undefined,
+  listeners: Set<() => void> = new Set()
 ): Store<T> {
-  const full = key === undefined ? '' : storedKey(key)
-  const session = id !== undefined && id.startsWith('session:')
-  const fresh = (): T => (options as BindingOptions<T>).fresh?.() ?? initial
-  let value = fresh()
+  const full = storedKey(key ?? '')
+  const session = id?.startsWith('session:')
+  /** on localStorage or sessionStorage: the only ones that fire events */
+  const web = session || id?.startsWith('local:')
+  const fresh = (): T => (store.options as BindingOptions<T>).fresh?.() ?? store.initial
+  const hydratedListeners = new Set<() => void>()
+  let value: T
   /** the first read of storage has started */
   let started = !storage
   /** a read has ended: what `hydrated()` reports */
   let ready = !persisted
-  const hydratedListeners = new Set<() => void>()
   /**
    * Bumped by every local change and every read: an async read applies its
    * value only if nothing happened since it started, so a set made while the
@@ -48,412 +48,322 @@ export function createStore<T>(
    * on a newer one.
    */
   let epoch = 0
-  /** the epoch of the async read on its way */
-  let reading: number | undefined
-  let pending: Promise<void> | undefined
+  /** the async read on its way, the epoch it belongs to, and how many were started */
+  let reading: Promise<void> | undefined
+  let readAt = 0
+  let reads = 0
+  /** a (re)hydration is under way: its end is announced */
+  let hydrating = false
   /** updaters set while a read was on its way: run again on what it brings */
-  let replay: Array<(current: T) => T> | undefined
-  let lastWritten: string | null | undefined
+  let replay: Array<(current: T) => T> = []
+  /** what storage holds */
+  let raw: string | null | undefined
   let wroteAt = 0
-  let checking: ReturnType<typeof setTimeout> | undefined
-  let expiry: Expiry | undefined
-  let delay: Delay | undefined
+  let expires: number | undefined
   let channel: BroadcastChannel | undefined
-  let unwatch: (() => void) | undefined
-  let announced = false
-  /** The write in flight on an async storage or serializer, and whether another is due after it. */
-  let inFlight: Promise<void> | undefined
-  let queued: [broadcast: boolean, remove: boolean] | undefined
-  let paused = false
-  /** the write a pause holds back */
-  let held: [broadcast: boolean, remove: boolean] | undefined
+  /** The write on its way to an async storage, and the one due after it or after a pause. */
+  let writing: Promise<void> | undefined
+  let next: [tell: boolean, remove: boolean] | undefined
   let blocked = false
-  let debounceWarned = false
+  /** another tab wrote while this one's write was on its way: storage knows who came last */
+  let crossed = false
+  /** expired while storage is asked whether another tab renewed it */
+  let lapsing = false
 
-  const onError = (error: unknown, context: ErrorContext): void => report(store.options, key, error, context)
+  /** The storage of the last options: a render may make a new object each time. */
+  const area = (): AsyncStorageLike => store.options.storage ?? storage!
 
-  /** The sync mode in effect: `true` on a custom storage means broadcast. */
-  const syncMode = (): PersistOptions<T>['syncTabs'] => {
-    const mode = store.options.syncTabs
-    return mode === true && id !== undefined && !/^(local|session):/.test(id) ? 'broadcast' : mode
-  }
-
-  const canBroadcast = (): boolean =>
-    syncMode() === 'broadcast' && typeof BroadcastChannel !== 'undefined'
-
-  /** `vss:<key>`, `vss:session:<key>`, or `vss:<name>:<key>` for a named storage. */
-  const channelName = (): string => `vss:${session ? 'session:' : storage?.name ? `${storage.name}:` : ''}${full}`
-
+  const notify = (): void => notifyOf(store)
+  /** Tell who renders the state, though the value is the same: its status changed. */
   const ping = (): void => {
     store.listeners.forEach((listener) => listener())
     eachWatcher(store as Store<unknown>, (listener) => listener())
   }
-  const notify = (): void => {
-    ping()
-    if (key !== undefined && changes.size > 0) changes.forEach((listener) => listener(key, value))
-  }
 
   /**
-   * A read has ended. `late`: it ended later than the read that started it
-   * (async), so bindings that render the hydration status are told to re-read
-   * it; a sync read was seen by whoever asked for the value.
+   * Run a step that may be async and may fail, then `done`: at once when all
+   * of it was sync, else when it settles (the promise returned).
    */
-  const markReady = (late = false): void => {
-    if (!persisted) return
-    ready = true
-    hydratedListeners.forEach((listener) => listener())
-    if (late) ping()
+  const attempt = (
+    step: () => MaybePromise<void>,
+    context: ErrorContext,
+    done: (failed: boolean, late: boolean) => void
+  ): Promise<void> | undefined => {
+    const fail = (error: unknown): true => (report(store.options, key, error, context), true)
+    let failed = false
+    try {
+      const result = step()
+      if (isPromise(result)) {
+        return (
+          result
+            .then(() => false, fail)
+            .then((late) => done(late, true))
+            // a listener that throws: its own error, not an unhandled rejection of ours
+            .catch(console.error)
+        )
+      }
+    } catch (error) {
+      failed = fail(error)
+    }
+    done(failed, false)
+    return undefined
   }
 
-  const setBlocked = (next: boolean): void => {
-    if (blocked === next) return
-    blocked = next
-    ping()
+  const canBroadcast = (): boolean => {
+    const { syncTabs } = store.options
+    // `true` on a custom storage means broadcast
+    return (syncTabs === 'broadcast' || (syncTabs === true && !web)) && typeof BroadcastChannel !== 'undefined'
   }
+  /** On `vss:<key>`, `vss:session:<key>`, or `vss:<name>:<key>` for a named storage. */
+  const openChannel = (): BroadcastChannel =>
+    new BroadcastChannel(`vss:${session ? 'session:' : storage?.name ? `${storage.name}:` : ''}${full}`)
 
-  const track = (expires: number | undefined): void => {
-    if (expires === undefined && !expiry) return
-    expiry ??= createExpiry({
-      renewed: () => {
-        if (!storage || delay?.pending() || inFlight) return false
-        try {
-          const raw = storage.getItem(full)
-          if (isPromise(raw) || raw === null || raw === lastWritten) return false
-          if (load(raw, 'sync')) notify()
-        } catch (error) {
-          onError(error, 'read')
-        }
-        return expiry!.at !== undefined && Date.now() <= expiry!.at
-      },
-      lapse
-    })
-    expiry.track(expires)
+  const debounce = createAlarm(() => write())
+  const expiry = createAlarm(() => lapse())
+  const track = (at: number | undefined): void => {
+    expires = at
+    // no timer in a store nothing has subscribed to (a render that never
+    // commits, a server's request)
+    if (store.live) expiry.set(at && at + 1)
   }
-
-  /** Back to the initial value; storage and listeners are told by `lapsed`. */
-  const expire = (): void => {
-    expiry!.track(undefined)
-    epoch++
+  /** Its time has passed: back to the initial value, unless another tab renewed it. */
+  const lapse = (quiet?: boolean): void => {
+    if (storage && !debounce.at() && !store.busy()) read(false, undefined, quiet)
+    if (!isPast(expires)) return
+    track(undefined)
     value = fresh()
-  }
-  const lapsed = (): void => {
-    store.options.onExpire?.()
-    notify()
-    // the dead entry goes too, not left behind for the next read; other tabs
-    // expire it on their own
-    if (lastWritten !== null) writeNow(false, true)
-  }
-  const lapse = (): void => {
-    expire()
-    lapsed()
+    // an async storage was asked just now: its answer decides
+    if (reading && readAt === epoch) {
+      lapsing = true
+      raw = undefined
+    } else epoch++
+    const at = epoch
+    const tell = (): void => {
+      if (!lapsing) store.options.onExpire?.()
+      notify()
+      // the dead entry goes too, not left behind for the next read; not if
+      // something was set meanwhile
+      if (!lapsing && at === epoch && raw !== null) write(false, true)
+    }
+    // found by whoever reads the value: the others hear of it once this render is over
+    if (!quiet) tell()
+    else if (onClient()) queueMicrotask(tell)
   }
 
-  /** What updaters set early have added is written once there is a value under it. */
-  const settleReplay = (): void => {
-    if (!replay) return
-    replay = undefined
-    writeNow()
-  }
-
-  /**
-   * Apply a decoded value read from storage or another tab; returns whether
-   * the value changed. `mirror`: also store it here (sessionStorage is per tab).
-   */
-  const apply = (raw: string | null, decoded: Decoded<T> | undefined, context: 'read' | 'sync', mirror?: boolean): boolean => {
-    if (decoded?.rejected) {
-      onError(decoded.rejected, context)
-      settleReplay()
-      return false
-    }
-    const live = decoded && !decoded.expired && !decoded.discarded
-    let next = live ? (decoded.value as T) : fresh()
-    if (live) {
-      const { partialize, mergeDefaults = partialize?.merge ?? partialize !== undefined } = store.options
-      if (mergeDefaults && isPlainObject(next) && isPlainObject(initial)) {
-        next = mergeDefaults === true ? { ...fresh(), ...next } : mergeDefaults(next, fresh())
-      }
-    }
-    if (mirror && storage) {
-      try {
-        if (raw === null) storage.removeItem(full)
-        else storage.setItem(full, raw)
-      } catch (error) {
-        onError(error, 'write')
-      }
+  /** Take what storage or another tab holds; whether the value changed. `kept`: the same as before, renewed. */
+  const land = (text: string | null, decoded: Decoded<T> | undefined, first: boolean | undefined): boolean => {
+    const live = decoded?.live
+    let result = live ? (decoded.value as T) : fresh()
+    const { partialize, mergeDefaults = partialize?.merge ?? !!partialize } = store.options
+    if (live && result !== value && mergeDefaults && isPlainObject(result) && isPlainObject(store.initial)) {
+      result = mergeDefaults === true ? { ...fresh(), ...result } : mergeDefaults(result, fresh())
     }
     // Storage now holds what another tab wrote: a pending debounced write of
     // the value it replaces must not land on top of it.
-    delay?.cancel()
-    lastWritten = raw
+    debounce.set()
+    next = undefined
+    if (writing) crossed = true
+    raw = text
     track(live ? decoded.expires : undefined)
     const early = replay
-    replay = undefined
-    if (early) next = early.reduce((current, update) => update(current), next)
-    const changed = !Object.is(next, value)
-    value = next
-    if (decoded?.expired) {
-      store.options.onExpire?.()
-      if (onClient() || !persisted) {
-        if (!early) writeNow(false, true)
-      }
-    }
-    // Store the upgraded shape once, so the next load does not migrate again.
-    // Not broadcast: other tabs migrate on their own.
-    if (early) writeNow()
-    else if (live && decoded.migrated && context === 'read' && onClient()) writeNow(false)
+    replay = []
+    result = early.reduce((current, update) => update(current), result)
+    const changed = !Object.is(result, value)
+    value = result
+    const dead = decoded && isPast(decoded.expires)
+    if (dead && !lapsing) store.options.onExpire?.()
+    // An upgraded shape is stored once, so the next load does not migrate
+    // again; not broadcast: other tabs migrate on their own.
+    if (early.length > 0) write()
+    else if (onClient() && (dead || (first && decoded?.migrated))) write(false, dead)
     return changed
   }
 
-  /** Another tab wrote the value this one holds, with a later expiry: nothing to decode. */
-  const renewal = (raw: string | null): boolean => {
-    if (raw === null || !lastWritten || replay || delay?.pending() || inFlight) return false
-    const theirs = envelopeOf(raw)
-    const ours = theirs && envelopeOf(lastWritten)
-    if (!ours || theirs.value !== ours.value || theirs.v !== ours.v || Date.now() > (theirs.expires ?? Infinity)) return false
-    lastWritten = raw
-    track(theirs.expires)
-    return true
-  }
-
   /**
-   * Read a raw value (or a promise of one) through the decode pipeline and
-   * apply it. Sync all the way: applied now, returns whether it changed. Any
-   * async step: applied when it settles (unless something happened since),
-   * listeners notified then; returns false now and the settled promise in
-   * `pending`.
+   * Read storage, or take `heard` from another tab, through the decode
+   * pipeline. All sync: applied now. Any async step: applied when it settles,
+   * unless something happened since. `quiet`: the caller is reading the value.
    */
-  const load = (raw: MaybePromise<string | null>, context: 'read' | 'sync', mirror?: boolean): boolean => {
-    const mine = ++epoch
-    let text: string | null = null
-    const land = (decoded: Decoded<T> | undefined): boolean => {
-      if (text === null || text !== lastWritten) return apply(text, decoded, context, mirror)
-      settleReplay()
-      return false
-    }
-    let decoded: MaybePromise<Decoded<T> | undefined>
-    try {
-      decoded = andThen(raw, (resolved) => {
-        text = resolved
-        if (resolved === null || resolved === lastWritten) return undefined
-        return decodeStored(resolved, store.options, key ?? '')
-      })
-      if (!isPromise(decoded)) {
-        const changed = land(decoded)
-        if (context === 'read') markReady()
-        return changed
+  const read = (first?: boolean, heard?: string | null, quiet?: boolean): void => {
+    const mine = (readAt = ++epoch)
+    const nth = ++reads
+    let changed = false
+    started = true
+    hydrating ||= !!first && persisted
+    const done = (_failed: boolean, late: boolean): void => {
+      // a newer read is on its way, or the store started over
+      const latest = nth === reads
+      const arrived = latest && hydrating
+      if (arrived) {
+        hydrating = false
+        ready = true
       }
-    } catch (error) {
-      onError(error, context)
-      settleReplay()
-      if (context === 'read') markReady()
-      return false
+      if (changed && (late || !quiet)) notify()
+      if (!latest) return
+      reading = undefined
+      if (lapsing) {
+        lapsing = false
+        store.options.onExpire?.()
+      }
+      // the read failed: what updaters made of the initial value stays
+      if (replay.length > 0) {
+        replay = []
+        write()
+      }
+      if (arrived) {
+        hydratedListeners.forEach((listener) => listener())
+        // a sync read was seen by whoever asked for the value
+        if (late && !changed) ping()
+      }
+      if (late) release(store as Store<unknown>)
     }
-    reading = mine
-    pending = decoded
-      .then((result) => {
-        if (mine === epoch && land(result)) notify()
-      })
-      .catch((error: unknown) => {
-        if (mine !== epoch) return
-        onError(error, context)
-        settleReplay()
-      })
-      .then(() => {
-        if (reading === mine) reading = undefined
-        if (context === 'read') markReady(true)
-      })
-      // a listener that throws: its own error, not an unhandled rejection of ours
-      .catch((error: unknown) => console.error(error))
-      .then(() => release(store as Store<unknown>))
-    return false
-  }
-
-  const readStorage = (context: 'read' | 'sync'): boolean => {
-    try {
-      return load(storage!.getItem(full), context)
-    } catch (error) {
-      onError(error, context)
-      if (context === 'read') markReady()
-      return false
-    }
-  }
-
-  const encode = (current: T): MaybePromise<string> => {
-    const { serializer = json as Serializer<T>, ttl, version, partialize } = store.options
-    if (ttl !== undefined && expiry?.at === undefined) track(Date.now() + ttl)
-    const expires = ttl === undefined ? undefined : expiry?.at
-    return andThen(serializer.write(partialize ? (partialize(current) as T) : current), (written) =>
-      encodeEnvelope(written, expires, version)
+    reading = attempt(
+      () =>
+        andThen(heard === undefined ? area().getItem(full) : heard, (text) => {
+          const apply = (decoded?: Decoded<T>): void => {
+            if (mine !== epoch) return
+            changed = land(text, decoded, first)
+            if (!session || heard === undefined) return
+            // sessionStorage is per tab: this one's gets the value too, now or after a pause
+            if (registry.held && text !== null) next = [false, false]
+            else void (text === null ? storage!.removeItem(full) : storage!.setItem(full, text))
+          }
+          if (text === raw && !debounce.at() && !next) return replay.length > 0 && text === null ? apply() : undefined
+          if (text === null) return apply()
+          // the value this tab holds, renewed by another: nothing to decode
+          const ours = raw && !debounce.at() && !writing && replay.length === 0 && envelopeOf(raw)
+          const theirs = ours && envelopeOf(text)
+          if (theirs && theirs.value === ours.value && theirs.v === ours.v && !isPast(theirs.expires)) {
+            return apply({ value, expires: theirs.expires, live: true })
+          }
+          return andThen(decodeStored(text, store.options, key!), apply)
+        }),
+      ready ? 'sync' : 'read',
+      done
     )
   }
 
-  /** Put a raw value (null: remove) in storage now; a promise if storage or serializer is async. */
-  const persist = (raw: MaybePromise<string | null>, tell: boolean): MaybePromise<void> =>
-    andThen(raw, (text) => {
-      if (text === lastWritten) return
-      return andThen(text === null ? storage!.removeItem(full) : storage!.setItem(full, text), () => {
-        lastWritten = text
-        wroteAt = Date.now()
-        setBlocked(false)
-        if (!tell || !onClient() || !canBroadcast()) return
-        // nobody listens in this tab (a by-key write to a freed key): the
-        // other tabs still hear it, through a channel of the moment
-        const through = channel ?? new BroadcastChannel(channelName())
-        through.postMessage(text)
-        if (!channel) through.close()
-      })
-    })
-
-  const writeFailed = (error: unknown): void => {
-    onError(error, 'write')
-    setBlocked(true)
+  const encode = (current: T): MaybePromise<string> => {
+    const { serializer = json as Serializer<T>, partialize } = store.options
+    return serializer.write(partialize ? (partialize(current) as T) : current)
   }
 
   /**
-   * Write the current value. One write in flight at a time: a write asked
-   * for while one is on its way runs after it, with the value current then,
-   * so the last value always lands last.
+   * Write the current value. One write at a time: one asked for while another
+   * is on its way runs after it, with the value current then, so the last
+   * value always lands last; the latest request wins, a set or a removal.
    */
-  const writeNow = (tell = true, remove = false): void => {
+  const write = (tell = true, remove = false): void => {
+    debounce.set()
     if (!storage || key === undefined) return
-    if (paused || registry.held) return void (held = [tell || (held?.[0] ?? false), remove])
-    // the latest request wins: a set after a clear writes, a clear after a set removes
-    if (inFlight) return void (queued = [tell || (queued?.[0] ?? false), remove])
-    try {
-      const done = persist(remove || value === undefined ? null : encode(value), tell)
-      if (!isPromise(done)) return
-      if (
-        typeof process !== 'undefined' &&
-        process.env.NODE_ENV !== 'production' &&
-        store.options.writeDebounce !== undefined &&
-        !debounceWarned
-      ) {
-        debounceWarned = true
-        console.warn(`[smart-state] "${key}": writeDebounce on async storage - a write pending at pagehide may not land`)
+    // a removal goes through a pause: refusing consent deletes now
+    if ((registry.held && !remove) || writing) {
+      next = [tell || !!next?.[0], remove]
+      return
+    }
+    next = undefined
+    const to = area()
+    const { ttl, version, writeDebounce } = store.options
+    if (ttl !== undefined && !remove && expires === undefined) track(Date.now() + ttl)
+    writing = attempt(
+      () =>
+        andThen(remove || value === undefined ? null : encode(value), (written) => {
+          const text = written === null ? null : encodeEnvelope(written, ttl === undefined ? undefined : expires, version)
+          if (text === raw) return
+          return andThen(text === null ? to.removeItem(full) : to.setItem(full, text), () => {
+            raw = text
+            wroteAt = Date.now()
+            if (!tell || !onClient() || !canBroadcast()) return
+            // nobody listens in this tab (a by-key write to a freed key): the
+            // other tabs still hear it, through a channel of the moment
+            const through = channel ?? openChannel()
+            through.postMessage(text)
+            if (!channel) through.close()
+          })
+        }),
+      'write',
+      (failed, late) => {
+        writing = undefined
+        if (blocked !== failed) {
+          blocked = failed
+          ping()
+        }
+        if (!late) return
+        if (next) write(...next)
+        else if (crossed) {
+          raw = undefined
+          read()
+        }
+        crossed = false
+        release(store as Store<unknown>)
       }
-      inFlight = done.catch(writeFailed).then(() => {
-        inFlight = undefined
-        const next = queued
-        queued = undefined
-        if (next) writeNow(...next)
-        else release(store as Store<unknown>)
-      })
-    } catch (error) {
-      writeFailed(error)
+    )
+    if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production' && writing && writeDebounce !== undefined && !warned) {
+      warned = true
+      console.warn(`[smart-state] "${key}": writeDebounce on async storage - a write pending at pagehide may not land`)
     }
   }
-  const unhold = (): void => {
-    const write = held
-    held = undefined
-    if (write) writeNow(...write)
-  }
-
-  /**
-   * Whether storage already holds the current value, the envelope's expiry
-   * aside (false when that cannot be told now: an async serializer).
-   */
-  const unchanged = (): boolean => {
-    if (!storage || lastWritten === undefined) return false
-    try {
-      const { serializer = json as Serializer<T>, partialize } = store.options
-      const written = serializer.write(partialize ? (partialize(value) as T) : value)
-      if (isPromise(written)) return false
-      // nothing stored: unchanged while the value is still the defaults
-      if (lastWritten === null) return value === undefined || serializer.write(fresh()) === written
-      return (envelopeOf(lastWritten)?.value ?? lastWritten) === written
-    } catch {
-      return false
-    }
-  }
+  let warned = false
 
   /** The value changed here: write it now or when it is due, and tell everyone. */
-  const changed = (next: T, silent?: boolean): void => {
-    const { ttl, writeDebounce, writeThrottle } = store.options
+  const change = (result: T, silent?: boolean): void => {
+    const { ttl, writeDebounce: wait } = store.options
     epoch++
-    replay = undefined
-    value = next
+    replay = []
+    value = result
     track(ttl === undefined ? undefined : Date.now() + ttl)
-    if (writeDebounce !== undefined || writeThrottle !== undefined) delay ??= createDelay(writeNow)
-    if (!delay?.schedule(writeDebounce, writeThrottle)) {
-      delay?.cancel()
-      writeNow()
-    }
+    const due = typeof wait === 'function' ? wait(wroteAt) : wait === undefined ? 0 : Date.now() + wait
+    // freed: nobody is left to wait for
+    if (!store.asleep && (due > Date.now() || wait === 0)) debounce.set(due)
+    else write()
     if (!silent) notify()
-  }
-
-  /** What another tab wrote. */
-  const heard = (raw: string | null, mirror?: boolean): void => {
-    if (!renewal(raw) && load(raw, 'sync', mirror)) notify()
-    // Two tabs that wrote at once hear each other's value: one of them now
-    // shows what the other's write replaced. Storage knows which came last.
-    if (session || checking !== undefined || Date.now() - wroteAt > CROSSING_MS) return
-    checking = setTimeout(() => {
-      checking = undefined
-      if (stores.get(id!) === store && storage && !store.busy() && readStorage('sync')) notify()
-    }, 100)
-  }
-
-  const watchers = (): number => {
-    let count = 0
-    eachWatcher(store as Store<unknown>, () => count++)
-    return count
   }
 
   /** Back to the initial value, and what storage gets for it. */
   const back = (remove: boolean): void => {
     store.get()
-    delay?.cancel()
     epoch++
-    replay = undefined
+    replay = []
     value = fresh()
     const { ttl } = store.options
     track(ttl === undefined || remove ? undefined : Date.now() + ttl)
     // through the queue: a write still on its way must not land after a removal
-    writeNow(true, remove)
+    write(true, remove)
     notify()
   }
 
-  const store: Store<T> = routed({
-    forward: undefined,
+  const store: Store<T> = {
     initial,
-    key,
     options,
-    signature,
+    key,
     id,
-    listeners: new Set(),
+    listeners,
+    raw: () => raw,
     get: () => {
-      if (!started) {
-        started = true
-        readStorage('read')
-      }
-      // read past its time before the timer fired (a throttled tab): the
-      // value is right now, everyone else hears of it once this render is over
-      if (expiry?.at !== undefined && Date.now() > expiry.at) {
-        expire()
-        if (onClient()) queueMicrotask(lapsed)
-      }
+      revive(store)
+      if (!started) read(true, undefined, true)
+      if (isPast(expires)) lapse(true)
       return value
     },
-    touch: (onlyIfChanged) => {
-      if (onlyIfChanged && !delay?.pending() && unchanged()) return
-      changed(value)
+    touch: () => {
+      revive(store)
+      change(value)
     },
-    set: (next) => {
+    set: (to) => {
       const current = store.get()
+      const result = resolveNext(to, current)
+      const same = Object.is(result, current)
       // before the stored value has arrived, an updater works on what is there
       // for now, and again on the stored value when it comes
-      if (typeof next === 'function' && reading !== undefined && reading === epoch) {
-        ;(replay ??= []).push(next as (current: T) => T)
-        value = (next as (current: T) => T)(current)
-        if (!Object.is(value, current)) notify()
+      if (typeof to === 'function' && reading && readAt === epoch) {
+        replay.push(to as (current: T) => T)
+        value = result
+        if (!same) notify()
         return
       }
-      const resolved = resolveNext(next, current)
       // the same value is still a choice the user made while the stored one is
       // on its way, and with a ttl every write renews it
-      const same = Object.is(resolved, value)
-      if (same && ready && store.options.ttl === undefined) return
-      changed(resolved, same)
+      if (!same || !ready || store.options.ttl !== undefined) change(result, same)
     },
     controls: {
       reset: () => back(false),
@@ -467,91 +377,77 @@ export function createStore<T>(
       },
       whenHydrated: () =>
         new Promise((resolve) => {
-          if (store.controls.hydrated()) return resolve()
-          const remove = store.controls.onHydrated(() => (remove(), resolve()))
           store.get()
+          if (ready) resolve()
+          else hydratedListeners.add(resolve as () => void)
         }),
-      persistent: () => storage !== undefined && !blocked && onClient(),
-      pause: () => {
-        paused = true
-        if (delay?.cancel()) writeNow()
-      },
-      resume: () => {
-        paused = false
-        unhold()
-        release(store as Store<unknown>)
-      },
+      persistent: () => !!storage && !blocked && onClient(),
       rehydrate: async () => {
-        if (!storage || key === undefined) return
-        started = true
-        pending = undefined
-        if (readStorage('read')) notify()
-        if (pending) await pending
+        if (!storage) return
+        revive(store)
+        read(true)
+        await reading
       }
     },
     subscribe: (listener) => subscribeTo(store, listener),
     sync: () => {
-      if (store.listeners.size > 0 && !announced) {
-        announced = true
-        eachWatcher(store as Store<unknown>, (listener) => listener())
-      }
-      const used = onClient() && storage !== undefined && key !== undefined && store.listeners.size + watchers() > 0
-      if (used && !unwatch && storage.watch) {
-        unwatch = storage.watch((changedKey) => {
-          if ((changedKey === null || changedKey === full) && readStorage('sync')) notify()
-        })
-      } else if (!used && unwatch) {
-        unwatch()
-        unwatch = undefined
-      }
-      const wanted = used && canBroadcast()
+      const wanted = store.live && storage && canBroadcast()
       if (wanted && !channel) {
-        // sessionStorage gets its own channel: a localStorage store on the same
-        // key must not hear it.
-        channel = new BroadcastChannel(channelName())
-        channel.onmessage = (event: MessageEvent) => heard(event.data as string | null, session)
-        if (started && !store.busy() && !delay?.pending() && readStorage('sync')) notify()
+        channel = openChannel()
+        channel.onmessage = (event: MessageEvent) => {
+          hear(event.data as string | null)
+        }
+        // what was written while the channel was closed
+        if (started && !store.busy() && !debounce.at()) read()
       } else if (!wanted && channel) {
         channel.close()
         channel = undefined
       }
     },
     flush: async () => {
-      if (delay?.cancel()) writeNow()
-      for (;;) {
-        if (replay && pending) await pending
-        else if (inFlight) await inFlight
-        else return
-      }
+      if (debounce.at()) write()
+      while (writing || (reading && replay.length > 0)) await (writing ?? reading)
     },
-    busy: () => reading !== undefined || inFlight !== undefined || held !== undefined,
+    busy: () => !!(reading || writing || next),
     release: () => {
-      if (!paused) unhold()
+      if (next && !writing) write(...next)
     },
     dispose: () => {
-      delay?.cancel()
-      queued = held = replay = undefined
-      epoch++
-      store.listeners.clear()
+      debounce.set()
+      expiry.set()
       channel?.close()
-      unwatch?.()
-      channel = unwatch = undefined
-      store.sleep()
+      channel = undefined
     },
-    sleep: () => {
-      expiry?.stop()
-      clearTimeout(checking)
-      checking = undefined
+    wake: (forget) => {
+      if (forget) {
+        epoch++
+        reads++
+        hydrating = false
+        reading = next = raw = undefined
+        lapsing = crossed = false
+        replay = []
+        started = !storage
+        ready = !persisted
+        value = fresh()
+        track(undefined)
+      } else if (started && storage && !debounce.at() && !store.busy()) {
+        track(expires)
+        read()
+      }
     },
-    wake: () => {
-      track(expiry?.at)
-      if (!started || !storage || delay?.pending() || store.busy()) return
-      if (readStorage('sync')) notify()
-    },
-    onStorage: (raw) => {
-      if (syncMode() && !canBroadcast()) heard(raw)
+    heard: (text) => {
+      if (store.options.syncTabs && !canBroadcast()) hear(text)
     }
-  })
-
+  }
+  const hear = (text: string | null): void => {
+    read(false, text)
+    // Two tabs that wrote at once hear each other's value: one of them now
+    // shows what the other's write replaced. Storage knows which came last.
+    if (!session && Date.now() - wroteAt < CROSSING_MS) {
+      wroteAt = 0
+      setTimeout(() => store.live && store.wake(), 100)
+    }
+  }
+  value = fresh()
   return store
 }

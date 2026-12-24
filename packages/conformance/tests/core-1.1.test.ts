@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto'
 import {
   clearSmartStates, cookieStorage, configureSmartState, createSmartState, declareSmartState, fallbackStorage,
-  getSmartState, loadSmartState, memoryStorage, omit, pauseSmartStates, pick, resumeSmartStates, setSmartState,
+  getSmartState, loadSmartState, migrations, throttle, memoryStorage, omit, pauseSmartStates, pick, resumeSmartStates, setSmartState,
   shallowEqual, smartStateKeys, subscribeSmartState, type AsyncStorageLike
 } from '@smart-state/core'
 import { compressed } from '@smart-state/core/compress'
@@ -311,22 +311,22 @@ describe('tabs that write at once', () => {
 })
 
 describe('writes', () => {
-  it("writeDebounce: 'microtask' makes one write of a tick", async () => {
+  it("writeDebounce: 0 makes one write of a tick", async () => {
     const storage = memoryStorage()
     const set = vi.spyOn(storage, 'setItem')
-    const state = createSmartState(0, { persist: true, storageKey: freshKey(), storage, writeDebounce: 'microtask' })
+    const state = createSmartState(0, { persist: true, storageKey: freshKey(), storage, writeDebounce: 0 })
     for (let i = 1; i <= 5; i++) state.set(i)
     expect(set).not.toHaveBeenCalled()
-    await Promise.resolve()
+    await wait(5)
     expect(set.mock.calls.map(([, v]) => v)).toEqual(['5'])
     state.destroy()
   })
 
-  it('writeThrottle writes at once, then at most every n ms, the last value landing', () => {
+  it('throttle writes at once, then at most every n ms, the last value landing', () => {
     vi.useFakeTimers()
     const storage = memoryStorage()
     const set = vi.spyOn(storage, 'setItem')
-    const state = createSmartState(0, { persist: true, storageKey: freshKey(), storage, writeThrottle: 100 })
+    const state = createSmartState(0, { persist: true, storageKey: freshKey(), storage, writeDebounce: throttle(100) })
     for (let i = 1; i <= 25; i++) { state.set(i); vi.advanceTimersByTime(10) }
     vi.advanceTimersByTime(200)
     const written = set.mock.calls.map(([, v]) => Number(v))
@@ -347,18 +347,6 @@ describe('pause and consent', () => {
     expect(localStorage.length).toBe(0)
     resumeSmartStates()
     expect(localStorage.getItem(key)).toBe('"b"')
-  })
-
-  it('one state can pause alone', () => {
-    const key = freshKey()
-    const state = createSmartState(0, { persist: true, storageKey: key })
-    state.set(1)
-    state.pause()
-    state.set(2)
-    expect(localStorage.getItem(key)).toBe('1')
-    state.resume()
-    expect(localStorage.getItem(key)).toBe('2')
-    state.destroy()
   })
 })
 
@@ -434,7 +422,7 @@ describe('migrations by step', () => {
     localStorage.setItem(key, envelope('Ada Lovelace', undefined, 1))
     const state = createSmartState<unknown>(null, {
       persist: true, storageKey: key, version: 3,
-      migrate: { 2: (name: string) => ({ name }), 3: ({ name }: { name: string }) => ({ first: name.split(' ')[0] }) }
+      migrate: migrations({ 2: (name: string) => ({ name }), 3: ({ name }: { name: string }) => ({ first: name.split(' ')[0] }) })
     })
     expect(state.get()).toEqual({ first: 'Ada' })
     expect(JSON.parse(localStorage.getItem(key)!).v).toBe(3)

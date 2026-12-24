@@ -22,7 +22,6 @@ export type SmartStateDefaults = Pick<
   | 'syncTabs'
   | 'ttl'
   | 'writeDebounce'
-  | 'writeThrottle'
   | 'hydrate'
   | 'deepWatch'
   | 'shallow'
@@ -38,9 +37,12 @@ export interface SmartStateConfig {
   prefix?: string
 }
 
-/** Without the options left null: they are there so an env variable can set them. */
+/**
+ * Without the options left out: null, so an env variable can set them, which
+ * a Nitro build turns into an empty string.
+ */
 const given = <T extends object>(options: T | undefined): T =>
-  Object.fromEntries(Object.entries(options ?? {}).filter(([, value]) => value !== null)) as T
+  Object.fromEntries(Object.entries(options ?? {}).filter(([, value]) => value !== null && (value as unknown) !== '')) as T
 
 /** The module options from the app's runtime config, or none outside a Nuxt app. */
 export const configOf = (nuxtApp: unknown): SmartStateConfig => {

@@ -15,7 +15,7 @@ import {
   type UnwrapRef
 } from 'vue'
 import type { PersistOptions, SetSmartState, SmartStateControls } from '@smart-state/core'
-import { localStore, onClient, privateStore, smartStore, type BindingOptions, type SmartStore } from '@smart-state/core/internal'
+import { isPlainObject, isPromise, localStore, onClient, privateStore, smartStore, type BindingOptions, type SmartStore } from '@smart-state/core/internal'
 
 /** Every option of `@smart-state/core`, and Vue's own. */
 export interface UseStateOptions<T> extends Omit<Partial<PersistOptions<T>>, 'persist'> {
@@ -55,9 +55,6 @@ export type UseStateControls = SmartStateControls
 
 export type UseStateReturn<T> = [Ref<UnwrapRef<T>>, SetState<T>, UseStateControls]
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  Object.prototype.toString.call(value) === '[object Object]'
-
 /**
  * A fresh copy of the defaults, so state never aliases the caller's object:
  * deep edits used to write into the defaults themselves, breaking `reset()`
@@ -69,15 +66,8 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 const cloneDefaults = <T>(value: T): T => {
   const raw = toRaw(value) as unknown
   if (Array.isArray(raw)) return raw.map(cloneDefaults) as T
-  const proto = raw !== null && typeof raw === 'object' ? Object.getPrototypeOf(raw) : undefined
-  if (
-    (proto === Object.prototype || proto === null) &&
-    !(raw as { __v_skip?: boolean }).__v_skip
-  ) {
-    const source = raw as Record<string, unknown>
-    const copy: Record<string, unknown> = {}
-    for (const key of Object.keys(source)) copy[key] = cloneDefaults(source[key])
-    return copy as T
+  if (isPlainObject(raw) && !raw.__v_skip) {
+    return Object.fromEntries(Object.entries(raw).map(([key, field]) => [key, cloneDefaults(field)])) as T
   }
   return raw as T
 }
@@ -106,8 +96,10 @@ export function useBoundState<T>(
   const freshDefaults = (): T => cloneDefaults(defaults)
 
   const persisting = persist && (storageKey !== '' || reactiveKey) && (customStorage !== undefined || isClient)
-  if (persist && storageKey === '' && !reactiveKey && isClient) {
-    console.warn('[smart-state] persist without a storageKey: nothing is stored')
+  if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
+    if (persist && storageKey === '' && !reactiveKey && isClient) {
+      console.warn('[smart-state] persist without a storageKey: nothing is stored')
+    }
   }
 
   /** The core store of a key: shared in the browser, the request's own on the server; in memory without a key. */
@@ -128,33 +120,37 @@ export function useBoundState<T>(
   const status = shallowRef(0)
   const local = (): T => toRaw(state.value) as T
 
-  /**
-   * Whether the store alone can tell a nested edit from what it last wrote.
-   * Otherwise a deep state keeps the JSON of the value it was given.
-   */
-  const { writeDebounce, writeThrottle, storage, serializer, partialize, ttl } = options
-  const storeTells = [writeDebounce, writeThrottle, storage, serializer, partialize, ttl].every((option) => option === undefined)
-
   // A value that came from the store must not go back into it. Without
   // deepWatch the watcher only fires on a new value, recognised by identity;
-  // a deep watcher also fires for nested edits of that same object.
+  // a deep watcher also fires for nested edits of that same object, told by
+  // what they serialize to.
   // nothing pending: undefined is a value a state may hold
   const NONE = {}
   let quietRaw: unknown = NONE
-  let quietJson: string | undefined
-  const json = (value: unknown): string | undefined => {
+  let known: unknown
+  const textOf = (value: unknown): unknown => {
     try {
-      return JSON.stringify(value)
+      const text: unknown = options.serializer?.write(value as T)
+      // an async one: the JSON tells as well, and a failure is the store's to report
+      if (isPromise(text)) text.then(undefined, () => undefined)
+      return typeof text === 'string' ? text : JSON.stringify(value)
     } catch {
       return undefined
     }
   }
+  /** What storage holds is the value's own text: no need to serialize it again. */
+  const { serializer: _s, onError: _e, syncTabs: _t, storageType: _w, ...others } = coreOptions(options, '')
+  const plain = !options.serializer && Object.keys(others).length === 2
+  const remember = (): void => {
+    if (deepWatch) known = (plain ? store.raw() : undefined) ?? textOf(local())
+  }
   const assignQuietly = (next: unknown): void => {
     if (local() === toRaw(next)) return
     quietRaw = toRaw(next)
-    quietJson = deepWatch && !storeTells ? json(quietRaw) : undefined
     state.value = next as UnwrapRef<T>
+    remember()
   }
+  remember()
 
   // before the mount of a deferred read, nothing is persisted: a write from
   // setup would have replaced the stored value - except one made after setup,
@@ -180,22 +176,24 @@ export function useBoundState<T>(
     // a new value, or with deepWatch an in-place edit (the store writes only
     // what differs)
     if (local() !== store.get()) store.set(() => local())
-    else if (deepWatch) store.touch(true)
+    else if (deepWatch && textOf(local()) !== known) store.touch()
   }
 
   watch(
     state,
     (val) => {
       const raw = toRaw(val)
-      if (raw === quietRaw) {
-        quietRaw = NONE
-        if (!deepWatch) return
-        if (storeTells && persisting) return void (mounted && store.touch(true))
-        if (json(raw) === quietJson) return
+      const quiet = raw === quietRaw && raw === store.get()
+      // every run settles it: one kept for later would swallow a real change
+      quietRaw = NONE
+      if (quiet) {
+        if (!deepWatch || textOf(raw) === known) return
       }
       if (!mounted && !touchedAfterSetup) return
       if (raw === store.get()) store.touch()
       else store.set(() => raw as T)
+      // the store has it: only flush and disposal ask again, and it writes what differs
+      known = NONE
     },
     { deep: deepWatch }
   )
@@ -207,9 +205,11 @@ export function useBoundState<T>(
     stopTracking?.()
     if (touchedAfterSetup) store.set(() => local())
     else {
-      const setupWrote = json(local()) !== json(defaults)
-      if (setupWrote && json(store.get()) !== json(defaults)) {
-        console.warn(`[smart-state] "${storageKey}": set during setup with hydrate 'mounted' - the stored value replaces it; set it in onMounted`)
+      if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
+        const initially = textOf(defaults)
+        if (textOf(local()) !== initially && textOf(store.get()) !== initially) {
+          console.warn(`[smart-state] "${storageKey}": set during setup with hydrate 'mounted' - the stored value replaces it; set it in onMounted`)
+        }
       }
       assignQuietly(store.get())
     }
@@ -300,8 +300,6 @@ export function useBoundState<T>(
       void status.value
       return store.controls.persistent()
     },
-    pause: () => (push(), store.controls.pause()),
-    resume: () => store.controls.resume(),
     rehydrate: () => store.controls.rehydrate()
   }
 

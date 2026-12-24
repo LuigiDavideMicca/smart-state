@@ -52,10 +52,30 @@ const only = (value: unknown, paths: string[][]): unknown => {
 
 const split = (paths: string[]): string[][] => paths.map((path) => path.split('.'))
 
+/**
+ * What was left out comes back from the defaults: laid over them at the top
+ * and along `paths` only, so an entry deleted from any other object stays so.
+ */
+const along = (stored: unknown, defaults: unknown, paths: string[][]): unknown => {
+  if (!isPlainObject(stored) || !isPlainObject(defaults)) return stored
+  const out = { ...defaults, ...stored }
+  for (const head of new Set(paths.filter((path) => path.length > 1).map((path) => path[0]!))) {
+    if (!Object.prototype.hasOwnProperty.call(stored, head)) continue
+    out[head] = along(stored[head], defaults[head], paths.filter((path) => path[0] === head).map((path) => path.slice(1)))
+  }
+  return out
+}
+
+const partial = <T>(paths: string[], take: (value: T, paths: string[][]) => unknown): Partialize<T> => {
+  const parts = split(paths)
+  return Object.assign((value: T) => take(value, parts) as Partial<T>, {
+    merge: (stored: T, defaults: T) => along(stored, defaults, parts) as T
+  })
+}
+
 /** Persist everything but these paths: `partialize: omit('token', 'user.email')`. */
 export const omit = <T>(...paths: PathOf<T>[]): Partialize<T> =>
-  Object.assign((value: T) => split(paths).reduce<unknown>(without, value) as Partial<T>, { merge: mergeDeep })
+  partial<T>(paths, (value, parts) => parts.reduce<unknown>(without, value))
 
 /** Persist only these paths: `partialize: pick('theme', 'user.name')`. */
-export const pick = <T>(...paths: PathOf<T>[]): Partialize<T> =>
-  Object.assign((value: T) => only(value, split(paths)) as Partial<T>, { merge: mergeDeep })
+export const pick = <T>(...paths: PathOf<T>[]): Partialize<T> => partial<T>(paths, only)
