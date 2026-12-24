@@ -1,6 +1,6 @@
 # @smart-state/svelte
 
-Svelte 5 state that **remembers**: a reactive `.current` that persists (localStorage, sessionStorage, cookies or your own storage), is shared by key across components and tabs, with TTL expiry, versioned migrations, Standard Schema validation, debounced writes and SSR safety. It is also a Svelte store. **4.8 kB** min+gzip, engine included, or 3.3 kB from the [lite entry](#lite).
+Svelte 5 state that **remembers**: a reactive `.current` that persists (localStorage, sessionStorage, cookies or your own storage), is shared by key across components and tabs, with TTL expiry, versioned migrations, Standard Schema validation, debounced writes and SSR safety. It is also a Svelte store. **4.9 kB** min+gzip, engine included, or 3.3 kB from the [lite entry](#lite).
 
 [![npm](https://img.shields.io/npm/v/@smart-state/svelte)](https://www.npmjs.com/package/@smart-state/svelte)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)

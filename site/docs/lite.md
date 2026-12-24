@@ -50,12 +50,12 @@ Minified and gzipped, for each package's main import, with the engine included a
 
 | Package | Main entry | `/lite` |
 | --- | --- | --- |
-| `@smart-state/core` | 4.2 kB | 2.6 kB |
-| `@smart-state/react` | 4.1 kB | 2.6 kB |
+| `@smart-state/core` | 4.2 kB | 2.7 kB |
+| `@smart-state/react` | 4.2 kB | 2.6 kB |
 | `@smart-state/vue` | 5.1 kB | 3.6 kB |
 | `@smart-state/solid` | 4.6 kB | 3.1 kB |
-| `@smart-state/svelte` | 4.8 kB | 3.3 kB |
-| `@smart-state/nuxt` | 6.8 kB | 5.3 kB, with `lite: true` |
+| `@smart-state/svelte` | 4.9 kB | 3.3 kB |
+| `@smart-state/nuxt` | 6.8 kB | 5.4 kB, with `lite: true` |
 
 ## What it does
 
