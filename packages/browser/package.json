@@ -8,7 +8,7 @@
     "test:browser": "vite build && playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@smart-state/core": "workspace:*",
     "@smart-state/react": "workspace:*",
     "@smart-state/solid": "workspace:*",
@@ -17,8 +17,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "solid-js": "^1.9.21",
-    "svelte": "^5.61.0",
-    "vite": "^8.4.2",
-    "vue": "^3.5.47"
+    "svelte": "^5.63.0",
+    "vite": "^8.4.4",
+    "vue": "^3.5.48"
   }
 }
