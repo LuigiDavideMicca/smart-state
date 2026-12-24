@@ -1,71 +1,59 @@
-// Size budget: each adapter's ESM entry bundled WITH @smart-state/core (what
-// an app actually ships for it), the framework left external, minified and
-// gzipped. Fails when any entry is over its budget. Run after `bun run build`.
+// Size budget: what an app ships for the import it writes, @smart-state/core
+// included, the framework left external, minified and gzipped. Fails when any
+// is over its budget. Run after `bun run build`.
+//
+// Budgets sit just above what was reached: a change that costs more says so
+// here, and raises its line on purpose.
 import { build } from 'esbuild'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
-import { existsSync } from 'node:fs'
 
-// per entry: the main entries 6 kB (1.0 added async storage, a write queue
-// and the hydration API to every entry, and Vue now carries the core engine),
-// the core's opt-in subpaths less
-const BUDGET = 6144
-const SUBPATH_BUDGET: Record<string, number> = {
-  '@smart-state/core/idb': 1024,
-  '@smart-state/core/serializers': 1024,
-  '@smart-state/core/crypto': 1024,
-  '@smart-state/core/devtools': 1536
-}
-
-// `marginal`: an opt-in subpath of the core is measured without the engine
-// chunk it shares with the main entry, which an app pays for already.
-const shared = {
-  name: 'core-engine-is-paid',
-  setup(b: { onResolve: (o: { filter: RegExp }, f: (a: { path: string }) => { path: string; external: boolean }) => void }) {
-    b.onResolve({ filter: /^\.\/(store|cookie|envelope)-[\w-]+\.js$/ }, (args) => ({ path: args.path, external: true }))
-  }
-}
-
-const entries: Array<{ name: string; entry: string; external: string[]; marginal?: boolean }> = [
-  { name: '@smart-state/core', entry: 'packages/core/dist/index.js', external: [] },
-  ...Object.keys(SUBPATH_BUDGET)
-    .map((name) => ({ name, entry: `packages/core/dist/${name.split('/').pop()}.js`, external: [], marginal: true }))
-    .filter(({ entry }) => existsSync(fileURLToPath(new URL(`../${entry}`, import.meta.url)))),
-  { name: '@smart-state/react', entry: 'packages/react/dist/index.js', external: ['react'] },
-  { name: '@smart-state/react/server', entry: 'packages/react/dist/server.js', external: ['react'] },
-  { name: '@smart-state/vue', entry: 'packages/vue/dist/index.js', external: ['vue'] },
-  { name: '@smart-state/solid', entry: 'packages/solid/dist/index.js', external: ['solid-js'] },
-  { name: '@smart-state/svelte', entry: 'packages/svelte/dist/index.js', external: ['svelte', 'svelte/*'] }
+const entries: Array<{ from: string; take: string; budget: number }> = [
+  { from: '@smart-state/core', take: 'createSmartState', budget: 5600 },
+  { from: '@smart-state/core/lite', take: 'createSmartState', budget: 3150 },
+  { from: '@smart-state/react', take: 'useSmartState', budget: 5300 },
+  { from: '@smart-state/react/lite', take: 'useSmartState', budget: 2950 },
+  { from: '@smart-state/vue', take: 'useState', budget: 6400 },
+  { from: '@smart-state/vue/lite', take: 'useState', budget: 4100 },
+  { from: '@smart-state/solid', take: 'createSmartState', budget: 5900 },
+  { from: '@smart-state/solid/lite', take: 'createSmartState', budget: 3550 },
+  { from: '@smart-state/svelte', take: 'smartState', budget: 6150 },
+  { from: '@smart-state/svelte/lite', take: 'smartState', budget: 3800 },
+  { from: '@smart-state/core', take: 'cookieStorage', budget: 850 },
+  { from: '@smart-state/react/server', take: 'readSmartCookie', budget: 1500 },
+  // beside a state, which an app with one of these has already
+  { from: '@smart-state/core/idb', take: 'indexedDBStorage', budget: 850 },
+  { from: '@smart-state/core/url', take: 'urlStorage', budget: 600 },
+  { from: '@smart-state/core/serializers', take: 'richJson', budget: 750 },
+  { from: '@smart-state/core/crypto', take: 'encrypted', budget: 850 },
+  { from: '@smart-state/core/compress', take: 'compressed', budget: 700 },
+  { from: '@smart-state/core/history', take: 'withHistory', budget: 550 }
 ]
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 let failed = false
-const rows: string[] = []
-for (const { name, entry, external, marginal } of entries) {
+for (const { from, take, budget } of entries) {
+  const [, name, sub = 'index'] = from.split('/') as [string, string, string?]
+  const dir = `${root}packages/${name}`
   const result = await build({
-    entryPoints: [entry],
-    absWorkingDir: root,
+    stdin: { contents: `export { ${take} } from './dist/${sub}.js'`, resolveDir: dir },
     bundle: true,
     minify: true,
     format: 'esm',
     platform: 'browser',
     write: false,
-    external,
+    external: ['react', 'vue', 'solid-js', 'svelte', 'svelte/*'],
     // resolve @smart-state/core to its build, as an app would
     conditions: ['import'],
     define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: marginal ? [shared] : [],
     logLevel: 'silent'
   })
   const code = result.outputFiles[0]!.contents
   const gzip = gzipSync(code, { level: 9 }).length
-  const budget = SUBPATH_BUDGET[name] ?? BUDGET
   const over = gzip > budget
   failed ||= over
-  rows.push(
-    `${over ? 'FAIL' : 'ok  '}  ${name.padEnd(28)} ${String(code.length).padStart(6)} B min  ${String(gzip).padStart(5)} B min+gzip  (${(gzip / 1024).toFixed(2)} kB, budget ${budget})`
+  console.log(
+    `${over ? 'FAIL' : 'ok  '}  ${`${from} { ${take} }`.padEnd(48)} ${String(code.length).padStart(6)} B min  ${String(gzip).padStart(5)} B min+gzip  (budget ${budget})`
   )
 }
-console.log(rows.join('\n'))
-console.log(`budget: ${BUDGET} B min+gzip per main entry, core included; the core's subpaths have their own`)
 if (failed) process.exit(1)

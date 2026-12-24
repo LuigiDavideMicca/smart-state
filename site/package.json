@@ -22,20 +22,20 @@
     "@smart-state/svelte": "^1.0.0",
     "@smart-state/vue": "^1.0.0",
     "borgo-framework": "^1.7.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "satori": "^0.65.0",
     "solid-js": "^1.9.21",
-    "svelte": "^5.61.0",
-    "vue": "^3.5.47"
+    "svelte": "^5.63.0",
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "highlight.js": "^11.13.0",
     "playwright": "1.66.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "zod": "^4.6.7"
   }
 }

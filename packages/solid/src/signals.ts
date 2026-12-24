@@ -1,8 +1,7 @@
 // The signals, over the keyed stores of @smart-state/core. Works with Solid
-// 1.8+ and 2.x: the few APIs that moved between them are looked up, not
-// imported by name.
-import * as solid from 'solid-js'
-import { createMemo, createSignal, getOwner, onCleanup, type Accessor } from 'solid-js'
+// 1.8+ and 2.x: only what both export is used, by name. `import * as solid`
+// made bundlers keep all of solid-js (12 kB for 3).
+import { createEffect, createMemo, createSignal, getOwner, onCleanup, sharedConfig, type Accessor } from 'solid-js'
 import type {
   PersistOptions,
   RegistryKey,
@@ -27,25 +26,22 @@ export type SmartSignal<T> = [Accessor<T>, SetSmartState<T>, SmartSignalControls
 /** The options of `createSmartState`: the core's, with a storage key that may be an accessor. */
 export type SolidSmartStateOptions<T> = SmartStateOptions<T> | (Omit<PersistOptions<T>, 'storageKey'> & { storageKey: Accessor<string> })
 
-type Lifecycle = (fn: () => void) => void
-const api = solid as unknown as {
-  /** Solid 2 */
-  isHydrating?: () => boolean
-  onSettled?: Lifecycle
-  /** Solid 1 */
-  sharedConfig?: { context?: unknown }
-  onMount?: Lifecycle
-}
-
-const hydrating = (): boolean =>
-  typeof api.isHydrating === 'function' ? api.isHydrating() : Boolean(api.sharedConfig?.context)
+/** `context` is Solid 1's, `hydrating` Solid 2's. */
+const hydration = sharedConfig as { context?: unknown; hydrating?: boolean }
 
 /** While server HTML is being hydrated: true, until `leave` runs once mounted. */
 const serverViewOf = (leave: () => void): boolean => {
-  if (getOwner() === null || !hydrating()) return false
-  const afterMount = api.onSettled ?? api.onMount
-  afterMount?.(leave)
-  return afterMount !== undefined
+  if (getOwner() === null || !(hydration.context || hydration.hydrating)) return false
+  // Solid 1 runs an effect's one function after the render; Solid 2 runs the
+  // first function during it and the second after
+  const second = 'hydrating' in hydration
+  ;(createEffect as (compute: () => void, effect?: () => void) => void)(
+    () => {
+      if (!second) leave()
+    },
+    second ? leave : undefined
+  )
+  return true
 }
 
 /** The signal, on whichever engine its entry installed. */

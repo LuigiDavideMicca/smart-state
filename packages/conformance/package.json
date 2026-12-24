@@ -14,16 +14,16 @@
     "@smart-state/solid": "workspace:*",
     "@smart-state/svelte": "workspace:*",
     "@smart-state/vue": "workspace:*",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@testing-library/react": "^16.3.3",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vue/server-renderer": "^3.5.47",
-    "fake-indexeddb": "^6",
+    "@vue/server-renderer": "^3.5.48",
+    "fake-indexeddb": "^6.2.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "solid-js": "^1.9.21",
-    "svelte": "^5.61.0",
-    "vue": "^3.5.47"
+    "svelte": "^5.63.0",
+    "vue": "^3.5.48"
   }
 }
