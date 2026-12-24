@@ -6,11 +6,11 @@
       "name": "site",
       "dependencies": {
         "@resvg/resvg-wasm": "^2.6.2",
-        "@smart-state/core": "^1.0.0",
-        "@smart-state/react": "^1.0.0",
-        "@smart-state/solid": "^1.0.0",
-        "@smart-state/svelte": "^1.0.0",
-        "@smart-state/vue": "^1.0.0",
+        "@smart-state/core": "^1.1.0",
+        "@smart-state/react": "^1.1.0",
+        "@smart-state/solid": "^1.1.0",
+        "@smart-state/svelte": "^1.1.0",
+        "@smart-state/vue": "^1.1.0",
         "borgo-framework": "^1.7.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -81,15 +81,15 @@
 
     "@shuding/opentype.js": ["@shuding/opentype.js@1.4.0-beta.0", "", { "dependencies": { "fflate": "^0.7.3", "string.prototype.codepointat": "^0.2.1" }, "bin": { "ot": "bin/ot" } }, "sha512-3NgmNyH3l/Hv6EvsWJbsvpcpUba6R8IREQ83nH83cyakCw7uM1arZKNfHwv1Wz6jgqrF/j4x5ELvR6PnK9nTcA=="],
 
-    "@smart-state/core": ["@smart-state/core@1.0.0", "", {}, "sha512-1wVXrZq3HHnXYxgaHhIRO3eCRtkzLQume6S/bm1C1ogT1Yx58BSZkJsB1b34NtAf2NpFrP9OahyhMsAXDZzKzg=="],
+    "@smart-state/core": ["@smart-state/core@1.1.0", "", {}, "sha512-ibasCsmv1vrKsWjjqIP4N3JeL2/1CYYBw3UtVrAqCHdZUq1q0cCmLgRpsXDM4VuewcNRhSy+Wvb0VdthH5jexQ=="],
 
-    "@smart-state/react": ["@smart-state/react@1.0.0", "", { "dependencies": { "@smart-state/core": "^1.0.0" }, "peerDependencies": { "react": "^18.0.0 || ^19.0.0" } }, "sha512-OscI8t62teC3LTb5uyPMw3kWxam2fuZa6wK72AO0JVzpAL1yd0ofKC0cvGkJQizzdAssio+ThTZzZxoHoWmD7Q=="],
+    "@smart-state/react": ["@smart-state/react@1.1.0", "", { "dependencies": { "@smart-state/core": "^1.1.0" }, "peerDependencies": { "react": "^18.0.0 || ^19.0.0" } }, "sha512-bNXQRh1hZO+/KWHQ1GgWjNHF7AEUtZMLcTEJmf+1pAIvEU9eVSWQHBpGA0GmZljV+gKx8/G+y5KBf7PgqiqLJg=="],
 
-    "@smart-state/solid": ["@smart-state/solid@1.0.0", "", { "dependencies": { "@smart-state/core": "^1.0.0" }, "peerDependencies": { "solid-js": "^1.8.0 || ^2.0.0" } }, "sha512-L5REOsa9ip4PjY7UaavryT6USIUYbiQBLvl7YEyLehYNO5eFiU8QK+j+DDivupclOwPtxJvWEgm9kxWP84iF/w=="],
+    "@smart-state/solid": ["@smart-state/solid@1.1.0", "", { "dependencies": { "@smart-state/core": "^1.1.0" }, "peerDependencies": { "solid-js": "^1.8.0 || ^2.0.0" } }, "sha512-uUWx8+QpBlBhEYz8W24531h/sERbY8mRc9cYN+UwlX95C3p7nnoWhobSkS3oiWHOlYtjQf7lNj0aMLlQk0l16g=="],
 
-    "@smart-state/svelte": ["@smart-state/svelte@1.0.0", "", { "dependencies": { "@smart-state/core": "^1.0.0" }, "peerDependencies": { "svelte": "^5.7.0" } }, "sha512-stGSBpAf6ApvReCrueLWYAdRqOa9qGMZX9WDJoPxhKtytrXxxsq5cLwAxvORIjqurFcSqqqhsG33hsHcvB4s/A=="],
+    "@smart-state/svelte": ["@smart-state/svelte@1.1.0", "", { "dependencies": { "@smart-state/core": "^1.1.0" }, "peerDependencies": { "svelte": "^5.7.0" } }, "sha512-HJVZaCKW5T2WcFeuA0yr2FSXo6eBuvSkov4kW8KxZ+LdHhqBCDwgLt92B+omqAy3zsg4CDtl8UeoP5UDJTE3tQ=="],
 
-    "@smart-state/vue": ["@smart-state/vue@1.0.0", "", { "dependencies": { "@smart-state/core": "^1.0.0" }, "peerDependencies": { "vue": "^3.3.0" } }, "sha512-XOib1/WyeAZh07z3DpBog15sXgjZepwKdDXut1qf0RHQFe3jx/OVBmCaUFi+O/7LeHSV/04XefbnMKh5UIrHgQ=="],
+    "@smart-state/vue": ["@smart-state/vue@1.1.0", "", { "dependencies": { "@smart-state/core": "^1.1.0" }, "peerDependencies": { "vue": "^3.3.0" } }, "sha512-pWUSJUYiEKMdBwrJODaBScpWyh1AC0Z4rjOlxvzan9RmYSmUW6z44mVmpdyk5UPyID4tjtwGwaGj3r7YGGKaeg=="],
 
     "@sveltejs/acorn-typescript": ["@sveltejs/acorn-typescript@1.0.13", "", { "peerDependencies": { "acorn": "^8.9.0" } }, "sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ=="],
 
