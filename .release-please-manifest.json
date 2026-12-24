@@ -1,8 +1,8 @@
 {
-  "packages/core": "1.0.0",
-  "packages/react": "1.0.0",
-  "packages/vue": "1.0.0",
-  "packages/nuxt": "1.0.0",
-  "packages/solid": "1.0.0",
-  "packages/svelte": "1.0.0"
+  "packages/core": "1.1.0",
+  "packages/react": "1.1.0",
+  "packages/vue": "1.1.0",
+  "packages/nuxt": "1.1.0",
+  "packages/solid": "1.1.0",
+  "packages/svelte": "1.1.0"
 }
