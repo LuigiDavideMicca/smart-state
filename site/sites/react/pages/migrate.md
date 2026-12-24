@@ -63,8 +63,8 @@ The errors passed to `onError` now read the same in every package of the family,
 
 | Case | 0.4 | 0.5 |
 | --- | --- | --- |
-| A stored value from a newer `version` | `stored value has version…` | `stored version 3 of key "cart" is newer than version 2` |
-| A value the schema rejects | `schema rejected stored value…` | `schema validation failed for key "cart": <issues>` |
+| A stored value from a newer `version` | `stored value has version…` | `"cart": stored version 3 is newer than 2` |
+| A value the schema rejects | `schema rejected stored value…` | `"cart": <issues>` |
 
 A cookie over the 4 KB limit reports `cookie "<key>" is <n> bytes, over the 4096-byte limit`, and log lines start with `[smart-state]`.
 

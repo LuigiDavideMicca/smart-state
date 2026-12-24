@@ -5,7 +5,7 @@ group: Features
 order: 90
 ---
 
-Something that shows one field of a large keyed state should not update when another field changes. Each framework has its own way to follow a slice; React gets a dedicated hook, the others use their own derivations.
+Something that shows one field of a large keyed state should not update when another field changes. Every package has a selector that takes a key, so the component does not need the state itself, only its key.
 
 ```tsx fw=react
 import { useSmartSelector } from '@smart-state/react'
@@ -15,67 +15,105 @@ const itemCount = useSmartSelector<Cart, number>('cart', (cart) => cart?.items.l
 ```
 
 ```ts fw=vue
-import { computed } from 'vue'
+import { useSmartSelector } from '@smart-state/vue'
 
-const [cart] = useState<Cart>(emptyCart, { persist: true, storageKey: 'cart' })
-// a computed only triggers what reads it when its result changes
-const itemCount = computed(() => cart.value.items.length)
+// a read-only ref that changes only when the count does
+const itemCount = useSmartSelector<Cart, number>('cart', (cart) => cart?.items.length ?? 0)
+```
+
+```ts fw=nuxt
+// auto-imported: a read-only ref that changes only when the count does
+const itemCount = useSmartSelector<Cart, number>('cart', (cart) => cart?.items.length ?? 0)
 ```
 
 ```tsx fw=solid
-import { createMemo } from 'solid-js'
+import { createSmartSelector } from '@smart-state/solid'
 
-const [cart] = createSmartState<Cart>(emptyCart, { persist: true, storageKey: 'cart' })
-// a memo only notifies when its result changes
-const itemCount = createMemo(() => cart().items.length)
+// an accessor that changes only when the count does
+const itemCount = createSmartSelector<Cart, number>('cart', (cart) => cart?.items.length ?? 0)
 ```
 
 ```ts fw=svelte
-const cart = smartState<Cart>(emptyCart, { persist: true, storageKey: 'cart' })
-// in a component: a derived value updates only what reads it
-const itemCount = $derived(cart.current.items.length)
+import { smartSelector } from '@smart-state/svelte'
+
+// itemCount.current changes only when the count does; $itemCount works too
+const itemCount = smartSelector<Cart, number>('cart', (cart) => cart?.items.length ?? 0)
 ```
 
 ```ts fw=vanilla
-import { subscribeSmartState } from '@smart-state/core'
+import { createSmartState } from '@smart-state/core'
 
-let last: number | undefined
-subscribeSmartState<Cart>('cart', (cart) => {
-  const count = cart?.items.length ?? 0
-  if (count === last) return
-  last = count
-  badge.textContent = String(count)
-})
+const cart = createSmartState<Cart>(emptyCart, { persist: true, storageKey: 'cart' })
+// called only when the count changes; returns the function that stops it
+cart.select(
+  (cart) => cart.items.length,
+  (count) => (badge.textContent = String(count))
+)
 ```
 
-## `useSmartSelector` (React)
+Where a component already holds the state, your framework's own derivation does the same job: `computed` in Vue, `createMemo` in Solid, `$derived` in Svelte.
+
+## The arguments
 
 ```ts
 useSmartSelector<T, S>(
   storageKey: string,
   selector: (value: T | undefined) => S,
-  isEqual?: (a: S, b: S) => boolean
+  isEqual?: (a: S, b: S) => boolean,
+  from?: StorageRef
 ): S
 ```
 
-The component re-renders only when the selected value changes, compared with `Object.is` by default. Pass `isEqual` when the selector builds a new object or array on every call, so that an equal result does not count as a change:
+`createSmartSelector` and `smartSelector` take the same arguments. In Vue, Nuxt and Solid the key may be reactive (a ref, a getter, an accessor), and in Svelte a getter.
 
-```tsx
-const ids = useSmartSelector<Cart, string[]>(
-  'cart',
-  (cart) => cart?.items.map((item) => item.id) ?? [],
-  (a, b) => a.length === b.length && a.every((id, i) => id === b[i])
-)
+The selected value counts as changed when `Object.is` says so. A selector that builds a new object or array on every call needs `shallowEqual`, which compares one level deep:
+
+```tsx fw=react
+import { shallowEqual, useSmartSelector } from '@smart-state/react'
+
+const ids = useSmartSelector<Cart, string[]>('cart', (cart) => cart?.items.map((item) => item.id) ?? [], shallowEqual)
 ```
 
-With [typed keys](/docs/typescript) the generics go away: `useSmartSelector('cart', (cart) => …)` knows what `cart` is.
+```ts fw=vue
+import { shallowEqual, useSmartSelector } from '@smart-state/vue'
 
-Inline selectors and `isEqual` functions are fine: the latest ones are used on every render, so a selector that closes over props stays correct.
+const ids = useSmartSelector<Cart, string[]>('cart', (cart) => cart?.items.map((item) => item.id) ?? [], shallowEqual)
+```
+
+```ts fw=nuxt
+import { shallowEqual } from '@smart-state/vue'
+
+const ids = useSmartSelector<Cart, string[]>('cart', (cart) => cart?.items.map((item) => item.id) ?? [], shallowEqual)
+```
+
+```tsx fw=solid
+import { createSmartSelector, shallowEqual } from '@smart-state/solid'
+
+const ids = createSmartSelector<Cart, string[]>('cart', (cart) => cart?.items.map((item) => item.id) ?? [], shallowEqual)
+```
+
+```ts fw=svelte
+import { shallowEqual, smartSelector } from '@smart-state/svelte'
+
+const ids = smartSelector<Cart, string[]>('cart', (cart) => cart?.items.map((item) => item.id) ?? [], shallowEqual)
+```
+
+```ts fw=vanilla
+import { shallowEqual } from '@smart-state/core'
+
+cart.select((cart) => cart.items.map((item) => item.id), render, shallowEqual)
+```
+
+It compares plain objects and arrays. A `Map`, a `Set` or a `Date` built by the selector always counts as changed.
+
+With [typed keys](/docs/typescript) the generics go away: the selector knows what `cart` is.
+
+In React, inline selectors and `isEqual` functions are fine: the latest ones are used on every render, so a selector that closes over props stays correct. `from` says which storage is meant when [one key is used in two](/docs/outside-react#one-key-in-two-storages).
 
 ### Before the owner mounts
 
-A selector may mount before the component that owns the key. It sees `undefined` until a `useSmartState` (or any other user of the key in the engine) arrives, then updates. That is why the selector takes `T | undefined`.
+A selector may mount before the component that owns the key. It sees `undefined` until a state on the key arrives, then updates. That is why the selector takes `T | undefined`.
 
 ### On the server
 
-On the server and while hydrating, a selector renders `selector(undefined)`, the same on both sides, so there is no mismatch, and switches to the stored value right after hydration. Where a value must render on the server, read it with `useSmartState` (and, for a value the server can know, the [cookie recipe](/docs/cookies-and-ssr)).
+On the server and while hydrating, a selector renders `selector(undefined)`, the same on both sides, so there is no mismatch, and switches to the stored value right after hydration. Where a value must render on the server, read it from the state itself (and, for a value the server can know, the [cookie recipe](/docs/cookies-and-ssr)).

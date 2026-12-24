@@ -17,7 +17,7 @@ The second demo on [the home page](/) is exactly this: open it in two tabs and p
 
 | `syncTabs` | Transport | Covers |
 | --- | --- | --- |
-| `true` or `'storage'` | the browser's `storage` event | `localStorage` only |
+| `true` or `'storage'` | the browser's `storage` event (with a custom storage, `true` means `'broadcast'`) | `localStorage` only |
 | `'broadcast'` | a `BroadcastChannel` named after the key | `localStorage`, `sessionStorage` and custom storage, cookies included |
 
 The browser fires the `storage` event in the other tabs whenever one of them writes `localStorage`, so `true` needs nothing else. It does not fire for `sessionStorage` or for a custom backend; `'broadcast'` sends every write over a channel instead:
@@ -56,4 +56,4 @@ An entry removed from outside, by `clear()` in another tab, `localStorage.remove
 
 ## Channel names
 
-The channel is `vss:<storageKey>` for `localStorage` and custom storage, and `vss:session:<storageKey>` for `sessionStorage`, so a local and a session state on the same key stay apart. Every package of the family uses these names: a Svelte tab and a React tab on one origin follow each other, and so do two parts of one page bundled separately, such as micro-frontends that each ship their own copy of the engine.
+The channel is `vss:<storageKey>` for `localStorage`, `vss:session:<storageKey>` for `sessionStorage`, and `vss:<name>:<storageKey>` for a storage with a `name`, such as `vss:cookie:<storageKey>` for cookies. States on the same key in different storages stay apart. Every package of the family uses these names: a Svelte tab and a React tab on one origin follow each other.

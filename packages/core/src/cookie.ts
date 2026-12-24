@@ -1,4 +1,5 @@
 import { decodeStored, isPromise, type DecodeOptions, type StorageLike } from './envelope'
+import { registry } from './registry'
 
 export interface CookieStorageOptions {
   /** Days until the cookie expires. Default: 365. */
@@ -9,6 +10,10 @@ export interface CookieStorageOptions {
   domain?: string
   /** SameSite attribute. Default: `lax`. */
   sameSite?: 'lax' | 'strict' | 'none'
+  /** Seconds until the cookie expires; wins over `days`. */
+  maxAge?: number
+  /** Partitioned attribute (CHIPS), for a page embedded in other sites; implies Secure. */
+  partitioned?: boolean
   /** Secure attribute. Default: false, and always on with `sameSite: 'none'`. */
   secure?: boolean
 }
@@ -44,8 +49,8 @@ const storages = new Map<string, StorageLike>()
  * reports it instead of the browser dropping it without a word.
  */
 export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
-  const { days = 365, path = '/', domain, sameSite = 'lax', secure = false } = options
-  const id = JSON.stringify([days, path, domain, sameSite, secure])
+  const { days = 365, path = '/', domain, sameSite = 'lax', secure = false, maxAge = days * 86_400, partitioned = false } = options
+  const id = JSON.stringify([maxAge, path, domain, sameSite, secure, partitioned])
   const existing = storages.get(id)
   if (existing) return existing
 
@@ -58,12 +63,14 @@ export function cookieStorage(options: CookieStorageOptions = {}): StorageLike {
     document.cookie =
       `${pair}; expires=${expires.toUTCString()}; path=${path}` +
       `${domain ? `; domain=${domain}` : ''}; samesite=${sameSite}` +
-      `${secure || sameSite === 'none' ? '; secure' : ''}`
+      `${secure || partitioned || sameSite === 'none' ? '; secure' : ''}${partitioned ? '; partitioned' : ''}`
   }
 
   const storage: StorageLike = {
+    // one cookie jar: the attributes differ, the value a key reads does not
+    name: 'cookie',
     getItem: (key) => (typeof document === 'undefined' ? null : cookieValue(document.cookie, key)),
-    setItem: (key, value) => write(key, value, new Date(Date.now() + days * 86_400_000)),
+    setItem: (key, value) => write(key, value, new Date(Date.now() + maxAge * 1000)),
     removeItem: (key) => write(key, '', new Date(0))
   }
   storages.set(id, storage)
@@ -82,7 +89,7 @@ export function readCookie<T>(
   storageKey: string,
   options: DecodeOptions<T> = {}
 ): T | undefined {
-  const raw = cookieHeader ? cookieValue(cookieHeader, storageKey) : null
+  const raw = cookieHeader ? cookieValue(cookieHeader, (registry.config.prefix ?? '') + storageKey) : null
   if (raw === null) return undefined
   try {
     const decoded = decodeStored(raw, options, storageKey)
@@ -101,7 +108,7 @@ export async function readCookieAsync<T>(
   storageKey: string,
   options: DecodeOptions<T> = {}
 ): Promise<T | undefined> {
-  const raw = cookieHeader ? cookieValue(cookieHeader, storageKey) : null
+  const raw = cookieHeader ? cookieValue(cookieHeader, (registry.config.prefix ?? '') + storageKey) : null
   if (raw === null) return undefined
   try {
     return (await decodeStored(raw, options, storageKey)).value

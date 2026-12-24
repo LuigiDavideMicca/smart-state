@@ -9,18 +9,18 @@ order: 240
 npm install @smart-state/vue
 ```
 
-Vue 3.2+. Formerly `vue-smart-state`.
+Vue 3.3+. Formerly `vue-smart-state`.
 
 ## `useState`
 
 ```ts
 function useState<T>(
-  initialValue: T,
+  initialValue: T | (() => T),
   options?: UseStateReactiveOptions<T>
-): [Ref<UnwrapRef<T>>, SetState<T>, { reset(): void; clear(): void; flush(): void }]
+): [Ref<UnwrapRef<T>>, SetState<T>, UseStateControls]
 ```
 
-A React-style tuple around a real Vue ref. Assign `state.value`, bind it with `v-model`, or call the setter with a value or an updater. Inside a component or an effect scope, listeners, channels and timers end with the scope; at module level, the state lives for the session.
+A React-style tuple around a real Vue ref. Assign `state.value`, bind it with `v-model`, or call the setter with a value or an updater. A function as the initial value is called once, for its result. `useSmartState` is the same function under the family's name, handy where another `useState` is in scope. Inside a component or an effect scope, listeners, channels and timers end with the scope; at module level, the state lives for the session.
 
 ```vue
 <script setup lang="ts">
@@ -67,17 +67,24 @@ const [draft] = useState('', {
 
 ## Sharing a key
 
-Instances using one key in a tab stay in step, each keeping its own initial value for `reset()` and `clear()`. They follow the engine's stores on the same key too: a Vue widget inside a React or Svelte page sees their writes in the same tick. See [One memory](/docs/one-memory).
+Every `useState` on one key is one store, shared with every other framework on the page. The first initial value wins while the key is in use, and it is what `reset()` and `clear()` go back to; options from later calls are merged in. See [One memory](/docs/one-memory).
 
-## `useSmartSelector` and by key
+## `useSmartSelector` and `useSmartHydrated`
 
 ```ts
-function useSmartSelector<T, S>(storageKey: string | Ref<string> | (() => string), selector: (value: T | undefined) => S, isEqual?: (a: S, b: S) => boolean): Readonly<Ref<S>>
+function useSmartSelector<T, S>(storageKey: string | Ref<string> | (() => string), selector: (value: T | undefined) => S, isEqual?: (a: S, b: S) => boolean, from?: StorageRef): Readonly<Ref<S>>
+function useSmartHydrated(storageKey: string | Ref<string> | (() => string), from?: StorageRef): Readonly<Ref<boolean>>
 ```
 
-A slice of a keyed state that changes only when the slice does. `getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState` and `subscribeSmartState` are exported too: see [by key](/docs/outside-react).
+A slice of a keyed state that changes only when the slice does, and whether the key has [hydrated](/docs/hydration). Among the [controls](/docs/api#the-controls), `hydrated()` and `persistent()` are reactive.
 
-The controls (`useState`'s third element) carry `hydrated()`, `onHydrated()` and `rehydrate()`; `flush()` returns a promise.
+## Functions
+
+The [functions of the family](/docs/api#functions) are re-exported from the core: by key (`getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `subscribeSmartState`, `loadSmartState`, `declareSmartState`), for the whole page (`clearSmartStates`, `smartStateKeys`, `pauseSmartStates`, `resumeSmartStates`, `configureSmartState`), storages (`cookieStorage`, `memoryStorage`, `fallbackStorage`, `refreshStorage`), cookies on the server (`readSmartCookie`, `readSmartCookieAsync`) and helpers (`pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle`, `migrations`).
+
+## `@smart-state/vue/lite`
+
+`useState`, `useSmartState`, `useSmartSelector`, `useSmartHydrated` and the by-key functions on the [lite engine](/docs/lite). `shallow`, `deepWatch`, `hydrate` and a changing key work there too. The plugin is not included.
 
 ## `SmartStatePlugin`
 
@@ -95,4 +102,4 @@ createApp(App).use(SmartStatePlugin)
 
 ## Types
 
-`UseStateOptions<T>`, `UseStateReactiveOptions<T>`, `UseStateReturn<T>`, `UseStateControls`, `SetState<T>`, `StorageKeySource`, `DecodeOptions<T>`, `CookieStorageOptions`, `Serializer<T>`, `StorageLike`, `StandardSchemaV1`, `StandardSchemaResult`, `SmartStateRegistry`.
+`UseStateOptions<T>`, `UseStateReactiveOptions<T>`, `UseStateReturn<T>`, `UseStateControls`, `SetState<T>`, `StorageKeySource`, `StorageRef`, `AsyncStorageLike`, `DecodeOptions<T>`, `CookieStorageOptions`, `Serializer<T>`, `StorageLike`, `StandardSchemaV1`, `StandardSchemaResult`, `SmartStateRegistry`.

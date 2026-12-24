@@ -5,7 +5,7 @@ group: Guides
 order: 60
 ---
 
-`smartState` is safe in SvelteKit as it is: no `browser` check, no `onMount`, no `typeof window`. On the server it renders the initial value and never touches storage; in the browser it reads storage at once. For the values the server itself must render, such as a theme on `<html>`, a cookie closes the last gap: the server reads it from the request and renders the stored value from the first byte.
+`smartState` is safe in SvelteKit as it is: no `browser` check, no `onMount`, no `typeof window`. On the server it renders the initial value and never touches storage; in the browser it switches to the stored value once the page has hydrated. For the values the server itself must render, such as a theme on `<html>`, a cookie closes the last gap: the server reads it from the request and renders the stored value from the first byte.
 
 ## On the server
 
@@ -16,7 +16,7 @@ order: 60
 
 ## Hydration
 
-In the browser, `.current` reads storage the first time it is read, which for a component is during hydration. When the stored value differs from what the server rendered, the page shows the server's value until the JavaScript runs, and then Svelte updates the text that differs as it hydrates. For a counter or a draft, that is fine. For something the whole page depends on (a theme, a locale, a layout choice), the user sees the change happen: that is the flash the cookie recipe removes.
+While a page hydrates, `.current` is the initial value, as on the server, so the markup matches. Once the component is mounted it switches to the stored value, and what reads it updates. For a counter or a draft, that is fine. For something the whole page depends on (a theme, a locale, a layout choice), the user sees the change happen: that is the flash the cookie recipe removes.
 
 Whatever renders in the browser only (a page with `export const ssr = false`, a Vite app, the pages SvelteKit renders on a client-side navigation) reads storage before its first paint and shows the stored value straight away.
 
@@ -35,7 +35,7 @@ export const load: LayoutServerLoad = ({ request }) => ({
 })
 ```
 
-`readSmartCookie` takes the raw `Cookie` header and decodes the value the way the browser does: it opens the ttl and version envelope and runs `serializer`, `version`, `migrate`, `schema` and `parse` when you pass them as a third argument. It returns `undefined` when the cookie is missing, expired or invalid. SvelteKit's `cookies.get` would hand you the raw string instead, envelope and all.
+`readSmartCookie` takes the raw `Cookie` header and decodes the value the way the browser does: it opens the ttl and version envelope and runs `serializer`, `version`, `migrate`, `schema` and `parse` when you pass them as a third argument. It returns `undefined` when the cookie is missing, expired or invalid. With an async schema or serializer, use `await readSmartCookieAsync(…)`. SvelteKit's `cookies.get` would hand you the raw string instead, envelope and all.
 
 ### Start the state from it
 
@@ -65,7 +65,7 @@ export const load: LayoutServerLoad = ({ request }) => ({
 {@render children()}
 ```
 
-The initial value is a function: `smartState` calls it once, so it reads `data.theme` once, by design. The server renders the stored theme; in the browser the state reads the same cookie and agrees. Every other component using `storageKey: 'theme'` with `cookieStorage()` shares this value.
+The initial value is a function: `smartState` calls it once, so it reads `data.theme` once, by design. The server renders the stored theme; in the browser the state starts from the same value and then reads the same cookie. Every other component using `storageKey: 'theme'` with `cookieStorage()` shares this value.
 
 ### Or render it into app.html
 
@@ -101,7 +101,7 @@ CSS keyed on `[data-theme='dark']` is then right before any JavaScript runs.
 
 ### Cookie options
 
-`cookieStorage(options)` takes `days` (365), `path` (`'/'`), `domain` (the current host), `sameSite` (`'lax'`) and `secure` (`false`, and always on with `sameSite: 'none'`). Calls with the same options return the same storage, so states built from separate calls stay in step. A value over the 4 KB cookie limit throws when written, and the error reaches `onError`. [The API reference](/docs/api#cookiestorage) has the table.
+`cookieStorage(options)` takes `days` (365), `maxAge` (seconds; wins over `days`), `partitioned` (for a cookie in a cross-site iframe), `path` (`'/'`), `domain` (the current host), `sameSite` (`'lax'`) and `secure` (`false`, and always on with `sameSite: 'none'`). Calls with the same options return the same storage, so states built from separate calls stay in step. A value over the 4 KB cookie limit throws when written, and the error reaches `onError`. [The API reference](/docs/api#cookiestorage) has the table.
 
 ## Cookies or localStorage
 

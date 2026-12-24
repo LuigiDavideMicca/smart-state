@@ -27,13 +27,37 @@ A custom backend is an `AsyncStorageLike`, whose methods may return promises:
 
 ```ts
 interface AsyncStorageLike {
+  name?: string // tells one storage from another
   getItem: (key: string) => string | null | Promise<string | null>
   setItem: (key: string, value: string) => void | Promise<void>
   removeItem: (key: string) => void | Promise<void>
 }
 ```
 
-Every package ships [`cookieStorage()`](/docs/cookies-and-ssr), which the server can read too; Nuxt adds `useCookieStorage()`, which reads and writes cookies on the server as well. `@smart-state/core/idb` adds [`indexedDBStorage()`](/docs/async-storage).
+Create a custom storage once, in a module, and pass the same object everywhere. The object says which storage a state lives in, so two objects are two storages, even with the same code inside. If you cannot share the object, give both the same `name`.
+
+If your storage learns that its content changed from outside (a push from a server, a file that was replaced), call `refreshStorage(storage)`, exported by every package: the states on it read their values again.
+
+Every package ships [`cookieStorage()`](/docs/cookies-and-ssr), which the server can read too; Nuxt adds `useCookieStorage()`, which reads and writes cookies on the server as well. `@smart-state/core/idb` adds [`indexedDBStorage()`](/docs/async-storage), and `@smart-state/core/url` adds [`urlStorage()`](/docs/url-state).
+
+## When storage may be missing
+
+`memoryStorage()` keeps values for the life of the page: for tests, or for state that must not touch the disk. `fallbackStorage()` takes several storages and uses the first one that accepts a write:
+
+```ts check
+import { cookieStorage, createSmartState, fallbackStorage, memoryStorage } from '@smart-state/core'
+
+// once, in a module
+const kept = fallbackStorage(() => localStorage, () => cookieStorage(), memoryStorage)
+
+export const theme = createSmartState('light', { persist: true, storageKey: 'theme', storage: kept })
+
+if (!theme.persistent()) console.log('this choice will not survive a reload')
+```
+
+Pass functions, so that a blocked `localStorage` is not touched before its turn. The choice is made once, on first use; with nothing left it falls back to memory. A fallback storage is a custom storage, so `syncTabs: true` goes over a `BroadcastChannel`.
+
+The control `persistent()` answers "is what I set being kept?". It is `false` without persistence, on the server, when storage is blocked, and after a write that failed until another one lands. A storage that takes the write counts, `memoryStorage` included.
 
 ## Shared by key
 
@@ -99,11 +123,11 @@ b.subscribe((t) => console.log('b sees', t))
 a.set('dark') // b sees dark
 ```
 
-How the sharing works differs a little, by design:
+The rules are the same in every package:
 
-- **React, Solid, Svelte and vanilla** share one store per key in the engine. The first initial value wins while the key is in use, and it is what `reset()` and `clear()` go back to; options from later users are merged in, and in development a `console.warn` flags a mismatch.
-- **Vue** (and Nuxt) instances each keep their own ref and their own initial value, and tell the other users of the key in the tab directly, so they stay in step.
-- Stores are per key *and* per backend: `'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate states.
+- **One store per key.** The first initial value wins while the key is in use, and it is what `reset()` and `clear()` go back to. Options from later users are merged in, and in development a `console.warn` flags a mismatch.
+- **Stores are per key *and* per storage.** `'theme'` in `localStorage`, in `sessionStorage` and in each custom `storage` are separate states. The by-key functions take a [`from` argument](/docs/outside-react#one-key-in-two-storages) to tell them apart.
+- **A prefix for every key** of the app is one call: see [settings for the whole app](/docs/app-settings).
 
 ## Values JSON cannot hold
 
@@ -119,6 +143,8 @@ Values are written as JSON. A `Set`, a `Map`, a `Date`, `NaN` or a `BigInt` need
   },
 }
 ```
+
+`richJson` covers the common ones: see [serializers](/docs/serializers).
 
 ## Setting `undefined`
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { cookieStorage } from '../src/cookieStorage'
+import { cookieStorage } from '@smart-state/core'
 import { useState } from '../src/useState'
 
 const clearCookies = () => {

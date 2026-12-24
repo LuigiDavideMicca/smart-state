@@ -22,6 +22,7 @@ export interface Serializer<T> {
 
 /** Minimal synchronous storage contract; `localStorage`-compatible. */
 export interface StorageLike {
+  readonly name?: string
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
   removeItem: (key: string) => void
@@ -32,6 +33,13 @@ export interface StorageLike {
  * AsyncStorage, localForage, a server. Every `StorageLike` is one.
  */
 export interface AsyncStorageLike {
+  /**
+   * What tells this storage from others: two storages with one name are the
+   * same to smart-state, and their tabs talk on a channel of that name.
+   * Without it each storage object is its own: create it once, outside
+   * components.
+   */
+  readonly name?: string
   getItem: (key: string) => MaybePromise<string | null>
   setItem: (key: string, value: string) => MaybePromise<void>
   removeItem: (key: string) => MaybePromise<void>
@@ -68,7 +76,7 @@ export interface DecodeOptions<T> {
   version?: number
   /**
    * Upgrade values persisted with an older version; return undefined to discard
-   * them. May be async. A value with a newer version is never passed here: the
+   * them. May be async; `migrations` makes one of a step per version. A value with a newer version is never passed here: the
    * initial value is used, `onError` is called and storage keeps it until the
    * next write.
    */
@@ -89,6 +97,20 @@ export const isEnvelope = (parsed: unknown): parsed is Envelope =>
   (parsed as { __vss?: unknown }).__vss === 1 &&
   typeof (parsed as { value?: unknown }).value === 'string'
 
+/** Whether a stored string can be an envelope: its first key is always `__vss`. */
+const ENVELOPED = /^\s*\{\s*"__vss"/
+
+/** The envelope a stored string is, if it is one; a plain value is not parsed. */
+export const envelopeOf = (raw: string): Envelope | undefined => {
+  if (!ENVELOPED.test(raw)) return undefined
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return isEnvelope(parsed) ? parsed : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** The default serializer: JSON. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const json: Serializer<any> = {
@@ -102,7 +124,8 @@ export const json: Serializer<any> = {
  * `expires`, `v`.
  */
 export function encodeEnvelope(written: string, expires?: number, version?: number): string {
-  if (expires === undefined && version === undefined) return written
+  // a value of the app's own that looks like an envelope goes inside one
+  if (expires === undefined && version === undefined && !ENVELOPED.test(written)) return written
   const envelope: Envelope = { __vss: 1, value: written }
   if (expires !== undefined) envelope.expires = expires
   if (version !== undefined) envelope.v = version
@@ -111,83 +134,44 @@ export function encodeEnvelope(written: string, expires?: number, version?: numb
 
 /** What a stored string decodes to. */
 export interface Decoded<T> {
-  /** undefined: expired, outdated without a migration, or rejected */
-  value: T | undefined
+  /** undefined unless `valid` */
+  value?: T | undefined
   /** the envelope's expiry, if any */
   expires?: number | undefined
-  /** the envelope's ttl had passed: storage holds a dead entry */
-  expired?: true
-  /** outdated (another version) with no migration for it, or `migrate` returned undefined */
-  discarded?: true
+  /** false: expired, or outdated with no migration that keeps it */
+  valid: boolean
   /** `migrate` upgraded it: storage still holds the old shape */
-  migrated?: true
-  /** why the stored value was rejected (schema issues, a newer version): to report, not throw */
-  rejected?: Error
+  migrated?: boolean
 }
+
+/** Whether an envelope's time has passed. */
+export const isPast = (expires: number | undefined): boolean => expires !== undefined && Date.now() > expires
 
 /**
  * A stored string back to a value: envelope (ttl, version), serializer,
  * migrate, then schema or parse. Synchronous when every step is, a promise
- * as soon as one of them is async. Throws (or rejects with) what the
- * serializer, `migrate` or `parse` throw; schema issues and newer versions
- * come back as `rejected`.
+ * as soon as one of them is async. Throws (or rejects with) what a step
+ * throws, the schema's issues, and a version newer than the app's.
  */
 export function decodeStored<T>(raw: string, options: DecodeOptions<T>, key: string): MaybePromise<Decoded<T>> {
-  const { serializer, parse, schema, version, migrate } = options
-  let payload = raw
-  let fromVersion = 0
-  let expires: number | undefined
-  let value: unknown
-  // A plain JSON value is parsed once: the envelope probe doubles as the read.
-  let parsed = false
-  try {
-    value = JSON.parse(raw)
-    parsed = true
-    if (isEnvelope(value)) {
-      expires = value.expires
-      if (expires !== undefined && Date.now() > expires) return { value: undefined, expires, expired: true }
-      payload = value.value
-      fromVersion = value.v ?? 0
-      parsed = false
-    }
-  } catch {
-    // not an envelope (or not JSON at all): fall through with version 0
-  }
-  const read: MaybePromise<unknown> = !parsed || serializer ? (serializer ?? json).read(payload) : value
-
-  const validate = (current: unknown, migrated: boolean): MaybePromise<Decoded<T>> => {
-    const done = (final: unknown): Decoded<T> =>
-      migrated ? { value: final as T, expires, migrated } : { value: final as T, expires }
-    if (schema) {
-      return andThen(schema['~standard'].validate(current), (result) => {
-        if (result.issues) {
-          const messages = result.issues.map((issue) => issue.message).join('; ')
-          return {
-            value: undefined,
-            expires,
-            rejected: new Error(`schema validation failed for key "${key}": ${messages}`)
-          }
-        }
-        return done(result.value)
-      })
-    }
-    return done(parse ? parse(current) : current)
-  }
-
-  return andThen(read, (current) => {
-    if (version === undefined || fromVersion === version) return validate(current, false)
+  const { serializer = json, parse, schema, version, migrate } = options
+  // told by its first bytes: a plain value is parsed once, and one that is not
+  // JSON (encrypted, compressed) does not cost a thrown SyntaxError
+  const { value = raw, expires, v = 0 } = envelopeOf(raw) ?? {}
+  if (isPast(expires)) return { expires, valid: false }
+  const migrated = version !== undefined && v !== version
+  return andThen(serializer.read(value), (read) => {
     // Written by a newer release (the app was rolled back): migrate only knows
     // older shapes, and the data stays for the release that wrote it.
-    if (fromVersion > version) {
-      return {
-        value: undefined,
-        expires,
-        rejected: new Error(`stored version ${fromVersion} of key "${key}" is newer than version ${version}`)
-      }
-    }
-    if (!migrate) return { value: undefined, expires, discarded: true }
-    return andThen(migrate(current, fromVersion), (upgraded) =>
-      upgraded === undefined ? { value: undefined, expires, discarded: true } : validate(upgraded, true)
-    )
+    if (migrated && v > version) throw new Error(`"${key}": stored version ${v} is newer than ${version}`)
+    return andThen(migrated ? migrate?.(read, v) : read, (current) => {
+      if (migrated && current === undefined) return { expires, valid: false }
+      const done = (final: unknown): Decoded<T> => ({ value: final as T, expires, valid: true, migrated })
+      if (!schema) return done(parse ? parse(current) : current)
+      return andThen(schema['~standard'].validate(current), (result) => {
+        if (!result.issues) return done(result.value)
+        throw new Error(`"${key}": ${result.issues.map((issue) => issue.message).join('; ')}`)
+      })
+    })
   })
 }

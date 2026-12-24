@@ -3,8 +3,10 @@
 // call it. Everything here comes from @smart-state/core, the same module the
 // hooks use: augmenting `SmartStateRegistry` types `readSmartCookie` here too.
 export {
+  configureSmartState,
   cookieStorage,
-  readSmartCookie
+  readSmartCookie,
+  readSmartCookieAsync
 } from '@smart-state/core'
 export type {
   CookieStorageOptions,

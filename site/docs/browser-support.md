@@ -1,6 +1,6 @@
 ---
 title: Browser support
-description: The browsers 1.0 is tested on, and what happens where a feature is missing.
+description: The browsers the packages are tested on, and what happens where a feature is missing.
 group: Reference
 order: 170
 ---
@@ -17,8 +17,9 @@ The packages are compiled to ES2020.
 | --- | --- |
 | `BroadcastChannel` | `syncTabs: 'broadcast'` falls back to the storage event (localStorage only). |
 | `localStorage` blocked (Safari with cookies off, sandboxed iframes) | The state lives in memory; `onError(error, 'read')` says why. |
-| Storage full | The write fails; `onError(error, 'write')` gets the `QuotaExceededError`; the state keeps its value in memory. |
+| Storage full | The write fails, `persistent()` turns `false`; `onError(error, 'write')` gets the `QuotaExceededError`; the state keeps its value in memory. |
 | `indexedDB` | `indexedDBStorage()` reads nothing and writes nothing. |
+| `CompressionStream` | `compressed()` writes values uncompressed. |
 | `crypto.subtle` (pages not served over HTTPS) | `encrypted()` fails to read and write; `onError` reports it. |
 
 ## TypeScript

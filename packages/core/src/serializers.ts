@@ -37,9 +37,11 @@ const revive = (node: unknown): unknown => {
 
 const reviveFields = (node: Record<string, unknown>): Record<string, unknown> => {
   const out: Record<string, unknown> = {}
-  // defined, not assigned: a stored "__proto__" key stays a plain field
   for (const [key, value] of Object.entries(node)) {
-    Object.defineProperty(out, key, { value: revive(value), enumerable: true, writable: true, configurable: true })
+    // defined, not assigned: a stored "__proto__" key stays a plain field
+    if (key === '__proto__') {
+      Object.defineProperty(out, key, { value: revive(value), enumerable: true, writable: true, configurable: true })
+    } else out[key] = revive(value)
   }
   return out
 }

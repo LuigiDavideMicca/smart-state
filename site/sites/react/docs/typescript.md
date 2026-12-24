@@ -73,7 +73,7 @@ export const useTheme = () =>
 
 Everything a wrapper needs is exported from `@smart-state/react`:
 
-`SmartStateOptions<T>`, `PersistOptions<T>`, `EphemeralOptions`, `DecodeOptions<T>`, `SmartStateReturn<T>`, `SetSmartState<T>`, `SmartStateControls`, `Serializer<T>`, `StorageLike`, `CookieStorageOptions`, `StandardSchemaV1`, `StandardSchemaResult` and the `SmartStateRegistry` interface. The [API reference](/docs/api#types) says what each one is.
+`SmartStateOptions<T>`, `PersistOptions<T>`, `EphemeralOptions`, `DecodeOptions<T>`, `SmartStateReturn<T>`, `SetSmartState<T>`, `SmartStateControls`, `Serializer<T>`, `StorageLike`, `AsyncStorageLike`, `StorageRef`, `CookieStorageOptions`, `StandardSchemaV1`, `StandardSchemaResult` and the `SmartStateRegistry` interface. The [API reference](/docs/api#types) says what each one is.
 
 ## Writing a wrapper hook
 

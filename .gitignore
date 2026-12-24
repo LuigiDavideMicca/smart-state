@@ -17,3 +17,5 @@ yarn.lock
 # Playwright (packages/browser)
 test-results/
 playwright-report/
+# the server-rendered pages it makes
+packages/browser/ssr/pages/

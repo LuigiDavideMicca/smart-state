@@ -76,7 +76,7 @@ describe('R ttl in memory', () => {
 })
 
 describe('R storage namespacing', () => {
-  it('custom storages with one key share one store, as the README documents', () => {
+  it('two custom storages with one key are two states', () => {
     const a = mem()
     const b = mem()
     b.m.set('rn', '"from-b"')
@@ -94,7 +94,7 @@ describe('R storage namespacing', () => {
     act(() => createRoot(document.createElement('div')).render(e('div', null, e(A), e(B))))
     const warned = warn.mock.calls.length
     warn.mockRestore()
-    expect({ va, vb }).toEqual({ va: 'init', vb: 'init' })
+    expect({ va, vb }).toEqual({ va: 'init', vb: 'from-b' })
     void warned
   })
 })

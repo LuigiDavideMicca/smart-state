@@ -22,17 +22,20 @@ const [prefs, setPrefs] = useSmartState({ density: 'normal' }, {
 | `storageType: 'session'` | `sessionStorage`: survives a reload, lives as long as the tab. |
 | `storage: backend` | Anything with `getItem`, `setItem` and `removeItem`. Wins over `storageType`. |
 
-A custom backend is a `StorageLike`, the synchronous half of the `Storage` interface:
+A custom backend is an `AsyncStorageLike`, whose methods may return promises:
 
 ```ts
-interface StorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-  removeItem: (key: string) => void
+interface AsyncStorageLike {
+  name?: string
+  getItem: (key: string) => string | null | Promise<string | null>
+  setItem: (key: string, value: string) => void | Promise<void>
+  removeItem: (key: string) => void | Promise<void>
 }
 ```
 
-Backends are synchronous on purpose: the hook reads storage inside a render, so a stored value can show in the first frame. Async storage (IndexedDB, React Native's AsyncStorage) is out of scope. One backend ships with the package, [`cookieStorage()`](/docs/cookies-and-ssr#cookiestorage), and the server can read it too.
+A synchronous storage is read inside a render, so the stored value shows in the first frame. An async one (IndexedDB, React Native's AsyncStorage) answers after it: the component shows the initial value first, and `useSmartHydrated(key)` says when the stored one is in. See [async storage](https://smart-state.luigimicca.com/docs/async-storage).
+
+[`cookieStorage()`](/docs/cookies-and-ssr#cookiestorage) ships with the package, and the server can read it too. `memoryStorage()` and `fallbackStorage()` cover [storage that may be missing](https://smart-state.luigimicca.com/docs/persistence#when-storage-may-be-missing). `@smart-state/core` has [`indexedDBStorage()`](https://smart-state.luigimicca.com/docs/async-storage) and [`urlStorage()`](https://smart-state.luigimicca.com/docs/url-state).
 
 ## Shared by key
 
@@ -52,7 +55,7 @@ function Header() {
 
 Compared with lifting state into a Context: nothing above these components re-renders, and the only components that do are the ones reading `theme`. To re-render on a part of a larger value only, use a [selector](/docs/selectors).
 
-Stores are per key *and* per backend: `'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores. Every custom backend shares one store per key, so a `storage` object created inline on every render is fine, and `cookieStorage()` returns the same object for the same options anyway. `getSmartState`, `useSmartSelector` and the other keyed functions address the first store created for a key, among those still in use.
+Stores are per key *and* per backend: `'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate stores. A custom storage is told apart by its object, or by its `name` if it has one, so create it once, outside the component, and pass the same object everywhere. `cookieStorage()`, `indexedDBStorage()` and `urlStorage()` have a name and can be written inline. `getSmartState`, `useSmartSelector` and the other keyed functions address the first storage a key was used in; pass `{ storageType: 'session' }` or `{ storage }` as their last argument to choose another.
 
 ### When components disagree
 
@@ -89,6 +92,20 @@ useSmartState(new Set<string>(), {
 ```
 
 The serializer runs before validation on the way in, so a [`schema`](/docs/validation-and-migrations) sees the `Set`, not the array.
+
+## Only part of a value
+
+`partialize` leaves fields out of storage. What was left out comes back from the initial value:
+
+```tsx
+import { omit, useSmartState } from '@smart-state/react'
+
+useSmartState({ user: { name: '', token: '' }, theme: 'light' }, {
+  persist: true,
+  storageKey: 'account',
+  partialize: omit('user.token'), // or pick('theme'), or a function
+})
+```
 
 ## Setting `undefined`
 

@@ -34,7 +34,7 @@ describe('the envelope fixtures', () => {
       const decoded = decodeStored(raw, version === undefined ? {} : { version }, 'k')
       if (ttl !== undefined) {
         // expired by now: it was written at time 0
-        expect(decoded).toEqual({ value: undefined, expires: ttl, expired: true })
+        expect(decoded).toEqual({ expires: ttl, valid: false })
       } else {
         expect(decoded.value).toEqual(value)
       }
@@ -61,19 +61,17 @@ describe('decodeStored', () => {
 
   it('migrates older versions and says so', () => {
     const decoded = decodeStored(envelope({ name: 'Ada' }, 1), { version: 2, migrate: (v) => ({ ...(v as object), m: 1 }) }, 'k')
-    expect(decoded as unknown).toEqual({ value: { name: 'Ada', m: 1 }, expires: future, migrated: true })
+    expect(decoded as unknown).toEqual({ value: { name: 'Ada', m: 1 }, expires: future, valid: true, migrated: true })
   })
 
   it('discards an older version without migrate, or when migrate returns undefined', () => {
-    expect(decodeStored(envelope(1, 1), { version: 2 }, 'k')).toEqual({ value: undefined, expires: future, discarded: true })
-    expect(decodeStored(envelope(1, 1), { version: 2, migrate: (): undefined => undefined }, 'k').discarded).toBe(true)
+    expect(decodeStored(envelope(1, 1), { version: 2 }, 'k')).toEqual({ expires: future, valid: false })
+    expect(decodeStored(envelope(1, 1), { version: 2, migrate: (): undefined => undefined }, 'k').valid).toBe(false)
   })
 
   it('rejects a newer version without calling migrate', () => {
     let called = false
-    const decoded = decodeStored(envelope(1, 3), { version: 2, migrate: () => ((called = true), 1) }, 'k')
-    expect(decoded.value).toBeUndefined()
-    expect(decoded.rejected?.message).toContain('newer than version 2')
+    expect(() => decodeStored(envelope(1, 3), { version: 2, migrate: () => ((called = true), 1) }, 'k')).toThrow('newer than 2')
     expect(called).toBe(false)
   })
 
@@ -82,7 +80,7 @@ describe('decodeStored', () => {
       '~standard': { version: 1, vendor: 't', validate: (v) => (typeof v === 'number' ? { value: v * 2 } : { issues: [{ message: 'nope' }] }) }
     }
     expect(decodeStored('2', { schema, parse: () => 0 }, 'k').value).toBe(4)
-    expect(decodeStored('"x"', { schema }, 'k').rejected?.message).toBe('schema validation failed for key "k": nope')
+    expect(() => decodeStored('"x"', { schema }, 'k')).toThrow('"k": nope')
   })
 
   it('an async schema makes the decode a promise', async () => {

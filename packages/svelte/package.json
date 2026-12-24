@@ -11,6 +11,11 @@
       "svelte": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./lite": {
+      "types": "./dist/lite.d.ts",
+      "svelte": "./dist/lite.js",
+      "default": "./dist/lite.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -63,7 +68,7 @@
     "svelte": "^5.7.0"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "svelte": "^5.61.0"
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.63.0"
   }
 }

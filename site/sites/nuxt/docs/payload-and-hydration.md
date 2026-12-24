@@ -25,6 +25,7 @@ if (import.meta.server) {
 
 - It is keyed on the `storageKey`. Give a different key with `payloadKey`, or turn it off with `payloadKey: false`.
 - Like Nuxt's `useState`, it needs a JSON-serializable value.
+- It carries the whole value, fields left out by `partialize` included: that option decides what is stored. For a state with a field the page must not carry, do not set the field on the server, or pass `payloadKey: false`.
 - A call with neither a `storageKey` nor a `payloadKey` has no key, and no payload.
 
 ### Which value wins
@@ -56,7 +57,7 @@ After hydration (a client-side navigation, a component mounted later, a page ren
 In two cases the server never saw the visitor's cookie, so `useCookieStorage()` waits for the mount like the rest:
 
 - **Prerendered pages** (`nuxi generate`, `prerender` route rules) were rendered at build time. The module detects this from the payload and waits.
-- **Pages from a shared cache** (ISR, `swr` route rules, a CDN) were rendered for someone else. The module cannot tell those apart from a fresh render: keep per-visitor cookie state out of cached routes, or pass `hydrate: 'mounted'`.
+- **Pages from a shared cache** (ISR, `swr` route rules, a CDN) were rendered for someone else. The visitor's cookie is applied after mount, without a mismatch: they see the cached value for a moment first. Do not set a cookie state while such a page renders: every visitor's cookie would then be overwritten with the value set for the cache.
 
 ### Choosing it yourself
 
@@ -70,6 +71,6 @@ While a page hydrates with storage applied after mount, the state shows what the
 
 Like Nuxt's `useState`, every call with the same key (`payloadKey`, or else `storageKey`) gets the same state, on the server and in the browser. Two components using `theme` see each other's changes, and a component mounted later sees the current value.
 
-- **The first call creates the state**, so its initial value and options apply; later calls with the same key reuse it. Give every call for one key the same options, ideally from one composable: on the server each call writes through its own storage options, and differing ones would disagree between server and client.
+- **The first call creates the state**, so its initial value applies; later calls with the same key reuse it, and their options are merged in. Give every call for one key the same options, ideally from one composable: on the server each call writes through its own storage options, and differing ones would disagree between server and client.
 - **The state is released when the last component using it unmounts.** Its value stays in the payload and in storage for the next one, so keys that change (`'post-' + id`) do not pile up in memory. A state first used outside a component, in a plugin or a store, is kept for the life of the app.
-- **`payloadKey: false`** gives each call its own instance. Instances persisting under the same storage and key still stay in step, through `@smart-state/vue`.
+- **`payloadKey: false`** gives each call its own ref. Instances persisting under the same storage and key still stay in step, through `@smart-state/vue`.

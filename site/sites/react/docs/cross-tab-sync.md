@@ -35,7 +35,7 @@ Where `BroadcastChannel` doesn't exist, `'broadcast'` quietly falls back to the 
 
 ## Channel names
 
-The channel is `vss:<key>` for `localStorage` and custom storage, and `vss:session:<key>` for `sessionStorage`, so a `localStorage` state and a `sessionStorage` state on the same key never hear each other.
+The channel is `vss:<key>` for `localStorage`, `vss:session:<key>` for `sessionStorage` and `vss:<name>:<key>` for a storage with a `name`, such as `vss:cookie:<key>` for cookies. States on the same key in different storages never hear each other.
 
 ## `sessionStorage` across tabs
 

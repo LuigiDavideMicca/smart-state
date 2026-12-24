@@ -40,6 +40,7 @@ const [n, setN] = useState(0, {
 ```
 
 - On `sessionStorage` the channel is `vss:session:<storageKey>`, so it never mixes with the same key on `localStorage`. A value received from another tab is stored in this tab's `sessionStorage` too, so a reload keeps it.
+- A storage with a `name` has a channel of its own, `vss:<name>:<storageKey>`: cookies use `vss:cookie:<storageKey>`.
 - Every instance of a key in a tab shares one channel, closed when the last component using it unmounts.
 - Where `BroadcastChannel` does not exist, it falls back to `storage` events.
 
@@ -47,7 +48,7 @@ The counter on the [home page](/) runs on exactly this: open the page in a secon
 
 ## What arrives is checked too
 
-A value from another tab goes through the same steps as one read from storage: the envelope's expiry, `migrate`, then `schema` or `parse`. A rejected value is reported to `onError` with the context `'sync'`, and the state falls back to the initial value. An accepted one is applied without being written back, so two tabs never bounce a value between them.
+A value from another tab goes through the same steps as one read from storage: the envelope's expiry, `migrate`, then `schema` or `parse`. A rejected value is reported to `onError` with the context `'sync'`, and the state keeps the value it has. An accepted one is applied without being written back, so two tabs never bounce a value between them.
 
 ## Within one tab
 
@@ -59,7 +60,7 @@ A listener or channel registered inside a component, or inside an effect scope, 
 
 ## With debounced writes
 
-With [`writeDebounce`](/docs/debounce-and-flush), same-tab instances and `'broadcast'` sync see every change at once, before the write. Sync over `storage` events follows the debounced write, since the event is the write.
+With [`writeDebounce`](/docs/debounce-and-flush), same-tab instances see every change at once, before the write. Other tabs follow the write, over either transport.
 
 ## With other frameworks
 

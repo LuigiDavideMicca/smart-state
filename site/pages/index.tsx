@@ -79,7 +79,7 @@ export const card = pageCard<Props>(({ version, child }, site) =>
 );
 
 const FEATURES: Array<{ tag: string; title: string; say: string; href: string }> = [
-  { tag: "persist", title: "Persistence", say: "localStorage, sessionStorage, a cookie or any sync backend. Restored on load, written on change.", href: "/docs/persistence" },
+  { tag: "persist", title: "Persistence", say: "localStorage, sessionStorage, a cookie, IndexedDB, the URL or any storage of your own. Restored on load, written on change.", href: "/docs/persistence" },
   { tag: "storageKey", title: "Shared by key", say: "Everything using a key sees the same value at once: components, islands, frameworks. No provider, no store to wire.", href: "/docs/persistence#shared-by-key" },
   { tag: "syncTabs", title: "Cross-tab sync", say: "Over the storage event or a BroadcastChannel, sessionStorage included.", href: "/docs/cross-tab-sync" },
   { tag: "ttl", title: "TTL", say: "A sliding expiry on writes. Open tabs reset on time; stale entries are deleted.", href: "/docs/ttl" },

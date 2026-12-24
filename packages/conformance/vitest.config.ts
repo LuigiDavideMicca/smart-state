@@ -12,13 +12,21 @@ const alias = {
   '@smart-state/core/serializers': source('../core/src/serializers.ts'),
   '@smart-state/core/crypto': source('../core/src/crypto.ts'),
   '@smart-state/core/devtools': source('../core/src/devtools.ts'),
+  '@smart-state/core/lite': source('../core/src/lite.ts'),
+  '@smart-state/core/url': source('../core/src/url.ts'),
+  '@smart-state/core/compress': source('../core/src/compress.ts'),
+  '@smart-state/core/history': source('../core/src/history.ts'),
   '@smart-state/core': source('../core/src/index.ts'),
   '@smart-state/react/server': source('../react/src/server.ts'),
+  '@smart-state/react/lite': source('../react/src/lite.ts'),
   '@smart-state/react': source('../react/src/index.ts'),
+  '@smart-state/vue/lite': source('../vue/src/lite.ts'),
   '@smart-state/vue': source('../vue/src/index.ts'),
   '@smart-state/nuxt/runtime': source('../nuxt/src/runtime/useSmartState.ts'),
   '#app': source('../nuxt/tests/nuxt-app.ts'),
+  '@smart-state/solid/lite': source('../solid/src/lite.ts'),
   '@smart-state/solid': source('../solid/src/index.ts'),
+  '@smart-state/svelte/lite': source('../svelte/src/lite.ts'),
   '@smart-state/svelte': source('../svelte/src/index.ts')
 }
 

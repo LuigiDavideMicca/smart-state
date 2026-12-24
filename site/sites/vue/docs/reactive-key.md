@@ -5,7 +5,7 @@ group: Guides
 order: 30
 ---
 
-A `storageKey` does not have to be a fixed string. It also takes a ref, a computed or a getter, and the state follows it: a draft per document, settings per user, filters per route. Only the Vue package has this.
+A `storageKey` does not have to be a fixed string. It also takes a ref, a computed or a getter, and the state follows it: a draft per document, settings per user, filters per route.
 
 ```vue title=DraftEditor.vue
 <script setup lang="ts">
@@ -78,9 +78,9 @@ const [filters] = useState({ q: '', sort: 'recent' }, {
 })
 ```
 
-## With hydrate: 'mounted'
+## While hydrating
 
-With [`hydrate: 'mounted'`](/docs/cookies-and-ssr#hydration), a key that changes before the component has mounted is read at mount, like the first one would have been.
+In a component that [hydrates server HTML](/docs/cookies-and-ssr#hydration), or with `hydrate: 'mounted'`, a key that changes before the component has mounted is read at mount, like the first one would have been.
 
 ## The types
 

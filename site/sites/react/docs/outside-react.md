@@ -25,11 +25,13 @@ resetSmartState('filters') // back to the initial value, persisted
 | `clearSmartState(key)` | `clear()` from outside: entry removed, back to the initial value. |
 | `subscribeSmartState(key, listener)` | Calls `listener(value)` on every change; returns the unsubscribe function. |
 
+The functions the whole family shares are exported too: `loadSmartState` and `declareSmartState`, `clearSmartStates` and `smartStateKeys`, `pauseSmartStates` and `resumeSmartStates` ([cookie consent](https://smart-state.luigimicca.com/docs/consent)), `configureSmartState` ([a key prefix, one `onError`](https://smart-state.luigimicca.com/docs/app-settings)), `memoryStorage`, `fallbackStorage` and `refreshStorage`, `readSmartCookieAsync`, and the helpers `pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle` and `migrations`. The [family's reference](https://smart-state.luigimicca.com/docs/api#functions) describes each one.
+
 They are plain functions, not hooks: call them anywhere, conditionally, in a loop, in a `setTimeout`.
 
 ## A key has to be known first
 
-These functions address a key that a `useSmartState` has used: that is where its initial value and options come from. Before the first component using the key mounts, `getSmartState` returns `undefined`, and `setSmartState`, `resetSmartState` and `clearSmartState` do nothing.
+These functions address a key that a `useSmartState` has used: that is where its initial value and options come from. Before the first component using the key mounts, `getSmartState` returns `undefined`, and `setSmartState`, `resetSmartState` and `clearSmartState` do nothing. If code outside React may run first, make the key known with `declareSmartState(initial, options)` in a module of its own.
 
 On the server they always do nothing and `getSmartState` returns `undefined`: the server never shares state between requests, so there is no "current value" outside a render.
 
@@ -43,14 +45,10 @@ const unsubscribe = subscribeSmartState<Cart>('cart', (cart) => analytics.track(
 
 ## A store without React
 
-For a state that has to live outside the component tree from the start (a module shared by React and non-React code, a plain script on the same page), use `createSmartState` from `@smart-state/core`, the engine `@smart-state/react` runs on. It is the same store: a `useSmartState` on the same key in the same page shares it.
-
-```bash
-npm install @smart-state/core
-```
+For a state that has to live outside the component tree from the start (a module shared by React and non-React code, a plain script on the same page), use `createSmartState`. It is the same store: a `useSmartState` on the same key in the same page shares it.
 
 ```ts title=cart.ts
-import { createSmartState } from '@smart-state/core'
+import { createSmartState } from '@smart-state/react'
 
 export const cart = createSmartState<Item[]>([], { persist: true, storageKey: 'cart', syncTabs: true })
 
@@ -59,7 +57,7 @@ cart.set((items) => [...items, item])
 cart.get()
 ```
 
-It stays alive, with its timers and its tab sync, until `cart.destroy()`. Install `@smart-state/core` explicitly if you import it, at the same version as `@smart-state/react`: your package manager then keeps one copy of the engine, shared by both, which is what makes it one store. The full API is on the [family site](https://smart-state.luigimicca.com/docs/api/core).
+It stays alive, with its timers and its tab sync, until `cart.destroy()`. Code with no React in it can import the same function from `@smart-state/core`, the engine `@smart-state/react` runs on. The full API is on the [family site](https://smart-state.luigimicca.com/docs/api/core).
 
 ## Memory
 

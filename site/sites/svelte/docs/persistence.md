@@ -30,17 +30,18 @@ The value is read the first time `.current` is read in the browser, not before, 
 
 ## Custom storage
 
-A backend is any object with this shape, synchronous by design:
+A backend is any object with this shape, sync or async. Create it once, in a module, and pass the same object everywhere: the object, or its `name` if it has one, says which storage a state lives in.
 
 ```ts
-interface StorageLike {
-  getItem: (key: string) => string | null
-  setItem: (key: string, value: string) => void
-  removeItem: (key: string) => void
+interface AsyncStorageLike {
+  name?: string
+  getItem: (key: string) => string | null | Promise<string | null>
+  setItem: (key: string, value: string) => void | Promise<void>
+  removeItem: (key: string) => void | Promise<void>
 }
 ```
 
-The package ships one: `cookieStorage()`, a backend over `document.cookie` that the server can read with `readSmartCookie`. It is what [the SvelteKit recipe](/docs/sveltekit#the-cookie-recipe) is built on.
+The package ships `cookieStorage()`, a backend over `document.cookie` that the server can read with `readSmartCookie`. It is what [the SvelteKit recipe](/docs/sveltekit#the-cookie-recipe) is built on.
 
 ```ts
 import { cookieStorage, smartState } from '@smart-state/svelte'
@@ -52,7 +53,7 @@ const locale = smartState('en', {
 })
 ```
 
-Async backends such as IndexedDB are out of scope: a smart state is read synchronously, on the first frame.
+With an async storage, such as [`indexedDBStorage()`](https://smart-state.luigimicca.com/docs/async-storage) from `@smart-state/core/idb`, `.current` is the initial value until the stored one arrives; `hydrated()` says when. `memoryStorage()` and `fallbackStorage()` cover [storage that may be missing](https://smart-state.luigimicca.com/docs/persistence#when-storage-may-be-missing), and [`urlStorage()`](https://smart-state.luigimicca.com/docs/url-state) keeps a value in the URL.
 
 ## Shared by key
 
@@ -84,8 +85,8 @@ Every `smartState` with the same `storageKey` (and the same storage) in the page
 One store per key means a few rules:
 
 - **The first initial value wins** while the key is in use, and it is what `reset()` and `clear()` go back to. Options from later users are merged in; in development a `console.warn` flags a key used with different options or initial values.
-- **Keys are per storage.** `'theme'` in `localStorage`, in `sessionStorage` and in a custom `storage` are three separate values.
-- **Across frameworks too.** A React, Solid or vanilla state on the same key in the same page is the same store, and a Vue `useState` follows it: see [one memory, every framework](https://smart-state.luigimicca.com/docs/one-memory) on the family site.
+- **Keys are per storage.** `'theme'` in `localStorage`, in `sessionStorage` and in each custom `storage` are separate values.
+- **Across frameworks too.** A state of any other framework on the same key in the same page is the same store: see [one memory, every framework](https://smart-state.luigimicca.com/docs/one-memory) on the family site.
 
 ### In a module
 
@@ -134,6 +135,20 @@ seen.current = new Set([...seen.current, 'shortcuts'])
 ```
 
 See [Runes and .current](/docs/runes#replace-objects-never-mutate-them) for why it is a new `Set`, not `.add()`.
+
+## Only part of a value
+
+`partialize` leaves fields out of storage. What was left out comes back from the initial value:
+
+```ts
+import { omit, smartState } from '@smart-state/svelte'
+
+const account = smartState({ user: { name: '', token: '' }, theme: 'light' }, {
+  persist: true,
+  storageKey: 'account',
+  partialize: omit('user.token'), // or pick('theme'), or a function
+})
+```
 
 ## Setting undefined
 

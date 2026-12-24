@@ -135,14 +135,16 @@ export function useCookieStorage(options: CookieStorageOptions = {}): StorageLik
     path = '/',
     domain,
     sameSite = 'lax',
-    secure = false
+    secure = false,
+    maxAge: lifetime = days * 86_400,
+    partitioned = false
   } = { ...configOf(tryUseNuxtApp()).cookie, ...options }
 
-  if (!isServer) {
-    const id = JSON.stringify([days, path, domain, sameSite, secure])
+  if (!(import.meta.server ?? isServer)) {
+    const id = JSON.stringify([lifetime, path, domain, sameSite, secure, partitioned])
     let storage = clientStorages.get(id)
     if (!storage) {
-      storage = markServerReadable(cookieStorage({ days, path, sameSite, secure, ...(domain && { domain }) }))
+      storage = markServerReadable(cookieStorage({ maxAge: lifetime, path, sameSite, secure, partitioned, ...(domain && { domain }) }))
       clientStorages.set(id, storage)
     }
     return storage
@@ -159,19 +161,22 @@ export function useCookieStorage(options: CookieStorageOptions = {}): StorageLik
     if (value !== null && name.length + 1 + encoded.length > 4096) {
       throw new Error(`cookie "${key}" is over the 4096-byte limit`)
     }
-    const maxAge = value === null ? 0 : Math.round(days * 86_400)
-    const expires = value === null ? new Date(0) : new Date(Date.now() + days * 86_400_000)
+    const maxAge = value === null ? 0 : Math.round(lifetime)
+    const expires = value === null ? new Date(0) : new Date(Date.now() + lifetime * 1000)
     let cookie = `${name}=${encoded}; Max-Age=${maxAge}`
     if (domain) cookie += `; Domain=${checked('domain', domain)}`
     cookie += `; Path=${checked('path', path)}; Expires=${expires.toUTCString()}`
     const site = String(sameSite).toLowerCase()
-    if (secure || site === 'none') cookie += '; Secure'
+    if (secure || partitioned || site === 'none') cookie += '; Secure'
     cookie += `; SameSite=${site === 'strict' ? 'Strict' : site === 'none' ? 'None' : 'Lax'}`
+    if (partitioned) cookie += '; Partitioned'
     writtenIn(event).set(key, value)
     appendSetCookie(event, name, cookie)
   }
 
   return markServerReadable({
+    // the client's name for it: one state on both sides
+    name: 'cookie',
     getItem: (key) => {
       if (!event) return null
       const written = writtenIn(event)

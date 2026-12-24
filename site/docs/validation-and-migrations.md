@@ -64,6 +64,26 @@ When both are given, `schema` wins and `parse` is ignored.
 - A migrated value is **written back once**, with the new `version` and its original expiry, so it is not migrated again on every load. That happens in the browser only, and only when storage is available.
 - With a `version` and no `migrate`, a value of an older version is discarded.
 
+### One step per version
+
+After a few releases, `migrate` has to bring every old version to the current one. `migrations()` builds it from steps, each one turning the previous version's shape into its own:
+
+```ts
+import { migrations } from '@smart-state/core' // or from your framework's package
+
+{
+  persist: true,
+  storageKey: 'user',
+  version: 3,
+  migrate: migrations({
+    2: (old) => ({ ...old, plan: 'free' }), // from 1 to 2
+    3: ({ name, ...rest }) => ({ ...rest, fullName: name }), // from 2 to 3
+  }),
+}
+```
+
+The steps run in order, from the stored version up. A version with no step keeps the shape it had.
+
 ### A value from the future
 
 A value stored with a *newer* `version` than the app's — say, after rolling back a release — is never passed to `migrate`. The initial value is used, `onError` receives the error (`'read'`, or `'sync'` when it came from another tab), and the stored data is left untouched until the user sets a new value, so rolling forward again finds it intact.
@@ -80,7 +100,7 @@ For every value read from storage or received from another tab:
 
 ## Defaults for new fields
 
-Shipped a new field? Old stored objects don't have it. `mergeDefaults: true` shallow-merges the stored object over your defaults — `{ ...defaults, ...stored }`, top level only — or pass `(stored, defaults) => T` for anything deeper:
+Shipped a new field? Old stored objects don't have it. `mergeDefaults: true` shallow-merges the stored object over your defaults — `{ ...defaults, ...stored }`, top level only — pass `mergeDeep`, exported by every package, to merge nested objects too, or your own `(stored, defaults) => T`:
 
 ```ts
 // initial value: { theme: 'light', density: 'normal' }

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { useSmartState } from '../src/index'
 
 describe('renders that never commit', () => {
-  it('an abandoned render registers no store', () => {
+  it('an abandoned render registers no store', async () => {
     const key = `abandoned-${Math.random()}`
     function Suspends(): never {
       useSmartState('initial', { persist: true, storageKey: key })
@@ -18,6 +18,8 @@ describe('renders that never commit', () => {
         <Suspends />
       </Suspense>
     )
+    // the components of one render share it; the next task finds nothing
+    await new Promise((resolve) => setTimeout(resolve, 0))
     expect(peekSmartState(key)).toBeUndefined()
   })
 

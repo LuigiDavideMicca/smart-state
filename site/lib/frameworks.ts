@@ -59,7 +59,7 @@ export const FRAMEWORKS: Framework[] = [
     old: "vue-smart-state",
     install: "npm install @smart-state/vue",
     api: "useState",
-    peer: "Vue 3.2+",
+    peer: "Vue 3.3+",
     pitch: "A ref that remembers.",
     lede: "useState returns a React-style tuple around a real Vue ref: persistent, synced across components and tabs, with TTL, migrations, validation, debounced writes and a storage key that can itself be reactive.",
     own: [
@@ -126,7 +126,7 @@ export const FRAMEWORKS: Framework[] = [
     own: [
       { title: "Idiomatic", say: "[accessor, setter, controls], like createSignal. Inside a component or a root, the subscription ends with its owner.", code: "const [theme, setTheme] = createSmartState(…)" },
       { title: "SSR and hydration", say: "The server renders the initial value; while hydrating, the client does too, and switches to the stored one once mounted.", code: "isServer · hydration" },
-      { title: "Solid 1 and 2", say: "The APIs that moved between Solid 1.8 and 2 are looked up, not imported by name: one package for both.", code: "solid-js >=1.8" },
+      { title: "Solid 1 and 2", say: "It imports only what Solid 1.8 and 2 both export: one package for both.", code: "solid-js >=1.8" },
       { title: "Shared with every framework", say: "Same store and same key as the React, Svelte and vanilla bindings in one page: a micro-frontend in Solid reads what the shell wrote.", code: "@smart-state/core" },
     ],
     compare: {
@@ -152,7 +152,7 @@ export const FRAMEWORKS: Framework[] = [
     api: "smartState",
     peer: "Svelte 5.7+",
     pitch: "Runes that remember.",
-    lede: "smartState() gives you a reactive .current that persists, is shared by key across components and tabs, expires, migrates and validates. It is a Svelte store too, so $state works, and it ships as plain JavaScript: nothing for your build to compile.",
+    lede: "smartState() gives you a reactive .current that persists, is shared by key across components and tabs, expires, migrates and validates. It is a Svelte store too, so $theme works, and it ships as plain JavaScript: nothing for your build to compile.",
     own: [
       { title: "Runes style", say: "Read and assign .current, like MediaQuery or fromStore: reading it in a template or an effect subscribes; nothing reading it, nothing listening.", code: "theme.current = 'dark'" },
       { title: "A store, too", say: "subscribe, set and update: $theme works in components, and it plugs into Svelte 4 style code and libraries that take a store.", code: "$theme" },
@@ -185,7 +185,7 @@ export const FRAMEWORKS: Framework[] = [
     lede: "@smart-state/core is what every binding runs on: createSmartState gives get, set, subscribe, reset, clear, flush and destroy; the by-key functions reach any state from anywhere. Zero dependencies, no 'use client', safe on the server.",
     own: [
       { title: "A store in four lines", say: "createSmartState(initial, options) and subscribe. Everything the frameworks get: TTL, migrations, validation, sync, debounce.", code: "createSmartState" },
-      { title: "By key, from anywhere", say: "getSmartState, setSmartState, resetSmartState, clearSmartState and subscribeSmartState reach a key from an API client, a router guard, a web worker's host.", code: "setSmartState('theme', 'dark')" },
+      { title: "By key, from anywhere", say: "getSmartState, setSmartState, resetSmartState, clearSmartState and subscribeSmartState reach a key from an API client, a router guard, a plain script.", code: "setSmartState('theme', 'dark')" },
       { title: "On the server", say: "No window, no problem: a store is a plain value per call, and readSmartCookie reads a request's Cookie header.", code: "readSmartCookie" },
       { title: "The format, documented", say: "A plain value, or {\"__vss\":1,\"value\":…,\"expires\":…,\"v\":…}, and channels vss:<key>: locked by byte-level fixtures.", code: "encodeEnvelope · decodeStored" },
     ],
@@ -199,7 +199,7 @@ export const FRAMEWORKS: Framework[] = [
         { what: "Debounced writes + flush on page hide", cells: [["yes"], ["no", "you write it"], ["no"]] },
         { what: "Same format as React, Vue, Solid, Svelte", cells: [["yes"], ["no"], ["no"]] },
       ],
-      fair: "If a value never expires, never changes shape and lives in one tab, localStorage is enough. The engine earns its 5 kB the first time a stored shape changes for users who already have the old one.",
+      fair: "If a value never expires, never changes shape and lives in one tab, localStorage is enough. The engine earns its place the first time a stored shape changes for users who already have the old one.",
     },
   },
 ];

@@ -26,7 +26,7 @@ export const user = smartState<z.infer<typeof User>>(
 )
 ```
 
-The schema runs on every value read from storage and on every value that arrives from another tab, after `migrate`. It does not run on what you assign: your own code is typed already. Validation is synchronous by design: an async schema is rejected with a `console.error`, and the initial value is used.
+The schema runs on every value read from storage and on every value that arrives from another tab, after `migrate`. It does not run on what you assign: your own code is typed already. A schema may be async, and `migrate` too: `.current` is then the initial value until the stored one has been checked.
 
 The package does not depend on any schema library. It carries the few lines of the Standard Schema interface it needs.
 
@@ -84,6 +84,8 @@ export const settings = smartState<Settings>(
 - The migrated value is **written back once**, with the new version and its original `ttl` deadline, so the next load does not migrate it again. That happens in the browser only.
 - With a `version` and no `migrate`, a value from an older version is discarded.
 - The schema runs after `migrate`, so it checks the upgraded value, not the old one.
+
+With several versions behind you, `migrations({ 2: (old) => …, 3: (old) => … })`, exported by the package, builds a `migrate` that runs one step per version, in order.
 
 ### A value from a newer release
 

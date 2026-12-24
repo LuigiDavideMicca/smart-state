@@ -101,9 +101,23 @@ export const useCart = defineStore('cart', () => {
 
 The setter writes a new array on every change, so no `deepWatch` is needed. `skipHydrate` matters in server-rendered apps only: without it, Pinia would assign the server's initial value to the ref while hydrating, and that assignment would be persisted over the stored cart. Already persisting whole stores with `pinia-plugin-persistedstate`? Keep it; reach for `useState` where a value needs a `ttl`, a `version` or validation.
 
+## By key
+
+A keyed state can be reached without its ref:
+
+```ts
+import { clearSmartState, getSmartState, setSmartState } from '@smart-state/vue'
+
+setSmartState('theme', 'dark') // every useState on 'theme' updates
+getSmartState('theme') // 'dark'
+clearSmartState('auth-token') // entry removed, back to the initial value
+```
+
+`resetSmartState` and `subscribeSmartState` complete the set. They address a key a state has used on this page; before that, `getSmartState` returns `undefined` and the others do nothing. `declareSmartState(initial, options)` makes a key known without a state. On the server they always do nothing.
+
 ## With other frameworks and plain scripts
 
-`useState` follows the stores of the smart-state engine, `@smart-state/core`, on the same key in the same page, in both directions and in the same tick. Code with no framework, or a React or Svelte widget on the same page, can read and write what your Vue components hold:
+`useState` runs on the smart-state engine, `@smart-state/core`, and a key is one store on the page whatever uses it. Code with no framework, or a React or Svelte widget on the same page, can read and write what your Vue components hold:
 
 ```ts title=src/theme.ts
 import { createSmartState, setSmartState } from '@smart-state/core'
@@ -121,4 +135,4 @@ theme.subscribe(apply)
 setSmartState('theme', 'dark') // a Vue useState on 'theme' updates too
 ```
 
-`@smart-state/core` is already installed with `@smart-state/vue`; add it to your own `package.json` if you import it. The by-key functions (`getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `subscribeSmartState`) reach keys the engine knows, those of a store like `theme` above: a key used only by Vue `useState` calls is not one of them. The family site explains the engine and how the frameworks share it: [outside your components](https://smart-state.luigimicca.com/docs/outside-react) and [one memory, every framework](https://smart-state.luigimicca.com/docs/one-memory).
+`@smart-state/core` is already installed with `@smart-state/vue`; add it to your own `package.json` if you import it. The family site explains the engine and how the frameworks share it: [outside your components](https://smart-state.luigimicca.com/docs/outside-react) and [one memory, every framework](https://smart-state.luigimicca.com/docs/one-memory).

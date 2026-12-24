@@ -121,8 +121,9 @@ const [theme] = useState<'light' | 'dark'>('light', persisted('theme'))
 | `StorageKeySource` | `string \| Ref<string> \| ComputedRef<string> \| (() => string)` |
 | `UseStateReturn<T>` | `[Ref<UnwrapRef<T>>, SetState<T>, UseStateControls]` |
 | `SetState<T>` | `(next: T \| ((current: T) => T)) => void` |
-| `UseStateControls` | `{ reset, clear, flush }` |
-| `StorageLike` | `getItem`, `setItem` and `removeItem`, synchronous. |
+| `UseStateControls` | `reset`, `clear`, `flush`, `hydrated`, `onHydrated`, `whenHydrated`, `rehydrate`, `persistent` |
+| `AsyncStorageLike` | `getItem`, `setItem` and `removeItem`, sync or async, and an optional `name`: what `storage` takes. |
+| `StorageLike` | The same, synchronous only. |
 | `Serializer<T>` | `{ read(raw: string): T; write(value: T): string }` |
 | `StandardSchemaV1<Input, Output>` | The Standard Schema v1 interface. |
 | `StandardSchemaResult<Output>` | What a schema's `validate` returns. |

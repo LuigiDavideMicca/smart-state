@@ -19,14 +19,16 @@ const [session, setSession] = createSmartState<string | null>(null, {
 
 ## Counted from the last write
 
-The clock starts at the last write, and every write starts it again. Reading doesn't. It is a sliding expiry: a value the user keeps changing stays, a value left alone goes. For a fixed deadline from the first write, write once and leave it.
+The clock starts at the last write, and every write starts it again. Reading doesn't. Setting the value it already holds counts as a write. It is a sliding expiry: a value the user keeps changing stays, a value left alone expires. For a fixed deadline from the first write, write once and leave it.
 
 ## What expiry does
 
 - **On time, in memory.** A timer fires when the value expires. The accessor returns the initial value, and the effects and JSX that read it update, with no reload and no polling of your own. Every open tab holding the key does the same, since each reads the same deadline.
-- **On the next read, in storage.** An expired entry is removed from storage the next time it is read, and that read gets the initial value.
+- **In storage.** An open tab removes the expired entry on time, unless another tab renewed it. One that expired while no tab was open is removed the next time it is read, and that read gets the initial value.
 
 A `ttl` longer than the 24.8 days a single `setTimeout` can wait is handled: the timer waits in steps, and an open tab still resets on time.
+
+`onExpire` is called when the value expires in an open tab, and when a read finds an entry that expired in the meantime: `createSmartState('', { …, onExpire: () => location.assign('/login') })`.
 
 ## Showing what is left
 

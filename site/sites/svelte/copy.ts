@@ -3,14 +3,14 @@ import type { SiteCopy } from "@/lib/copy";
 export const copy: SiteCopy = {
   title: "@smart-state/svelte: persistent runes state for Svelte 5",
   description:
-    "smartState() for Svelte 5: a reactive .current that persists, syncs across tabs, expires, migrates and validates. A Svelte store too. SSR-safe, about 5 kB.",
+    "smartState() for Svelte 5: a reactive .current that persists, syncs across tabs, expires, migrates and validates. A Svelte store too. SSR-safe.",
   tagline: "Runes that remember: persistent, shared, expiring state for Svelte 5 and SvelteKit.",
 
   hero: {
     h1: "Runes that",
     h1em: "remember.",
     lede:
-      "smartState() gives you a .current that you read and assign like any rune. It survives a reload, can follow every tab, expires on time and upgrades old data. It is a Svelte store too, so $theme works. About 5 kB, plain JavaScript, nothing for your compiler to do.",
+      "smartState() gives you a .current that you read and assign like any rune. It survives a reload, can follow every tab, expires on time and upgrades old data. It is a Svelte store too, so $theme works. Plain JavaScript, nothing for your compiler to do.",
     code: {
       file: "Theme.svelte",
       lang: "svelte",
@@ -135,7 +135,7 @@ export const load: LayoutServerLoad = ({ request }) => ({
     },
     {
       q: "Does it work with SvelteKit and SSR?",
-      a: "Yes. On the server it renders the initial value and never touches storage, so nothing breaks and no window check is needed. In the browser it reads storage at once. For values the server must render, such as a theme, use cookieStorage() and read the cookie in a server load with readSmartCookie.",
+      a: "Yes. On the server it renders the initial value and never touches storage, so nothing breaks and no window check is needed. While the page hydrates it keeps that value, and switches to the stored one once mounted. For values the server must render, such as a theme, use cookieStorage() and read the cookie in a server load with readSmartCookie.",
     },
     {
       q: "Can I use it in a .svelte.ts module, outside components?",

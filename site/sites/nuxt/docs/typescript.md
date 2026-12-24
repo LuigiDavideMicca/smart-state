@@ -53,12 +53,12 @@ These are available without an import, like the composables:
 
 | Type | What it is |
 | --- | --- |
-| `UseSmartStateOptions<T>` | The options of `useSmartState`: `@smart-state/vue`'s, with a string `storageKey`, plus `payloadKey`. |
+| `UseSmartStateOptions<T>` | The options of `useSmartState`: `@smart-state/vue`'s, plus `payloadKey`. |
 | `StorageLike` | `getItem`, `setItem`, `removeItem`: what `storage` takes, and what `useCookieStorage()` returns. |
-| `CookieStorageOptions` | `days`, `path`, `domain`, `sameSite`, `secure`. |
+| `CookieStorageOptions` | `days`, `maxAge`, `path`, `domain`, `sameSite`, `secure`, `partitioned`. |
 | `StandardSchemaV1` | The Standard Schema interface a `schema` implements. |
 | `SetState<T>` | `(next: T \| ((current: T) => T)) => void`. |
-| `UseStateControls` | `{ reset, clear, flush }`. |
+| `UseStateControls` | `reset`, `clear`, `flush`, `hydrated`, `onHydrated`, `whenHydrated`, `rehydrate`, `persistent`. |
 
 ## Your own composables
 

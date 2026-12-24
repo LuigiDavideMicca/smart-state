@@ -1,6 +1,6 @@
 ---
 title: Hydration status
-description: "hydrated(), onHydrated() and rehydrate(), and useSmartHydrated in React: know when the stored value arrived."
+description: "Know when the stored value has arrived, from the controls or by key, in every framework."
 group: Features
 order: 110
 ---
@@ -9,12 +9,13 @@ A persisted state reads its stored value once, and that read can take time: an a
 
 ## The controls
 
-Every binding's controls carry three functions:
+Every binding's controls carry these functions:
 
 | | |
 | --- | --- |
 | `hydrated()` | `true` once the stored value has been read (or the read failed). `false` on the server, while a page hydrates and until an async storage answers. `true` from the start without persistence. |
 | `onHydrated(listener)` | Called each time a read ends, the first one included; called at once if one has already ended. Returns a function that removes the listener. |
+| `whenHydrated()` | A promise that resolves with the first read. It never resolves on the server, where nothing is read. |
 | `rehydrate()` | Reads storage again and resolves once the value is applied. |
 
 ```ts check
@@ -29,11 +30,13 @@ cart.onHydrated(() => {
 export default cart
 ```
 
-## React
+In Vue, Nuxt, Solid and Svelte, `hydrated()` is reactive: read it in a template or an effect, and it updates.
 
-`useSmartHydrated(storageKey)` re-renders when the key has hydrated:
+## By key
 
-```tsx
+Each package also has a function that follows a key, for a component that shows a state it does not hold:
+
+```tsx fw=react
 import { useSmartHydrated, useSmartState } from '@smart-state/react'
 import { indexedDBStorage } from '@smart-state/core/idb'
 
@@ -42,6 +45,65 @@ function Cart() {
   if (!useSmartHydrated('cart')) return <p>Loading your cart…</p>
   return <p>{items.length} items</p>
 }
+```
+
+```vue fw=vue
+<script setup lang="ts">
+import { useSmartHydrated, useState } from '@smart-state/vue'
+import { indexedDBStorage } from '@smart-state/core/idb'
+
+const [items] = useState<string[]>([], { persist: true, storageKey: 'cart', storage: indexedDBStorage() })
+const ready = useSmartHydrated('cart') // a read-only ref
+</script>
+
+<template>
+  <p>{{ ready ? `${items.length} items` : 'Loading your cart…' }}</p>
+</template>
+```
+
+```vue fw=nuxt
+<script setup lang="ts">
+import { indexedDBStorage } from '@smart-state/core/idb'
+
+const [items] = useSmartState<string[]>([], { persist: true, storageKey: 'cart', storage: indexedDBStorage() })
+const ready = useSmartHydrated('cart') // auto-imported
+</script>
+
+<template>
+  <p>{{ ready ? `${items.length} items` : 'Loading your cart…' }}</p>
+</template>
+```
+
+```tsx fw=solid
+import { createSmartHydrated, createSmartState } from '@smart-state/solid'
+import { indexedDBStorage } from '@smart-state/core/idb'
+
+function Cart() {
+  const [items] = createSmartState<string[]>([], { persist: true, storageKey: 'cart', storage: indexedDBStorage() })
+  const ready = createSmartHydrated('cart')
+  return <p>{ready() ? `${items().length} items` : 'Loading your cart…'}</p>
+}
+```
+
+```svelte fw=svelte
+<script lang="ts">
+  import { smartHydrated, smartState } from '@smart-state/svelte'
+  import { indexedDBStorage } from '@smart-state/core/idb'
+
+  const items = smartState<string[]>([], { persist: true, storageKey: 'cart', storage: indexedDBStorage() })
+  const ready = smartHydrated('cart')
+</script>
+
+<p>{ready.current ? `${items.current.length} items` : 'Loading your cart…'}</p>
+```
+
+```ts fw=vanilla
+import { createSmartState } from '@smart-state/core'
+import { indexedDBStorage } from '@smart-state/core/idb'
+
+const items = createSmartState<string[]>([], { persist: true, storageKey: 'cart', storage: indexedDBStorage() })
+await items.whenHydrated()
+label.textContent = `${items.get().length} items`
 ```
 
 ## Server rendering

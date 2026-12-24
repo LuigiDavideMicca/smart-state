@@ -17,6 +17,16 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./lite": {
+      "import": {
+        "types": "./dist/lite.d.ts",
+        "default": "./dist/lite.js"
+      },
+      "require": {
+        "types": "./dist/lite.d.cts",
+        "default": "./dist/lite.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -83,7 +93,7 @@
     "vue": "^3.3.0"
   },
   "devDependencies": {
-    "vue": "^3.5.47",
-    "@vue/server-renderer": "^3.5.47"
+    "vue": "^3.5.48",
+    "@vue/server-renderer": "^3.5.48"
   }
 }

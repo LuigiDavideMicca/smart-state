@@ -58,7 +58,7 @@ Vue's options are one flat object, as they always were: `persist` is a boolean, 
 
 ## Typed keys
 
-The functions that take a key (`getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `subscribeSmartState`, `useSmartSelector` and `readSmartCookie`) accept any string and a generic. Augment the registry once, with declaration merging, and every keyed API becomes typed. Augment the package you import: they all share one registry.
+The functions that take a key (`getSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `subscribeSmartState`, `loadSmartState`, the selectors and `readSmartCookie`) accept any string and a generic. Augment the registry once, with declaration merging, and every keyed API becomes typed. Augment the package you import: they all share one registry.
 
 ```ts fw=react
 declare module '@smart-state/react' {
@@ -124,9 +124,22 @@ Keys that are not in the registry still work, with a generic, so the registry ca
 
 Coming from `smart-state` 0.4? `declare module 'smart-state'` keeps working with the 0.5 compatibility release; move it to the new name when you [migrate](/migrate).
 
+## Paths
+
+`pick()` and `omit()` take the paths of the value's own fields, up to four levels deep, so a renamed field is a compile error:
+
+```ts check
+import { createSmartState, pick } from '@smart-state/core'
+
+export const account = createSmartState(
+  { user: { name: '', token: '' }, theme: 'light' },
+  { persist: true, storageKey: 'account', partialize: pick('theme', 'user.name') }
+)
+```
+
 ## The exported types
 
-Everything a wrapper needs is exported: `SmartStateOptions<T>`, `PersistOptions<T>`, `EphemeralOptions`, `DecodeOptions<T>`, `SetSmartState<T>`, `SmartStateControls`, `Serializer<T>`, `StorageLike`, `CookieStorageOptions`, `StandardSchemaV1`, `StandardSchemaResult` and the `SmartStateRegistry` interface, plus each package's own (`SmartStateReturn<T>` in React, `UseStateOptions<T>` in Vue, `SmartSignal<T>` in Solid, `SmartState<T>` in Svelte and core). Each package's page in the [API reference](/docs/api) lists them.
+Everything a wrapper needs is exported: `SmartStateOptions<T>`, `PersistOptions<T>`, `EphemeralOptions`, `DecodeOptions<T>`, `SetSmartState<T>`, `SmartStateControls`, `Serializer<T>`, `StorageLike`, `AsyncStorageLike`, `StorageRef`, `SmartStateConfig`, `CookieStorageOptions`, `StandardSchemaV1`, `StandardSchemaResult` and the `SmartStateRegistry` interface, plus each package's own (`SmartStateReturn<T>` in React, `UseStateOptions<T>` in Vue, `SmartSignal<T>` in Solid, `SmartState<T>` in Svelte and core). Each package's page in the [API reference](/docs/api) lists them.
 
 ```tsx
 import { useSmartState, type PersistOptions } from '@smart-state/react'

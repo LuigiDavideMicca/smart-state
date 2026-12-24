@@ -25,7 +25,7 @@ const [user, setUser] = createSmartState(guest, {
 })
 ```
 
-The schema runs on every read from storage and on every value that arrives from another tab. It runs synchronously: an async schema is not supported, and the initial value is used with a `console.error` that says so. The package depends on no schema library; it carries the few lines of the Standard Schema interface it needs.
+The schema runs on every read from storage and on every value that arrives from another tab. It may be async, and `migrate` too: the accessor then returns the initial value until the stored one has been checked. The package depends on no schema library; it carries the few lines of the Standard Schema interface it needs.
 
 ## A parse function
 
@@ -70,6 +70,8 @@ const [prefs, setPrefs] = createSmartState<Prefs>({ theme: 'light', density: 'no
 - Return the upgraded value, or `undefined` to discard it.
 - A migrated value is **written back once**, with the new version and its original expiry, so the next load doesn't migrate it again. Other tabs migrate on their own.
 - With a `version` and no `migrate`, values of an older version are discarded.
+
+With several versions behind you, `migrations({ 2: (old) => …, 3: (old) => … })`, exported by the package, builds a `migrate` that runs one step per version, in order.
 
 ### A value from a newer release
 

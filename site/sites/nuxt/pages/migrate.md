@@ -58,7 +58,7 @@ Components never import the composables, so they need no change. Search the proj
 ## What you might notice
 
 - **Log messages start with `[smart-state]`** instead of `[nuxt-smart-state]` or `[vue-smart-state]`. Update any log filter or test that matches on the prefix.
-- **Two error messages read the same in every package now**: a value from a newer version reports `stored version 3 of key "k" is newer than version 2`, and a schema failure `schema validation failed for key "k": …`. You only notice if you match on them in `onError`.
+- **Two error messages read the same in every package now**: a value from a newer version reports `"k": stored version 3 is newer than 2`, and a schema failure `"k": …`. You only notice if you match on them in `onError`.
 - **Other frameworks on the page follow along.** A React, Solid, Svelte or vanilla state on the same key, in the same tab (an embedded widget, a micro-frontend), now sees the Nuxt state's writes at once, and the other way round. Before, only a `BroadcastChannel` joined them, and only across tabs.
 
 ## Checklist

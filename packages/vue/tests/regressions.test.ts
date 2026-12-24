@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, watch } from 'vue'
 import { useState } from '../src/useState'
-import { cookieStorage } from '../src/cookieStorage'
+import { cookieStorage } from '@smart-state/core'
 
 const KEY = 'hunt-key'
 const flush = () => new Promise((r) => setTimeout(r, 0))

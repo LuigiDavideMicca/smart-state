@@ -14,6 +14,14 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./lite": {
+      "types": "./dist/lite.d.ts",
+      "solid": "./dist/lite.js",
+      "browser": "./dist/lite.js",
+      "node": "./dist/lite.js",
+      "import": "./dist/lite.js",
+      "default": "./dist/lite.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -22,7 +30,7 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsdown",
-    "test": "vitest run",
+    "test": "vitest run && vitest run --config vitest.solid2.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [
@@ -65,6 +73,7 @@
     "solid-js": "^1.8.0 || ^2.0.0"
   },
   "devDependencies": {
-    "solid-js": "^1.9.21"
+    "solid-js": "^1.9.21",
+    "solid-js-2": "npm:solid-js@^2.0.6"
   }
 }

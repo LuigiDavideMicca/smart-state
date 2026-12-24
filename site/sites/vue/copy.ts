@@ -6,13 +6,13 @@ import type { SiteCopy } from "@/lib/copy";
 export const copy: SiteCopy = {
   title: "@smart-state/vue: persistent, synced state for Vue 3",
   description:
-    "useState for Vue 3: a real ref that persists to localStorage or a cookie, syncs across tabs, expires, migrates and validates. About 5.5 kB, engine included.",
+    "useState for Vue 3: a real ref that persists to localStorage or a cookie, syncs across tabs, expires, migrates and validates. Its engine is included.",
   tagline: "A Vue ref that remembers: persisted, synced across tabs, with TTL, migrations and validation.",
 
   hero: {
     h1: "A ref that",
     h1em: "remembers.",
-    lede: "useState returns a real Vue ref, with a setter beside it. Give it a storageKey and it survives reloads, stays in step across components and tabs, expires on time and migrates the shapes your old releases stored. About 5.5 kB, Vue 3.2 and up.",
+    lede: "useState returns a real Vue ref, with a setter beside it. Give it a storageKey and it survives reloads, stays in step across components and tabs, expires on time and migrates the shapes your old releases stored. Vue 3.3 and up.",
     code: {
       file: "Theme.vue",
       lang: "vue",
@@ -51,7 +51,7 @@ const [theme, setTheme] = useState<'light' | 'dark'>('light', {
       },
       {
         title: "Hydrate after mount",
-        say: "In a server-rendered app, hydrate: 'mounted' renders the initial value on the server and while hydrating, then switches to the stored one. No mismatch warning, no guard in your code.",
+        say: "In a server-rendered app, the state renders the initial value on the server and while hydrating, then switches to the stored one. No mismatch warning, no guard in your code.",
         code: "hydrate: 'mounted'",
       },
       {
@@ -86,7 +86,7 @@ const [theme, setTheme] = useState<'light' | 'dark'>('light', {
       {
         tag: "persist",
         title: "Persistence",
-        say: "localStorage, sessionStorage, a cookie or any synchronous backend. Restored on load, written on change.",
+        say: "localStorage, sessionStorage, a cookie, IndexedDB or any storage of your own. Restored on load, written on change.",
         href: "/docs/persistence",
       },
       {
@@ -162,7 +162,7 @@ const [theme, setTheme] = useState<'light' | 'dark'>('light', {
     eyebrow: "Server rendering",
     h2: "Rendered on the server,",
     h2em: "hydrated without a mismatch.",
-    say: "On the server nothing touches storage, and nothing needs a typeof window check. Keep a value in a cookie and the server reads it from the request with readSmartCookie, so the HTML already holds it; keep it in localStorage and hydrate: 'mounted' switches to it right after hydration. In Nuxt, @smart-state/nuxt does both for you, payload included.",
+    say: "On the server nothing touches storage, and nothing needs a typeof window check. Keep a value in a cookie and the server reads it from the request with readSmartCookie, so the HTML already holds it; keep it in localStorage and the page switches to it right after hydration. In Nuxt, @smart-state/nuxt does both for you, payload included.",
     code: {
       file: "App.vue",
       lang: "vue",
@@ -192,7 +192,7 @@ const [sidebar] = useState(true, {
     href: "/docs/cookies-and-ssr",
   },
 
-  fair: "VueUse's useStorage is a fine composable, and if it already covers what you store, keep it. If your state lives in Pinia stores, pinia-plugin-persistedstate is the natural pick, and the two coexist with this package. @smart-state/vue is for the values that need more than a write to localStorage: an expiry, a version to migrate from, validation of what comes back, debounced writes, a key that changes, a cookie the server can read. All of it behind one call, typed, in about 5.5 kB.",
+  fair: "VueUse's useStorage is a fine composable, and if it already covers what you store, keep it. If your state lives in Pinia stores, pinia-plugin-persistedstate is the natural pick, and the two coexist with this package. @smart-state/vue is for the values that need more than a write to localStorage: an expiry, a version to migrate from, validation of what comes back, debounced writes, a key that changes, a cookie the server can read. All of it behind one call, typed.",
 
   faq: [
     {
@@ -201,7 +201,7 @@ const [sidebar] = useState(true, {
     },
     {
       q: "How is it different from VueUse's useStorage?",
-      a: "Both give you a ref backed by storage. useState adds what useStorage leaves to you: a TTL that expires the value in every open tab, versioned migrations, Standard Schema validation, debounced writes flushed when the page is hidden, a storage key that can be a ref or a getter, and cookie storage the server can read. It is one package of about 5.5 kB rather than part of a larger toolkit.",
+      a: "Both give you a ref backed by storage. useState adds what useStorage leaves to you: a TTL that expires the value in every open tab, versioned migrations, Standard Schema validation, debounced writes flushed when the page is hidden, a storage key that can be a ref or a getter, and cookie storage the server can read. It is one small package rather than part of a larger toolkit.",
     },
     {
       q: "Do I need Pinia to persist state in Vue?",
@@ -209,7 +209,7 @@ const [sidebar] = useState(true, {
     },
     {
       q: "Does it work with Nuxt and server-side rendering?",
-      a: "Yes. On the server nothing touches storage and the state starts from its initial value. For localStorage values, hydrate: 'mounted' avoids a hydration mismatch; for values the server must render, cookieStorage and readSmartCookie put the stored value in the HTML. In Nuxt, the @smart-state/nuxt module wires the cookies, the payload and the auto-imports for you.",
+      a: "Yes. On the server nothing touches storage and the state starts from its initial value. localStorage values are applied after mount while the page hydrates, so nothing mismatches; for values the server must render, cookieStorage and readSmartCookie put the stored value in the HTML. In Nuxt, the @smart-state/nuxt module wires the cookies, the payload and the auto-imports for you.",
     },
     {
       q: "Can a persisted value expire in Vue?",
@@ -224,7 +224,7 @@ const [sidebar] = useState(true, {
   closing: {
     h2: "Give your refs a",
     h2em: "memory.",
-    say: "One composable, one options object, about 5.5 kB. Start with persist and a storageKey, and add the rest when your app asks for it.",
+    say: "One composable, one options object. Start with persist and a storageKey, and add the rest when your app asks for it.",
   },
 
   docsIndex: {

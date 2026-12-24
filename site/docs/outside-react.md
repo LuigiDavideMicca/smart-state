@@ -5,11 +5,11 @@ group: Features
 order: 150
 ---
 
-Keyed state is reachable from anywhere: an event handler, an API client, a router guard, analytics glue, an island of another framework. The React, Solid, Svelte and vanilla packages all export the same five functions, from the engine they share.
+Keyed state is reachable from anywhere: an event handler, an API client, a router guard, analytics glue, an island of another framework. Every package exports the same functions, from the engine they share.
 
 ```ts
 import { clearSmartState, getSmartState, resetSmartState, setSmartState } from '@smart-state/core'
-// or from @smart-state/react, @smart-state/solid, @smart-state/svelte: the same functions
+// or from your framework's package: the same functions
 
 setSmartState('theme', 'dark') // everything using 'theme' updates
 
@@ -25,12 +25,43 @@ resetSmartState('filters') // back to the initial value, persisted
 | `resetSmartState(key)` | `reset()`: back to the initial value, persisted. |
 | `clearSmartState(key)` | `clear()`: entry removed, back to the initial value. |
 | `subscribeSmartState(key, listener)` | Calls `listener(value)` on every change; returns the unsubscribe function. |
+| `loadSmartState(key)` | A promise of the value, once storage has been read. |
+| `declareSmartState(initial, options)` | Gives a key its initial value and options, without making a state. |
+| `clearSmartStates(match?)`, `smartStateKeys()` | Every key at once: see [deleting what was stored](/docs/consent#deleting-what-was-stored). |
 
 ## A key has to be known first
 
 These functions address a key that a state has used: that is where its initial value and its options come from. Until then, `getSmartState` returns `undefined`, and `setSmartState`, `resetSmartState` and `clearSmartState` do nothing. On the server they always do nothing: the server never shares state between requests.
 
-Vue instances are not stores of the engine, so a key used only from Vue is not known to these functions; a Vue `useState` does follow every change they make to a key the engine knows.
+## Declare a key before using it
+
+When code outside components may run first, declare the key in a module of its own:
+
+```ts check
+import { declareSmartState, loadSmartState, setSmartState } from '@smart-state/core'
+
+declareSmartState('', { persist: true, storageKey: 'token', ttl: 15 * 60 * 1000 })
+
+setSmartState('token', 'abc') // works: the key is known
+
+export async function authHeader() {
+  return { authorization: `Bearer ${await loadSmartState<string>('token')}` }
+}
+```
+
+The declaration reads nothing and keeps nothing alive. `loadSmartState` waits for the first read, which matters with an [async storage](/docs/async-storage); with `localStorage` it resolves right away. On the server a declaration does nothing.
+
+## One key in two storages
+
+`'draft'` in `localStorage` and `'draft'` in `sessionStorage` are two states. By default these functions address the first one the page used. Pass where the key lives as the last argument to choose:
+
+```ts
+getSmartState('draft', { storageType: 'session' })
+setSmartState('draft', '', { storageType: 'session' })
+clearSmartState('draft', { storage: myStorage })
+```
+
+Selectors and the hydration functions take it too.
 
 ## A store without a framework
 
@@ -44,6 +75,7 @@ export const cart = createSmartState<Item[]>([], { persist: true, storageKey: 'c
 cart.subscribe((items) => (badge.textContent = String(items.length)))
 cart.set((items) => [...items, item])
 cart.get()
+cart.select((items) => items.length, (n) => (badge.title = `${n} items`)) // only when the count changes
 cart.destroy() // lets go: flushes a pending write, frees the key if nothing else uses it
 ```
 

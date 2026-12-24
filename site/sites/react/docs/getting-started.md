@@ -5,7 +5,7 @@ group: Start
 order: 10
 ---
 
-`@smart-state/react` is one hook, `useSmartState`, that starts out as `useState` and adds what real apps end up writing around it: persistence, state shared by key, cross-tab sync, expiry, migrations, validation, debounced writes and a cookie the server can read. No provider, no store to create, no third-party dependencies, about 4.6 kB min+gzip with its engine.
+`@smart-state/react` is one hook, `useSmartState`, that starts out as `useState` and adds what real apps end up writing around it: persistence, state shared by key, cross-tab sync, expiry, migrations, validation, debounced writes and a cookie the server can read. No provider, no store to create, no third-party dependencies. For a value that only needs to persist, there is a [lite entry](https://smart-state.luigimicca.com/docs/lite) on an engine about a third smaller.
 
 ## Install
 

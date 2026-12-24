@@ -1,6 +1,6 @@
 # @smart-state/vue
 
-A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3, derived from React's `useState` and grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included, readable on the server), a reactive storage key, SSR safety, zero third-party dependencies and ~5.5 kB min+gzip (engine included).
+A type-safe, reactive, persistent and cross-tab synced `useState` composable for Vue 3, derived from React's `useState` and grown up for real apps: TTL expiry, versioned migrations, schema validation, custom storage (cookies included, readable on the server), a reactive storage key, SSR safety, zero third-party dependencies and 5.1 kB min+gzip (engine included), or 3.6 kB from the [lite entry](#lite).
 
 [![npm](https://img.shields.io/npm/v/@smart-state/vue)](https://www.npmjs.com/package/@smart-state/vue)
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
@@ -23,7 +23,7 @@ npm install @smart-state/vue
 # or: pnpm add / bun add / yarn add
 ```
 
-Requires Vue `>= 3.2`.
+Requires Vue `>= 3.3`.
 
 ## Quick start
 
@@ -36,7 +36,7 @@ setCounter(5)
 setCounter((current) => current + 1) // functional updater, React-style
 ```
 
-`counter` is a regular Vue `Ref` — use it in templates and computeds as usual.
+`counter` is a regular Vue `Ref` — use it in templates and computeds as usual. The initial value can be a function, called once: `useState(() => load())`. `useSmartState` is the same function under the family's name, for files where `useState` is already something else.
 
 ## Persistence
 
@@ -60,7 +60,7 @@ const [token, setToken] = useState('', {
 })
 ```
 
-The TTL counts from the last write: every change renews it. Once it elapses the state goes back to the initial value in open tabs too, on time, and the expired entry is deleted from storage — an expired token is neither kept on screen nor left in storage. A renewal written meanwhile by another tab or instance is picked up instead.
+The TTL counts from the last write: every change renews it. Once it elapses the state goes back to the initial value in open tabs too, on time, and the expired entry is deleted from storage — an expired token is neither kept on screen nor left there. `onExpire` is called when that happens. A renewal written meanwhile by another tab or instance is picked up instead.
 
 ### With a custom serializer
 
@@ -135,6 +135,8 @@ Values persisted before versioning existed are handed to `migrate` as version `0
 
 A value stored with a version **newer** than the app's — left by a later release after a rollback — is never handed to `migrate`, which only knows older shapes: the state starts from the initial value, the error is reported to `onError`, and the stored data stays untouched until the user sets a new value. `readSmartCookie` returns `undefined` for it.
 
+With several versions behind you, `migrations()` runs one step per version, in order: `migrate: migrations({ 2: (old) => …, 3: (old) => … })`.
+
 ## Merging with defaults
 
 Added a new field to a persisted object? `mergeDefaults` fills the gaps in old data:
@@ -147,7 +149,21 @@ const [prefs] = useState({ theme: 'light', fontSize: 14 }, {
 })
 ```
 
-The merge is **shallow** and only happens when both the stored and the initial value are plain objects. Need deep or custom semantics? Pass a function: `mergeDefaults: (stored, defaults) => ({ ...defaults, ...stored, nested: { ...defaults.nested, ...stored.nested } })`. It runs after `parse`/`schema`/`migrate`.
+The merge is **shallow** and only happens when both the stored and the initial value are plain objects. Nested objects? Pass `mergeDeep`, exported here. Anything else? Pass a function, `(stored, defaults) => merged`. It runs after `parse`/`schema`/`migrate`.
+
+## Persisting part of a value
+
+```ts
+import { omit, useState } from '@smart-state/vue'
+
+const [account] = useState({ user: { name: '', token: '' }, theme: 'light' }, {
+  persist: true,
+  storageKey: 'account',
+  partialize: omit('user.token') // or pick('theme', 'user.name'), or a function
+})
+```
+
+What was left out comes back from the initial value.
 
 ## Custom storage & cookies
 
@@ -163,7 +179,9 @@ const [theme, setTheme] = useState('light', {
 })
 ```
 
-Options: `days` (365), `path` (`/`), `domain` (the current host), `sameSite` (`'lax'`) and `secure` (always on with `sameSite: 'none'`). The same options return the same storage object, so instances find each other. Share a value with your subdomains by setting `domain`:
+Create a custom storage once, in a module, and pass the same object everywhere: the object, or its `name` if it has one, says which storage a state lives in.
+
+Cookie options: `days` (365), `maxAge` in seconds (wins over `days`), `partitioned` (for a cookie in a cross-site iframe), `path` (`/`), `domain` (the current host), `sameSite` (`'lax'`) and `secure` (always on with `sameSite: 'none'`). `cookieStorage()` can be written inline: the same options return the same object. Share a value with your subdomains by setting `domain`:
 
 ```ts
 const [consent, setConsent] = useState(false, {
@@ -232,7 +250,7 @@ Within one tab, every `useState` persisting under the same storage and key stays
 
 ### BroadcastChannel
 
-`storage` events only fire for `localStorage` writes. `syncTabs: 'broadcast'` syncs through a `BroadcastChannel` named `vss:<storageKey>` instead — it works with any storage backend (cookies included) and delivers the exact written payload. On sessionStorage the channel is `vss:session:<storageKey>`, so it never mixes with the same key on localStorage, and a value received from another tab is stored in this tab's sessionStorage too, so a reload keeps it:
+`storage` events only fire for `localStorage` writes. `syncTabs: 'broadcast'` syncs through a `BroadcastChannel` named `vss:<storageKey>` instead — it works with any storage backend (cookies included) and delivers the exact written payload. A storage with a `name` has its own channel, `vss:<name>:<storageKey>` (`vss:cookie:<storageKey>` for cookies). On sessionStorage the channel is `vss:session:<storageKey>`, so it never mixes with the same key on localStorage, and a value received from another tab is stored in this tab's sessionStorage too, so a reload keeps it:
 
 ```ts
 const [cart, setCart] = useState<Item[]>([], {
@@ -246,7 +264,7 @@ Every instance of a key in a tab shares one channel, closed when the last compon
 
 ## Reset and clear
 
-The third element of the tuple gives you lifecycle controls:
+The third element of the tuple gives you the controls. Besides these three it has `hydrated()`, `onHydrated()`, `whenHydrated()`, `rehydrate()` and `persistent()` (is what I set being kept?); `hydrated()` and `persistent()` are reactive.
 
 ```ts
 const [filters, setFilters, { reset, clear, flush }] = useState(defaultFilters, {
@@ -267,7 +285,7 @@ Setting `undefined` removes the entry instead of storing it: instances in the sa
 
 On the server (Nuxt, SSG builds) storage, window listeners and cross-tab channels are skipped, and the state starts from the initial value. Two things are yours to decide:
 
-**Hydration.** The server cannot see `localStorage`, so it renders the initial value. By default the client reads storage during setup — right for client-only apps, where it means no flash — which in a server-rendered app makes the first client render differ from the server's HTML. Pass `hydrate: 'mounted'` there: the page hydrates with the initial value and switches to the stored one right after mount, without a mismatch. Set the state from `onMounted`, not from `setup()`: in this mode the stored value is read at mount and replaces a value set during setup (a warning says so), so that a stored value is never overwritten before it was read. For values the server must render correctly from the first byte, store them in a cookie and pass the server-read value as the initial value (see the cookie recipe above).
+**Hydration.** The server cannot see `localStorage`, so it renders the initial value. By default (`hydrate: 'auto'`) a component that hydrates server HTML starts from the initial value and switches to the stored one right after mount, without a mismatch; anywhere else storage is read during setup, so a client-only app never flashes. `'immediate'` always reads during setup and `'mounted'` always after mount. In a hydrating component, set the state from `onMounted`, not from `setup()`: the stored value is read at mount and replaces a value set during setup (a warning says so), so that a stored value is never overwritten before it has been read. For values the server must render correctly from the first byte, store them in a cookie and pass the server-read value as the initial value (see the cookie recipe above).
 
 **Isolation.** State created inside `setup()` belongs to one component instance, hence to one request. A store created at module level is one object shared by every request the server handles — fine in the browser, a data leak on the server. Keep per-user state inside `setup()` (or a Pinia/Nuxt per-request store) in server-rendered apps.
 
@@ -284,7 +302,7 @@ const [draft, setDraft] = useState('', {
 })
 ```
 
-When the key changes, a pending (debounced) write is flushed to the old key first, and the state lets go of it — its same-tab instances, `syncTabs` listener or channel and TTL timer. The state then reads the new key, or starts from the initial value when nothing is stored there, and from then on persists and syncs under the new key only. An empty key pauses persistence until a key is set again. Options typed as `UseStateOptions<T>` (a plain string key) keep working as before; `UseStateReactiveOptions<T>` is the type with the reactive key.
+The key may start empty: the state persists once it has one. When the key changes, a pending (debounced) write is flushed to the old key first, and the state lets go of it — its same-tab instances, `syncTabs` listener or channel and TTL timer. The state then reads the new key, or starts from the initial value when nothing is stored there, and from then on persists and syncs under the new key only. An empty key pauses persistence until a key is set again. Options typed as `UseStateOptions<T>` (a plain string key) keep working as before; `UseStateReactiveOptions<T>` is the type with the reactive key.
 
 ## Options
 
@@ -294,17 +312,19 @@ When the key changes, a pending (debounced) write is flushed to the old key firs
 | `persist`     | `boolean`                                   | `false`        | Persist to web storage (requires `storageKey`).                         |
 | `storageKey`  | `string \| Ref<string> \| () => string`     | `''`           | Storage key; a ref or getter follows a changing key.                    |
 | `storageType` | `'local' \| 'session'`                      | `'local'`      | Which storage to use. On `'session'`, cross-tab sync needs `syncTabs: 'broadcast'`. |
-| `storage`     | `StorageLike`                               | —              | Custom storage backend (e.g. `cookieStorage()`); wins over `storageType`. |
+| `storage`     | `AsyncStorageLike`                          | —              | Custom storage, sync or async (e.g. `cookieStorage()`); wins over `storageType`. |
 | `deepWatch`   | `boolean`                                   | `false`        | Persist nested mutations too, including one made just before unmount.  |
 | `syncTabs`    | `boolean \| 'storage' \| 'broadcast'`       | `false`        | Sync across tabs via `storage` events or a `BroadcastChannel`.          |
 | `ttl`         | `number`                                    | —              | Milliseconds a persisted value stays fresh.                             |
-| `writeDebounce` | `number`                                  | —              | Debounce storage writes; pending writes flush on unmount and when the page is hidden or closed. |
-| `hydrate`     | `'immediate' \| 'mounted'`                  | `'immediate'`  | Read storage during setup, or after mount to hydrate SSR pages without a mismatch. |
-| `serializer`  | `{ read(raw): T; write(value): string }`    | JSON           | Custom (de)serialization.                                               |
+| `onExpire`    | `() => void`                                | —              | Called when the value expires.                                          |
+| `writeDebounce` | `number`, or `throttle(ms)`               | —              | Debounce (`0`: once per tick) or throttle storage writes; pending writes flush on unmount and when the page is hidden or closed. |
+| `hydrate`     | `'auto' \| 'immediate' \| 'mounted'`        | `'auto'`       | When storage is read: after mount while hydrating server HTML, always during setup, or always after mount. |
+| `partialize`  | `(value) => Partial<T>`                     | —              | Persist only part of the value: `pick()`, `omit()` or a function.       |
+| `serializer`  | `{ read(raw): T; write(value): string }`    | JSON           | Custom (de)serialization, sync or async.                                               |
 | `schema`      | `StandardSchemaV1<unknown, T>`              | —              | Standard Schema (Zod 4, Valibot, ArkType…) validating restored data.    |
 | `parse`       | `(value: unknown) => T`                     | —              | Manual validation: return the value or throw. Ignored when `schema` is set. |
 | `version`     | `number`                                    | —              | Schema version of the persisted value.                                  |
-| `migrate`     | `(value, fromVersion) => T \| undefined`    | —              | Upgrade older persisted values; `undefined` discards them.              |
+| `migrate`     | `(value, fromVersion) => T \| undefined`    | —              | Upgrade older persisted values; `undefined` discards them. `migrations()` builds one from steps. |
 | `mergeDefaults` | `boolean \| (stored, defaults) => T`      | `false`        | Shallow-merge stored plain objects over the defaults, or custom merge.  |
 | `onError`     | `(error, context) => void`                  | `console.warn` | Called on read/write/sync failures (e.g. quota exceeded).               |
 
@@ -320,13 +340,13 @@ const [draft, setDraft] = useState('', {
 })
 ```
 
-A pending write is flushed when the component unmounts and when the page is hidden or closed, so the last keystroke is not lost with the tab. Same-tab instances and `'broadcast'` sync see every change at once; `storage`-event sync follows the debounced write.
+A pending write is flushed when the component unmounts and when the page is hidden or closed, so the last keystroke is not lost with the tab. Everything using the key in this tab sees each change at once; other tabs follow the write. `writeDebounce: throttle(500)` writes at once and then at most every 500 ms, for changes that come without a pause.
 
 ## How it compares
 
 | Capability                          | `@smart-state/vue` | `@vueuse/core` `useStorage` | `pinia-plugin-persistedstate` |
 | ----------------------------------- | :---------------: | :-------------------------: | :---------------------------: |
-| Bundle size (min+gzip)              | ~5.5 kB, 0 deps   | tree-shakeable, part of a large suite | small, requires Pinia |
+| Bundle size (min+gzip)              | 5.1 kB (3.6 kB lite), 0 deps | tree-shakeable, part of a large suite | small, requires Pinia |
 | React-style tuple + functional updater | ✅             | ❌ (single ref)             | ❌ (store plugin)             |
 | TTL / expiry of persisted values    | ✅                | ❌                          | ❌                            |
 | Versioned migrations                | ✅                | ❌                          | ❌                            |
@@ -342,9 +362,33 @@ A pending write is flushed when the component unmounts and when the page is hidd
 
 ## Cross-framework interop
 
-Every package of the family shares one persisted format: plain JSON when no TTL/version is set, and the envelope `{ "__vss": 1, "value": "...", "expires": …, "v": … }` otherwise, locked by byte-level fixture tests shared by all of them. A React, Solid or Svelte widget and a Vue app on the same origin (say, during an incremental migration) share persisted state, TTLs and versions out of the box, in both directions, across tabs (`syncTabs`) and live in one page: a Vue `useState` and a [`@smart-state/core`](../core) store on the same key tell each other about every write.
+Every package of the family shares one persisted format: plain JSON when no TTL/version is set, and the envelope `{ "__vss": 1, "value": "...", "expires": …, "v": … }` otherwise, locked by byte-level fixture tests shared by all of them. A React, Solid or Svelte widget and a Vue app on the same origin (say, during an incremental migration) share persisted state, TTLs and versions out of the box, in both directions, across tabs (`syncTabs`) and directly within one page, where a key is one store whatever the framework.
 
-Differences from the React binding that are on purpose: the state is a Vue `Ref` you can also assign and mutate (`deepWatch` persists nested edits), the storage key can be reactive, `hydrate: 'mounted'` exists for SSR without a mismatch, each instance keeps its own initial value (React shares the first one), there is no lazy initializer, and the by-key functions (`getSmartState` & co.) belong to the core stores, so they are not exported here.
+Deliberate differences from the React binding: the state is a Vue `Ref` you can also assign and mutate (`deepWatch` persists nested edits), the storage key can be reactive, and `hydrate` lets you choose when storage is read.
+
+## By key, slices and status
+
+```ts
+import { clearSmartState, setSmartState, useSmartHydrated, useSmartSelector } from '@smart-state/vue'
+
+const itemCount = useSmartSelector<Cart, number>('cart', (cart) => cart?.items.length ?? 0) // a read-only ref
+const ready = useSmartHydrated('cart') // false until the stored value has been read
+
+setSmartState('theme', 'dark') // from anywhere in the browser: a router guard, an API client
+clearSmartState('token')
+```
+
+`getSmartState`, `resetSmartState` and `subscribeSmartState` complete the set. They address a key a state has used. A selector that builds an object or an array needs `shallowEqual` as its third argument. When one key lives in two storages, the last argument says which: `{ storageType: 'session' }` or `{ storage }`.
+
+Also exported: `loadSmartState` and `declareSmartState` (a key without a component), `clearSmartStates` and `smartStateKeys` (every key), `pauseSmartStates` and `resumeSmartStates` ([cookie consent](https://smart-state.luigimicca.com/docs/consent)), `configureSmartState` ([a key prefix, one `onError`, workers](https://smart-state.luigimicca.com/docs/app-settings)), `memoryStorage`, `fallbackStorage` and `refreshStorage`, `readSmartCookieAsync`, and the helpers `pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle` and `migrations`.
+
+## Lite
+
+`@smart-state/vue/lite` has the same functions on an engine about a third smaller: a value, a synchronous storage, a serializer and `syncTabs` over the `storage` event. It has no `ttl`, versions, validation, debounce, `partialize`, `BroadcastChannel` or async storage: those options are ignored, with a warning in development. If anything on the page uses a main entry, the full engine serves every state. [More](https://smart-state.luigimicca.com/docs/lite).
+
+## Opt-in entries of the core
+
+`@smart-state/core/url` ([state in the URL](https://smart-state.luigimicca.com/docs/url-state)), `/history` ([undo and redo](https://smart-state.luigimicca.com/docs/history)), `/idb` ([IndexedDB](https://smart-state.luigimicca.com/docs/async-storage)), `/serializers`, `/compress`, `/crypto` and `/devtools` work with this package as they are.
 
 ## As a plugin
 
@@ -357,6 +401,10 @@ app.use(SmartStatePlugin)
 ```
 
 Components can then call `this.$useSmartState(...)` (Options API). With `<script setup>`, importing `useState` directly is the recommended path.
+
+## Moving from 1.0 to 1.1
+
+`useState` now calls a function given as the initial value, and each custom storage keeps its own state. The list is in [moving to 1.1](https://smart-state.luigimicca.com/docs/migrate-1.1).
 
 ## Migrating from `vue-smart-state`
 

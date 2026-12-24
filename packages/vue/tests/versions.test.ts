@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick } from 'vue'
 import { useState } from '../src/useState'
-import { readSmartCookie } from '../src/cookieStorage'
+import { readSmartCookie } from '@smart-state/core'
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 

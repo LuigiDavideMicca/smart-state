@@ -37,6 +37,18 @@
       "@smart-state/core/devtools": [
         "./packages/core/src/devtools.ts"
       ],
+      "@smart-state/core/lite": [
+        "./packages/core/src/lite.ts"
+      ],
+      "@smart-state/core/url": [
+        "./packages/core/src/url.ts"
+      ],
+      "@smart-state/core/compress": [
+        "./packages/core/src/compress.ts"
+      ],
+      "@smart-state/core/history": [
+        "./packages/core/src/history.ts"
+      ],
       "@smart-state/vue": [
         "./packages/vue/src/index.ts"
       ],

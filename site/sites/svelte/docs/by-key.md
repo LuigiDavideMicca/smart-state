@@ -32,13 +32,15 @@ export function preferDark() {
 | `clearSmartState(key)` | `clear()`: entry removed, back to the initial value. |
 | `subscribeSmartState(key, listener)` | Calls `listener(value)` on every change; returns the unsubscribe function. |
 
-They act on the key in the storage the first state on that key was created with: `localStorage`, `sessionStorage` or a custom backend.
+They act on the first storage the key was used in. Pass `{ storageType: 'session' }` or `{ storage }` as the last argument to choose another.
+
+The functions the whole family shares are exported too: `loadSmartState` and `declareSmartState`, `clearSmartStates` and `smartStateKeys`, `pauseSmartStates` and `resumeSmartStates` ([cookie consent](https://smart-state.luigimicca.com/docs/consent)), `configureSmartState` ([a key prefix, one `onError`](https://smart-state.luigimicca.com/docs/app-settings)), `memoryStorage`, `fallbackStorage` and `refreshStorage`, `readSmartCookieAsync`, and the helpers `pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle` and `migrations`. The [family's reference](https://smart-state.luigimicca.com/docs/api#functions) describes each one.
 
 ## A key has to be known first
 
 These functions address a key that a `smartState` has already used in this page: that is where its initial value, its storage and its options come from. Until then, `getSmartState` returns `undefined`, and the setters do nothing.
 
-In practice the components that show a value create its state early, so a logout handler finds every key it clears. If a function might run before anything has used a key, import the module that creates the state first: a module-level `export const cart = smartState(…)` makes the key known as soon as the module loads.
+In practice the components that show a value create its state early, so a logout handler finds every key it clears. If a function might run before anything has used a key, declare the key in a module of its own with `declareSmartState(initial, options)`.
 
 On the server they always do nothing, and `getSmartState` returns `undefined`: the server never shares state between requests. Call them from the browser, in event handlers, effects or browser-only code.
 
@@ -58,10 +60,10 @@ Inside a component you rarely need it: read `.current` of a state on the same ke
 
 ## The core, for code with no component
 
-`smartState` lives while something reads it. For a store that should stay alive on its own, with its debounced writes, its ttl timer and its tab sync running whether or not anything subscribes, the engine's `createSmartState` is the tool. Install `@smart-state/core` (it is already in your dependency tree, but list in `package.json` what you import):
+`smartState` lives while something reads it, and for a second after. For a store that should stay alive on its own, with its debounced writes, its ttl timer and its tab sync running whether or not anything subscribes, the engine's `createSmartState` is the tool. The package exports it:
 
 ```ts title=src/lib/telemetry.ts
-import { createSmartState } from '@smart-state/core'
+import { createSmartState } from '@smart-state/svelte'
 
 export const queue = createSmartState<string[]>([], {
   persist: true,

@@ -1,5 +1,6 @@
 // @smart-state/core/devtools: keyed states in the Redux DevTools extension.
-import { onAnyChange, setSmartState } from './store'
+import { registry } from './registry'
+import { onAnyChange, resetSmartState, setSmartState } from './keyed'
 
 export interface DevtoolsOptions {
   /** The instance name shown in the extension. Default: `smart-state`. */
@@ -32,6 +33,9 @@ export function connectDevtools(options: DevtoolsOptions = {}): () => void {
   const state: Record<string, unknown> = {}
   const shown = (key: string): boolean => !options.keys || options.keys.includes(key)
   let travelling = false
+  for (const store of registry.stores.values()) {
+    if (store.key !== undefined && shown(store.key)) state[store.key] = store.get()
+  }
   connection.init(state)
   const stop = onAnyChange((key, value) => {
     if (!shown(key)) return
@@ -43,9 +47,10 @@ export function connectDevtools(options: DevtoolsOptions = {}): () => void {
     if (message.type !== 'DISPATCH' || (jump !== 'JUMP_TO_STATE' && jump !== 'JUMP_TO_ACTION') || !message.state) return
     travelling = true
     try {
-      for (const [key, value] of Object.entries(JSON.parse(message.state) as Record<string, unknown>)) {
-        if (shown(key)) setSmartState(key, value)
-      }
+      const past = JSON.parse(message.state) as Record<string, unknown>
+      for (const [key, value] of Object.entries(past)) if (shown(key)) setSmartState(key, value)
+      // a state first seen after that moment was not there yet
+      for (const key of Object.keys(state)) if (!(key in past)) resetSmartState(key)
     } finally {
       travelling = false
     }

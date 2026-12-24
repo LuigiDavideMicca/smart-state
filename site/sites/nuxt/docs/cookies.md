@@ -55,10 +55,12 @@ useCookieStorage(options?: CookieStorageOptions): StorageLike
 | Option | Default | |
 | --- | --- | --- |
 | `days` | `365` | Days until the cookie expires. |
+| `maxAge` | none | Seconds until the cookie expires. Wins over `days`. |
 | `path` | `'/'` | Cookie path. |
 | `domain` | the current host | e.g. `'.example.com'`, to share the cookie with subdomains. |
 | `sameSite` | `'lax'` | `'lax'`, `'strict'` or `'none'`. |
 | `secure` | `false` | The `Secure` attribute; always added with `sameSite: 'none'`. |
+| `partitioned` | `false` | The `Partitioned` attribute, for a cookie used in an iframe on another site. Turns `Secure` on. |
 
 Options a call does not give come from [`smartState.cookie`](/docs/module-options#cookie) in `nuxt.config`, then from the defaults above.
 
@@ -96,7 +98,7 @@ export default defineEventHandler((event) => {
 })
 ```
 
-It returns `undefined` when the cookie is missing, expired or rejected.
+It returns `undefined` when the cookie is missing, expired or rejected. With an async schema or serializer, use `await readSmartCookieAsync(…)`. If you set the module's `prefix`, call `configureSmartState({ prefix })` in a Nitro plugin: a route handler does not go through the module.
 
 ## `cookieStorage()`, for comparison
 

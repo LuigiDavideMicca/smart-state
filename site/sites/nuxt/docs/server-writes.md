@@ -52,6 +52,8 @@ A state first used outside a component, as here, is kept for the life of the app
 
 The value goes out in the same format as in the browser: plain JSON, or the envelope with the `expires` of a `ttl` and the `v` of a `version`. The browser reads it back as if it had written it.
 
+`partialize` applies here as in the browser. It did not in 1.0: a server write put the whole value in the cookie. If you used it to keep a sensitive field out, read [moving to 1.1](https://smart-state.luigimicca.com/docs/migrate-1.1#security-partialize-in-nuxt).
+
 ## What the server leaves out
 
 - **A write that changes nothing.** If the storage already holds the exact string (the request carried the same cookie), no `Set-Cookie` is sent. With a `ttl` it is sent anyway, because the write renews the expiry.
