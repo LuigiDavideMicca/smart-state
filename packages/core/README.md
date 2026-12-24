@@ -70,7 +70,7 @@ clearSmartState('token') // on logout: entry removed, every user back to its ini
 const stop = subscribeSmartState<'light' | 'dark'>('theme', (theme) => console.log(theme))
 ```
 
-They address a key a store has used (the options are remembered after it was freed). Before that, `getSmartState` returns `undefined` and the setters do nothing; on the server too. `declareSmartState(initial, options)` makes a key known without a state, and `loadSmartState(key)` resolves with its value once storage has been read. When one key lives in two storages, the last argument says which: `getSmartState('draft', { storageType: 'session' })`.
+They address a key a store has used (the options are remembered after it has been freed). Before that, `getSmartState` returns `undefined` and the setters do nothing; on the server that is always so. `declareSmartState(initial, options)` makes a key known without a state, and `loadSmartState(key)` resolves with its value once storage has been read. When one key lives in two storages, the last argument says which: `getSmartState('draft', { storageType: 'session' })`.
 
 Also exported: `loadSmartState` and `declareSmartState` (a key without a component), `clearSmartStates` and `smartStateKeys` (every key), `pauseSmartStates` and `resumeSmartStates` ([cookie consent](https://smart-state.luigimicca.com/docs/consent)), `configureSmartState` ([a key prefix, one `onError`, workers](https://smart-state.luigimicca.com/docs/app-settings)), `memoryStorage`, `fallbackStorage` and `refreshStorage`, `readSmartCookieAsync`, and the helpers `pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle` and `migrations`.
 

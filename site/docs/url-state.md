@@ -30,7 +30,7 @@ Pass it as `storage` in any package. The rest of the URL, other parameters inclu
 | `in` | `'search'` | `'search'` for the query string, `'hash'` for the part after `#`. |
 | `history` | `'replace'` | `'replace'` rewrites the current history entry. `'push'` adds one per write, so the back button undoes the change. |
 
-The state follows the back and forward buttons. Calls with the same options return the same storage, so writing `urlStorage()` inline is fine. Use one `history` mode per key: `'replace'` and `'push'` on one key are the same state, and the first one used decides.
+The state follows the back and forward buttons. Calls with the same options return the same storage, so writing `urlStorage()` inline is fine. Use one `history` mode per key: `'replace'` and `'push'` on one key are the same state, and which of the two applies depends on the order of the calls.
 
 ## Readable values
 

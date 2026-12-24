@@ -66,7 +66,7 @@ import { createSmartSelector } from '@smart-state/solid'
 const accent = createSmartSelector<Prefs, string>('prefs', (prefs) => prefs?.accent ?? 'azure')
 ```
 
-The selector sees `undefined` until a state uses the key, on the server and while hydrating. One that builds an object or an array wants `shallowEqual`, exported by the package, as its third argument.
+The selector sees `undefined` until a state uses the key, on the server and while hydrating. One that builds an object or an array needs `shallowEqual`, exported by the package, as its third argument.
 
 ## Owners and cleanup
 

@@ -64,7 +64,7 @@ const itemCount = createSmartSelector<Cart, number>('cart', (cart) => cart?.item
 const ready = createSmartHydrated('cart')
 ```
 
-Both follow a key without holding its state, and return accessors. `itemCount()` changes only when the count does; a selector that builds an object or an array wants `shallowEqual` as its third argument. `ready()` is `false` on the server, while hydrating and until an async storage answers.
+Both follow a key without holding its state, and return accessors. `itemCount()` changes only when the count does; a selector that builds an object or an array needs `shallowEqual` as its third argument. `ready()` is `false` on the server, while hydrating and until an async storage answers.
 
 ## SSR (SolidStart)
 

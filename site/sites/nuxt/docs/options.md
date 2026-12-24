@@ -38,7 +38,7 @@ A state with no `storageKey` can still be shared and carried in the payload: giv
 | --- | --- | --- | --- |
 | `ttl` | `number` | none | Milliseconds a stored value stays fresh, counted from the last write. When it runs out, the state goes back to the initial value in every open tab, and the entry is deleted. |
 | `onExpire` | `() => void` | none | Called in the browser when the value expires. |
-| `writeDebounce` | `number`, or `throttle(ms)` | none | Wait this many milliseconds after the last change before writing, or write at most every so many with `throttle` from `@smart-state/vue`. A pending write is flushed on unmount, when the page is hidden or closed, and by `flush()`. Ignored on the server. |
+| `writeDebounce` | `number`, or `throttle(ms)` | none | Wait this many milliseconds after the last change before writing, or, with `throttle` from `@smart-state/vue`, write at most once in that time. A pending write is flushed on unmount, when the page is hidden or closed, and by `flush()`. Ignored on the server. |
 
 ## Trusting what was stored
 

@@ -31,7 +31,7 @@ The same options, with the same names and meanings, in every package.
 | `syncTabs` | `boolean \| 'storage' \| 'broadcast'` | `false` | [Cross-tab sync](/docs/cross-tab-sync). |
 | `ttl` | `number` (ms) | | [Expiry](/docs/ttl), counted from the last write. |
 | `onExpire` | `() => void` | | Called when the value expires in an open tab, or is found expired in storage. |
-| `writeDebounce` | `number` (ms), or `throttle(ms)` | | [Debounced writes](/docs/debounce-and-flush). `0` joins the writes of one tick; `throttle(ms)` writes at most every so many milliseconds. |
+| `writeDebounce` | `number` (ms), or `throttle(ms)` | | [Debounced writes](/docs/debounce-and-flush). `0` joins the writes of one tick; `throttle(ms)` writes at most once every `ms` milliseconds. |
 | `partialize` | `(value) => Partial<T>`, `pick()`, `omit()` | | [Persist only part](/docs/serializers#persisting-part-of-a-value) of the value. |
 | `serializer` | `{ read, write }` | JSON | Custom (de)serialization, sync or async. |
 | `schema` | Standard Schema | | [Validation](/docs/validation-and-migrations) of stored and synced values. Wins over `parse`. |

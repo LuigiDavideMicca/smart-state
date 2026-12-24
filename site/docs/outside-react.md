@@ -49,7 +49,7 @@ export async function authHeader() {
 }
 ```
 
-It reads nothing and keeps nothing alive. `loadSmartState` waits for the first read, which matters with an [async storage](/docs/async-storage); with `localStorage` it resolves right away. On the server a declaration does nothing.
+The declaration reads nothing and keeps nothing alive. `loadSmartState` waits for the first read, which matters with an [async storage](/docs/async-storage); with `localStorage` it resolves right away. On the server a declaration does nothing.
 
 ## One key in two storages
 

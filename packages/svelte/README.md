@@ -72,7 +72,7 @@ const token = smartState('', { persist: true, storageKey: 'token', ttl: 15 * 60_
 {#if ready.current}<span>{itemCount.current}</span>{/if}
 ```
 
-Both follow a key without holding its state. They have a reactive `.current` and are stores too (`$itemCount`). A selector that builds an object or an array wants `shallowEqual` as its third argument.
+Both follow a key without holding its state. They have a reactive `.current` and are stores too (`$itemCount`). A selector that builds an object or an array needs `shallowEqual` as its third argument.
 
 ## SSR (SvelteKit)
 

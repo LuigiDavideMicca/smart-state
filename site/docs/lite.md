@@ -46,7 +46,7 @@ const theme = createSmartState('light', { persist: true, storageKey: 'theme', sy
 
 ## Sizes
 
-Minified and gzipped, for the import an app writes, with the engine included and the framework left out:
+Minified and gzipped, for each package's main import, with the engine included and the framework left out:
 
 | Package | Main entry | `/lite` |
 | --- | --- | --- |

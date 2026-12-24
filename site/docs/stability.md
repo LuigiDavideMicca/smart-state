@@ -42,7 +42,7 @@ Each listed version is tested: unit tests and the conformance suite on the lates
 
 ## What 1.1 changed
 
-1.1 is a minor, and it changed a few behaviours that an app could rely on. We judged each one a bug, but you may notice them:
+1.1 is a minor release, and it changed a few behaviours that an app could rely on. We judged each one a bug, but you may notice them:
 
 - two custom storages on one key are two states, where 1.0 mixed them;
 - a named storage (IndexedDB, cookies) uses a new broadcast channel, so tabs on 1.0 and 1.1 do not hear each other there until the old one reloads;
@@ -50,7 +50,7 @@ Each listed version is tested: unit tests and the conformance suite on the lates
 - writing the same value renews a `ttl`;
 - Vue's `useState` calls a function given as the initial value.
 
-No export of a public entry was removed, and the stored format is the same. The details, and what to check in your code, are in [moving to 1.1](/docs/migrate-1.1).
+No public entry lost an export, and the stored format is the same. The details, and what to check in your code, are in [moving to 1.1](/docs/migrate-1.1).
 
 ## Deprecations
 

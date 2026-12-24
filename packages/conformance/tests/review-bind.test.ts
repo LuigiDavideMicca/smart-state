@@ -20,7 +20,7 @@ it('SO2: solid persistent() reacts to a failed write', async () => {
   const storage = { getItem: () => null, setItem: () => { throw new Error('quota') }, removeItem: () => {} }
   const stop = createRoot((d) => { const [, s, c] = solidState('init', { persist: true, storageKey: 'so2', storage, writeDebounce: 10, onError: () => {} }); set = s; createEffect(() => void seen.push(c.persistent())); return d })
   await wait(5); set('x'); await wait(40); stop()
-  expect(seen.at(-1)).toBe(false)
+  expect(seen[seen.length - 1]).toBe(false)
 })
 it('VQ1: vue, two setState in a tick back to the same value, then assignments', async () => {
   const scope = effectScope()

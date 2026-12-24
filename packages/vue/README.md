@@ -60,7 +60,7 @@ const [token, setToken] = useState('', {
 })
 ```
 
-The TTL counts from the last write: every change renews it. Once it elapses the state goes back to the initial value in open tabs too, on time, and the expired entry is deleted from storage; `onExpire` is called when that happens — an expired token is neither kept on screen nor left in storage. A renewal written meanwhile by another tab or instance is picked up instead.
+The TTL counts from the last write: every change renews it. Once it elapses the state goes back to the initial value in open tabs too, on time, and the expired entry is deleted from storage — an expired token is neither kept on screen nor left there. `onExpire` is called when that happens. A renewal written meanwhile by another tab or instance is picked up instead.
 
 ### With a custom serializer
 
@@ -285,7 +285,7 @@ Setting `undefined` removes the entry instead of storing it: instances in the sa
 
 On the server (Nuxt, SSG builds) storage, window listeners and cross-tab channels are skipped, and the state starts from the initial value. Two things are yours to decide:
 
-**Hydration.** The server cannot see `localStorage`, so it renders the initial value. By default (`hydrate: 'auto'`) a component that hydrates server HTML starts from the initial value and switches to the stored one right after mount, without a mismatch; anywhere else storage is read during setup, so a client-only app never flashes. `'immediate'` always reads during setup and `'mounted'` always after mount. In a hydrating component, set the state from `onMounted`, not from `setup()`: the stored value is read at mount and replaces a value set during setup (a warning says so), so that a stored value is never overwritten before it was read. For values the server must render correctly from the first byte, store them in a cookie and pass the server-read value as the initial value (see the cookie recipe above).
+**Hydration.** The server cannot see `localStorage`, so it renders the initial value. By default (`hydrate: 'auto'`) a component that hydrates server HTML starts from the initial value and switches to the stored one right after mount, without a mismatch; anywhere else storage is read during setup, so a client-only app never flashes. `'immediate'` always reads during setup and `'mounted'` always after mount. In a hydrating component, set the state from `onMounted`, not from `setup()`: the stored value is read at mount and replaces a value set during setup (a warning says so), so that a stored value is never overwritten before it has been read. For values the server must render correctly from the first byte, store them in a cookie and pass the server-read value as the initial value (see the cookie recipe above).
 
 **Isolation.** State created inside `setup()` belongs to one component instance, hence to one request. A store created at module level is one object shared by every request the server handles — fine in the browser, a data leak on the server. Keep per-user state inside `setup()` (or a Pinia/Nuxt per-request store) in server-rendered apps.
 
@@ -362,9 +362,9 @@ A pending write is flushed when the component unmounts and when the page is hidd
 
 ## Cross-framework interop
 
-Every package of the family shares one persisted format: plain JSON when no TTL/version is set, and the envelope `{ "__vss": 1, "value": "...", "expires": …, "v": … }` otherwise, locked by byte-level fixture tests shared by all of them. A React, Solid or Svelte widget and a Vue app on the same origin (say, during an incremental migration) share persisted state, TTLs and versions out of the box, in both directions, across tabs (`syncTabs`) and live in one page, where a key is one store whatever the framework.
+Every package of the family shares one persisted format: plain JSON when no TTL/version is set, and the envelope `{ "__vss": 1, "value": "...", "expires": …, "v": … }` otherwise, locked by byte-level fixture tests shared by all of them. A React, Solid or Svelte widget and a Vue app on the same origin (say, during an incremental migration) share persisted state, TTLs and versions out of the box, in both directions, across tabs (`syncTabs`) and directly within one page, where a key is one store whatever the framework.
 
-Differences from the React binding that are on purpose: the state is a Vue `Ref` you can also assign and mutate (`deepWatch` persists nested edits), the storage key can be reactive, and `hydrate` lets you choose when storage is read.
+Deliberate differences from the React binding: the state is a Vue `Ref` you can also assign and mutate (`deepWatch` persists nested edits), the storage key can be reactive, and `hydrate` lets you choose when storage is read.
 
 ## By key, slices and status
 
@@ -378,7 +378,7 @@ setSmartState('theme', 'dark') // from anywhere in the browser: a router guard, 
 clearSmartState('token')
 ```
 
-`getSmartState`, `resetSmartState` and `subscribeSmartState` complete the set. They address a key a state has used. A selector that builds an object or an array wants `shallowEqual` as its third argument. When one key lives in two storages, the last argument says which: `{ storageType: 'session' }` or `{ storage }`.
+`getSmartState`, `resetSmartState` and `subscribeSmartState` complete the set. They address a key a state has used. A selector that builds an object or an array needs `shallowEqual` as its third argument. When one key lives in two storages, the last argument says which: `{ storageType: 'session' }` or `{ storage }`.
 
 Also exported: `loadSmartState` and `declareSmartState` (a key without a component), `clearSmartStates` and `smartStateKeys` (every key), `pauseSmartStates` and `resumeSmartStates` ([cookie consent](https://smart-state.luigimicca.com/docs/consent)), `configureSmartState` ([a key prefix, one `onError`, workers](https://smart-state.luigimicca.com/docs/app-settings)), `memoryStorage`, `fallbackStorage` and `refreshStorage`, `readSmartCookieAsync`, and the helpers `pick`, `omit`, `mergeDeep`, `shallowEqual`, `throttle` and `migrations`.
 

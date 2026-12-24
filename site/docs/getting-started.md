@@ -194,5 +194,5 @@ In the React, Solid, Svelte and vanilla packages, `persist: true` *requires* `st
 - [TTL](/docs/ttl): values that expire on their own.
 - [Validation and migrations](/docs/validation-and-migrations): treat storage as untrusted input.
 - [Cookies and SSR](/docs/cookies-and-ssr): render the stored value from the first byte.
-- [The lite entries](/docs/lite): the same API at about a third smaller.
+- [The lite entries](/docs/lite): the same API on an engine about a third smaller.
 - [API reference](/docs/api): every package, every export, every option.

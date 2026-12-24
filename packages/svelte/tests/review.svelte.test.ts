@@ -14,7 +14,7 @@ it('LM: a set to the stored value while the server view shows reaches the page',
   expect(seen).toEqual(['light'])
   theme.current = 'dark'
   await wait(20); flushSync()
-  expect(seen.at(-1)).toBe('dark'); stop()
+  expect(seen[seen.length - 1]).toBe('dark'); stop()
 })
 it('SV1: hydrated() turns true with nothing stored', async () => {
   const storage = { getItem: () => wait(5).then(() => null), setItem: async () => {}, removeItem: async () => {} }
@@ -26,7 +26,7 @@ it('SV2: persistent() is reactive', async () => {
   const storage = { getItem: () => null, setItem: () => { throw new Error('quota') }, removeItem: () => {} }
   const s = smartState('i', { persist: true, storageKey: 'sv2', storage, writeDebounce: 5, onError: () => {} })
   const { seen, stop } = follow(() => [s.current, s.persistent()].join()); s.current = 'x'; flushSync(); await wait(30); flushSync()
-  expect(seen.at(-1)).toBe('x,false'); stop()
+  expect(seen[seen.length - 1]).toBe('x,false'); stop()
 })
 it('SV3: $derived reads of a state and a selector', async () => {
   localStorage.setItem('sv3', '5')
@@ -36,5 +36,5 @@ it('SV3: $derived reads of a state and a selector', async () => {
   const seen: unknown[] = []
   const stop = $effect.root(() => { const d = $derived(sel.current + 1); const e = $derived(h.current); $effect(() => void seen.push([d, e].join())) })
   flushSync(); core.setSmartState('sv3', 7); flushSync(); await wait(20); flushSync()
-  console.log('SV3', JSON.stringify(seen)); expect(seen.at(-1)).toBe('15,true'); stop()
+  console.log('SV3', JSON.stringify(seen)); expect(seen[seen.length - 1]).toBe('15,true'); stop()
 })

@@ -22,11 +22,11 @@ Every package exports it. In Nuxt, set the prefix with the module's [`prefix` op
 
 ## A prefix for every key
 
-With `prefix: 'shop:'`, a state with `storageKey: 'theme'` is stored as `shop:theme`. Your code keeps writing `'theme'`. It keeps two apps on one origin apart, and lets [`clearSmartStates`](/docs/consent#deleting-what-was-stored) find everything the app stored.
+With `prefix: 'shop:'`, a state with `storageKey: 'theme'` is stored as `shop:theme`. Your code keeps writing `'theme'`. The prefix keeps two apps on one origin apart, and lets [`clearSmartStates`](/docs/consent#deleting-what-was-stored) find everything the app stored.
 
 - `readSmartCookie` and `readSmartUrl` use the prefix too, so configure it on the server as well. In Next.js, `@smart-state/react/server` exports `configureSmartState`.
 - Broadcast channels carry the prefixed key, so the two apps do not hear each other.
-- Adding a prefix to an app that is already live changes where it looks: values stored without it are not read any more.
+- Adding a prefix to an app that is already live changes where it looks: values stored without it are no longer read.
 
 ## One error handler
 

@@ -5,7 +5,7 @@ group: Features
 order: 90
 ---
 
-Something that shows one field of a large keyed state should not update when another field changes. Every package has a selector that takes a key, so the component does not need the state itself, only the name of it.
+Something that shows one field of a large keyed state should not update when another field changes. Every package has a selector that takes a key, so the component does not need the state itself, only its key.
 
 ```tsx fw=react
 import { useSmartSelector } from '@smart-state/react'

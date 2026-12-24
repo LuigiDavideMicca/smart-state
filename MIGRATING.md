@@ -6,9 +6,9 @@
 
 ## From 1.0 to 1.1
 
-The stored format is the same, and no export of a public entry was removed. The full page is [moving to 1.1](https://smart-state.luigimicca.com/docs/migrate-1.1); in short:
+The stored format is the same, and no public entry lost an export. The full page is [moving to 1.1](https://smart-state.luigimicca.com/docs/migrate-1.1); in short:
 
-**Security, Nuxt only.** In 1.0, `@smart-state/nuxt` ignored `partialize` when it wrote a state from the server. Fields you had left out could reach the visitor's cookie through `useCookieStorage()`. If you left out a sensitive field, update, consider the cookies already written exposed, and rotate what can be rotated. The next write from 1.1 replaces a cookie with one that respects `partialize`.
+**Security, Nuxt only.** In 1.0, `@smart-state/nuxt` ignored `partialize` when it wrote a state from the server. Fields you had left out could reach the visitor's cookie through `useCookieStorage()`. If you left out a sensitive field, update, treat the cookies already written as exposed, and rotate what can be rotated. The next write from 1.1 replaces a cookie with one that respects `partialize`.
 
 **What may need a change:**
 

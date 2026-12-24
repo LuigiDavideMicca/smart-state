@@ -1,6 +1,6 @@
 # smart-state
 
-**State that remembers, in every framework.** One small engine for state that persists (localStorage, sessionStorage, cookies or your own storage), is shared by key with no provider, stays in sync across tabs, expires with a TTL, migrates old shapes, validates what comes back (Standard Schema) and debounces its writes. It is SSR-safe, each binding is [a few kB](#sizes) with the engine included, and a lite entry is about half that.
+**State that remembers, in every framework.** One small engine for state that persists (localStorage, sessionStorage, cookies or your own storage), is shared by key with no provider, stays in sync across tabs, expires with a TTL, migrates old shapes, validates what comes back (Standard Schema) and debounces its writes. It is SSR-safe, each binding is [a few kB](#sizes) with the engine included, and a lite entry is about a third less.
 
 [![ci](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiDavideMicca/smart-state/actions/workflows/ci.yml)
 [![license](https://img.shields.io/github/license/LuigiDavideMicca/smart-state)](./LICENSE)
@@ -96,7 +96,7 @@ Then change the imports (`'smart-state'` → `'@smart-state/react'`, `'smart-sta
 
 ## Sizes
 
-What an app's bundle gains from the import it writes, engine included, framework left out (esbuild, minified, gzip level 9). CI checks a budget for each import.
+What each import adds to an app's bundle, engine included, framework left out (esbuild, minified, gzip level 9). CI checks a budget for each import.
 
 | Import | min+gzip | From `/lite` |
 | --- | --- | --- |

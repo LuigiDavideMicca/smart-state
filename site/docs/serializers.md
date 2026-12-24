@@ -48,7 +48,7 @@ export const form = createSmartState(
 
 Pass `mergeDefaults: mergeDeep` if your function leaves out nested fields. Arrays and class instances are always replaced whole.
 
-What is left out is not stored, on the browser or, from 1.1, by a server that writes with Nuxt's `useCookieStorage()`. In 1.0 the server ignored `partialize`: see [moving to 1.1](/docs/migrate-1.1#security-partialize-in-nuxt).
+What is left out is not stored, either in the browser or, from 1.1, by a server that writes with Nuxt's `useCookieStorage()`. In 1.0 the server ignored `partialize`: see [moving to 1.1](/docs/migrate-1.1#security-partialize-in-nuxt).
 
 ## Compression
 

@@ -213,7 +213,7 @@ export function ThemeToggle() {
     },
     {
       q: "How big is it?",
-      a: "The size of createSmartState with its engine is at the top of this page, measured at build time. @smart-state/solid/lite is about half that, for values that only need to persist. The @smart-state/core engine is the only dependency, and solid-js is a peer.",
+      a: "The size of createSmartState with its engine is at the top of this page, measured at build time. @smart-state/solid/lite is about a third less, for values that only need to persist. The @smart-state/core engine is the only dependency, and solid-js is a peer.",
     },
   ],
 

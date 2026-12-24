@@ -52,7 +52,7 @@ function useSmartSelector<T, S>(
 function useSmartHydrated(storageKey: string | Ref<string> | (() => string), from?: StorageRef): Readonly<Ref<boolean>>
 ```
 
-A slice of a key that changes only when the slice does, and whether the key's stored value has been read. A selector that builds an object or an array wants `shallowEqual`. `from` says which storage is meant when one key is used in two. See [selectors](https://smart-state.luigimicca.com/docs/selectors) and [hydration](https://smart-state.luigimicca.com/docs/hydration).
+A slice of a key that changes only when the slice does, and whether the key's stored value has been read. A selector that builds an object or an array needs `shallowEqual`. `from` says which storage is meant when one key is used in two. See [selectors](https://smart-state.luigimicca.com/docs/selectors) and [hydration](https://smart-state.luigimicca.com/docs/hydration).
 
 ### Other functions
 

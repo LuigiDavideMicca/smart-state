@@ -191,7 +191,7 @@ Re-render only on the slice you care about:
 const itemCount = useSmartSelector<Cart, number>('cart', (cart) => cart?.items.length ?? 0)
 ```
 
-A selector that builds an object or an array wants `shallowEqual` as its third argument. Inline selectors and `isEqual` functions are fine: the latest ones are used on every render, so selectors that close over props stay correct. A selector may mount before the component owning the key: it sees `undefined` until the owning `useSmartState` mounts, then updates. On the server and while hydrating it renders `selector(undefined)` — the same on both sides, so there is no mismatch — and switches to the stored value right after hydration. Where a value must render on the server, read it with `useSmartState`.
+A selector that builds an object or an array needs `shallowEqual` as its third argument. Inline selectors and `isEqual` functions are fine: the latest ones are used on every render, so selectors that close over props stay correct. A selector may mount before the component owning the key: it sees `undefined` until the owning `useSmartState` mounts, then updates. On the server and while hydrating it renders `selector(undefined)` — the same on both sides, so there is no mismatch — and switches to the stored value right after hydration. Where a value must render on the server, read it with `useSmartState`.
 
 `useSmartHydrated('cart')` says whether a key has read its stored value, for UI that must not show the initial one: useful with an [async storage](https://smart-state.luigimicca.com/docs/async-storage).
 

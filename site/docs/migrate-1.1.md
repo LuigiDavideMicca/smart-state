@@ -5,7 +5,7 @@ group: Reference
 order: 185
 ---
 
-Most apps move from 1.0 to 1.1 by updating the version. The stored format is the same, and no export of a public entry was removed. A few behaviours did change, and one of them fixes a leak in the Nuxt module. Read the list before you update.
+Most apps move from 1.0 to 1.1 by updating the version. The stored format is the same, and no public entry lost an export. A few behaviours did change, and one of them fixes a leak in the Nuxt module. Read the list before you update.
 
 ```bash
 npm install @smart-state/react@^1.1   # or vue, nuxt, solid, svelte, core
@@ -20,7 +20,7 @@ In 1.0, `@smart-state/nuxt` ignored `partialize` when it wrote a state **from th
 If you used `partialize` with a cookie in Nuxt to keep a sensitive field out of storage:
 
 1. Update to 1.1.
-2. Consider those fields exposed in the cookies already written: they sit on visitors' devices and travel with every request. Rotate what can be rotated, such as tokens.
+2. Treat those fields as exposed in the cookies already written: they sit on visitors' devices and travel with every request. Rotate what can be rotated, such as tokens.
 3. Clear or rewrite those cookies. The next write from 1.1 replaces a cookie with one that respects `partialize`.
 
 One thing did not change: the value a server renders still travels to the browser in the Nuxt payload, whole. `partialize` decides what is stored, not what is sent in the page. For a state with a field the page must not carry, do not set that field on the server, or pass `payloadKey: false`.
@@ -42,9 +42,9 @@ An unnamed storage written inline in two components now gives two states that do
 
 If one component is given another unnamed storage object under the same key (another account's, say), its state moves to it: writes go there and the value is read again. In 1.0 it stayed on the first.
 
-**A named storage has its own broadcast channel**: `vss:<name>:<key>` instead of `vss:<key>`. IndexedDB and cookies have a name since 1.1, so a tab still running 1.0 and a tab running 1.1 do not hear each other over a `BroadcastChannel` for states kept there. Both still read and write the same entries. It ends when the old tab reloads. `localStorage` and `sessionStorage` kept their channels.
+**A named storage has its own broadcast channel**: `vss:<name>:<key>` instead of `vss:<key>`. IndexedDB and cookies have a name since 1.1, so a tab still running 1.0 and a tab running 1.1 do not hear each other over a `BroadcastChannel` for states kept there. Both still read and write the same entries. This ends when the old tab reloads. `localStorage` and `sessionStorage` kept their channels.
 
-**An update made before an async storage answers runs on the stored value.** `set((n) => n + 1)` called while IndexedDB is still reading used to add to the initial value, and replaced what was stored. Now the updater runs on the stored value once it arrives. A plain value still wins over the stored one.
+**An update made before an async storage answers runs on the stored value.** `set((n) => n + 1)` called while IndexedDB is still reading used to add to the initial value and replace what was stored. Now the updater runs on the stored value once it arrives. A plain value still wins over the stored one.
 
 **Writing the same value renews the `ttl`.** In 1.0 it did nothing, so a session renewed with an equal value still expired.
 

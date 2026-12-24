@@ -66,7 +66,7 @@ When both are given, `schema` wins and `parse` is ignored.
 
 ### One step per version
 
-After a few releases, `migrate` has to bring every old version to the current one. `migrations()` builds it from steps, each one turning the shape of the version before into its own:
+After a few releases, `migrate` has to bring every old version to the current one. `migrations()` builds it from steps, each one turning the previous version's shape into its own:
 
 ```ts
 import { migrations } from '@smart-state/core' // or from your framework's package

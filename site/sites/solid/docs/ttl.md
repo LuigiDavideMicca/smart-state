@@ -19,7 +19,7 @@ const [session, setSession] = createSmartState<string | null>(null, {
 
 ## Counted from the last write
 
-The clock starts at the last write, and every write starts it again. Reading doesn't. Setting the value it already holds counts as a write. It is a sliding expiry: a value the user keeps changing stays, a value left alone goes. For a fixed deadline from the first write, write once and leave it.
+The clock starts at the last write, and every write starts it again. Reading doesn't. Setting the value it already holds counts as a write. It is a sliding expiry: a value the user keeps changing stays, a value left alone expires. For a fixed deadline from the first write, write once and leave it.
 
 ## What expiry does
 

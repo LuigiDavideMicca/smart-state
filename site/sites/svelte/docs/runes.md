@@ -110,7 +110,7 @@ A component that shows one field and never writes does not need the state. `smar
 <span>{itemCount.current}</span>
 ```
 
-The selector sees `undefined` until a state uses the key. One that builds an object or an array wants `shallowEqual`, exported by the package, as its third argument.
+The selector sees `undefined` until a state uses the key. One that builds an object or an array needs `shallowEqual`, exported by the package, as its third argument.
 
 ## In $derived and $effect
 

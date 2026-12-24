@@ -16,7 +16,7 @@ Browser storage is not a safe. Anything a state persists can be read by any scri
 
 If a state mixes both kinds of field, leave the sensitive one out of storage with [`partialize`](/docs/serializers#persisting-part-of-a-value).
 
-**Nuxt 1.0 ignored `partialize` when the server wrote a cookie**, so fields left out could reach the visitor's cookie. It is fixed in 1.1: see [what to do](/docs/migrate-1.1#security-partialize-in-nuxt). In every version, the value a server renders travels to the browser in the Nuxt payload whole, unless the state has `payloadKey: false`.
+**Nuxt 1.0 ignored `partialize` when the server wrote a cookie**, so fields left out could reach the visitor's cookie. It is fixed in 1.1: see [what to do](/docs/migrate-1.1#security-partialize-in-nuxt). In every version, the whole value a server renders travels to the browser in the Nuxt payload, unless the state has `payloadKey: false`.
 
 ## Before the visitor agrees
 

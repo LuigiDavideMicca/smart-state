@@ -74,7 +74,7 @@ They reach `useCookieStorage()` only. The plain `cookieStorage()`, auto-imported
 
 ## `prefix` and `lite`
 
-`prefix: 'shop:'` goes in front of every storage key, on the server and in the browser: `storageKey: 'theme'` is stored as `shop:theme`. It keeps two apps on one origin apart. Adding it to a live app means that values stored without it are not read any more.
+`prefix: 'shop:'` goes in front of every storage key, on the server and in the browser: `storageKey: 'theme'` is stored as `shop:theme`. It keeps two apps on one origin apart. Adding it to a live app means that values stored without it are no longer read.
 
 `lite: true` runs the same composables on an engine about a third smaller, for an app whose states only need to persist. `ttl`, versions, validation, `writeDebounce`, `partialize`, `mergeDefaults` and `syncTabs: 'broadcast'` are ignored there, with a warning in development, and storages must be synchronous. See [the lite engine](https://smart-state.luigimicca.com/docs/lite).
 

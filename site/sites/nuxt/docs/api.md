@@ -16,7 +16,7 @@ Everything `@smart-state/nuxt` adds to an app. The module registers auto-imports
 | `useSmartSelector`, `useSmartHydrated` | Composables | A [slice](https://smart-state.luigimicca.com/docs/selectors) of a key, and whether its stored value [has been read](https://smart-state.luigimicca.com/docs/hydration), as read-only refs. |
 | `getSmartState`, `loadSmartState`, `setSmartState`, `resetSmartState`, `clearSmartState`, `clearSmartStates`, `subscribeSmartState`, `declareSmartState` | Functions | [By key](https://smart-state.luigimicca.com/docs/outside-react), from anywhere in the browser. |
 | `pauseSmartStates`, `resumeSmartStates` | Functions | [Cookie consent](https://smart-state.luigimicca.com/docs/consent). |
-| `pick`, `omit`, `throttle`, `migrations`, `shallowEqual` | Helpers | For `partialize`, `writeDebounce`, `migrate` and selectors. Not with `lite: true`, and neither are `loadSmartState` and `fallbackStorage`. |
+| `pick`, `omit`, `throttle`, `migrations`, `shallowEqual` | Helpers | For `partialize`, `writeDebounce`, `migrate` and selectors. Not auto-imported with `lite: true`, and neither are `loadSmartState` and `fallbackStorage`. |
 | `fallbackStorage`, `refreshStorage` | Functions | [The first storage that works](https://smart-state.luigimicca.com/docs/persistence), and re-reading one that changed from outside. |
 | [`cookieStorage`](#cookiestorage) | Storage | `@smart-state/vue`'s, re-exported. |
 | `UseSmartStateOptions`, `StorageLike`, `StandardSchemaV1`, `CookieStorageOptions`, `SetState`, `UseStateControls` | Types | See [TypeScript](/docs/typescript#auto-imported-types). |
@@ -30,7 +30,7 @@ function useSmartState<T>(
 ): [Ref<UnwrapRef<T>>, SetState<T>, UseStateControls]
 ```
 
-The state, its setter, and the [controls](#the-controls). The options are `@smart-state/vue`'s and the added `payloadKey`, over the module's [defaults](/docs/module-options#defaults). See [Getting started](/docs/getting-started) and [Options](/docs/options).
+The state, its setter, and the [controls](#the-controls). The options are those of `@smart-state/vue` plus `payloadKey`, on top of the module's [defaults](/docs/module-options#defaults). See [Getting started](/docs/getting-started) and [Options](/docs/options).
 
 - **Server:** storage is read once per key per request; the value goes into the payload under `payloadKey` (or the `storageKey`); every write goes through the storage at once; `syncTabs` and `writeDebounce` are ignored. See [Writing on the server](/docs/server-writes).
 - **Browser:** `@smart-state/vue`'s state, with the real initial value; the payload fills in when storage holds nothing usable, once `schema` or `parse` accepts it; storage the server could not read is applied after mount while the page hydrates. See [Payload and hydration](/docs/payload-and-hydration).
