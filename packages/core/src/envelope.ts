@@ -22,6 +22,8 @@ export interface Serializer<T> {
 
 /** Minimal synchronous storage contract; `localStorage`-compatible. */
 export interface StorageLike {
+  readonly name?: string
+  watch?: (listener: (key: string | null) => void) => () => void
   getItem: (key: string) => string | null
   setItem: (key: string, value: string) => void
   removeItem: (key: string) => void
@@ -32,6 +34,19 @@ export interface StorageLike {
  * AsyncStorage, localForage, a server. Every `StorageLike` is one.
  */
 export interface AsyncStorageLike {
+  /**
+   * What tells this storage from others: two storages with one name are the
+   * same to smart-state, and their tabs talk on a channel of that name.
+   * Without it each storage object is its own: create it once, outside
+   * components.
+   */
+  readonly name?: string
+  /**
+   * Call `listener` when something else changed the storage (a key, or null
+   * for any); returns the remover. For a storage that can tell: the URL on
+   * back and forward, a server that pushes.
+   */
+  watch?: (listener: (key: string | null) => void) => () => void
   getItem: (key: string) => MaybePromise<string | null>
   setItem: (key: string, value: string) => MaybePromise<void>
   removeItem: (key: string) => MaybePromise<void>
@@ -72,7 +87,30 @@ export interface DecodeOptions<T> {
    * initial value is used, `onError` is called and storage keeps it until the
    * next write.
    */
-  migrate?: (value: unknown, fromVersion: number) => MaybePromise<T | undefined>
+  migrate?: ((value: unknown, fromVersion: number) => MaybePromise<T | undefined>) | MigrationSteps
+}
+
+/**
+ * One step per version: `steps[n]` turns the shape of version `n - 1` into
+ * the shape of version `n`. They run in order from the stored version up; a
+ * version without a step keeps the shape it had.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type MigrationSteps = Record<number, (value: any) => unknown>
+
+const migrated = (
+  migrate: ((value: unknown, fromVersion: number) => unknown) | MigrationSteps,
+  value: unknown,
+  from: number,
+  to: number
+): MaybePromise<unknown> => {
+  if (typeof migrate === 'function') return migrate(value, from)
+  let current: MaybePromise<unknown> = value
+  for (let version = from + 1; version <= to; version++) {
+    const step = migrate[version]
+    if (step) current = andThen(current, step)
+  }
+  return current
 }
 
 /** The persisted envelope, used when a ttl or a version is set. Plain values keep working. */
@@ -89,6 +127,20 @@ export const isEnvelope = (parsed: unknown): parsed is Envelope =>
   (parsed as { __vss?: unknown }).__vss === 1 &&
   typeof (parsed as { value?: unknown }).value === 'string'
 
+/** Whether a stored string can be an envelope: its first key is always `__vss`. */
+const ENVELOPED = /^\s*\{\s*"__vss"/
+
+/** The envelope a stored string is, if it is one; a plain value is not parsed. */
+export const envelopeOf = (raw: string): Envelope | undefined => {
+  if (!ENVELOPED.test(raw)) return undefined
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return isEnvelope(parsed) ? parsed : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** The default serializer: JSON. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const json: Serializer<any> = {
@@ -102,7 +154,8 @@ export const json: Serializer<any> = {
  * `expires`, `v`.
  */
 export function encodeEnvelope(written: string, expires?: number, version?: number): string {
-  if (expires === undefined && version === undefined) return written
+  // a value of the app's own that looks like an envelope goes inside one
+  if (expires === undefined && version === undefined && !ENVELOPED.test(written)) return written
   const envelope: Envelope = { __vss: 1, value: written }
   if (expires !== undefined) envelope.expires = expires
   if (version !== undefined) envelope.v = version
@@ -134,30 +187,17 @@ export interface Decoded<T> {
  */
 export function decodeStored<T>(raw: string, options: DecodeOptions<T>, key: string): MaybePromise<Decoded<T>> {
   const { serializer, parse, schema, version, migrate } = options
-  let payload = raw
-  let fromVersion = 0
-  let expires: number | undefined
-  let value: unknown
-  // A plain JSON value is parsed once: the envelope probe doubles as the read.
-  let parsed = false
-  try {
-    value = JSON.parse(raw)
-    parsed = true
-    if (isEnvelope(value)) {
-      expires = value.expires
-      if (expires !== undefined && Date.now() > expires) return { value: undefined, expires, expired: true }
-      payload = value.value
-      fromVersion = value.v ?? 0
-      parsed = false
-    }
-  } catch {
-    // not an envelope (or not JSON at all): fall through with version 0
-  }
-  const read: MaybePromise<unknown> = !parsed || serializer ? (serializer ?? json).read(payload) : value
+  // told by its first bytes: a plain value is parsed once, and one that is not
+  // JSON (encrypted, compressed) does not cost a thrown SyntaxError
+  const envelope = envelopeOf(raw)
+  const expires = envelope?.expires
+  if (expires !== undefined && Date.now() > expires) return { value: undefined, expires, expired: true }
+  const fromVersion = envelope?.v ?? 0
+  const read: MaybePromise<unknown> = (serializer ?? json).read(envelope ? envelope.value : raw)
 
-  const validate = (current: unknown, migrated: boolean): MaybePromise<Decoded<T>> => {
+  const validate = (current: unknown, upgraded: boolean): MaybePromise<Decoded<T>> => {
     const done = (final: unknown): Decoded<T> =>
-      migrated ? { value: final as T, expires, migrated } : { value: final as T, expires }
+      upgraded ? { value: final as T, expires, migrated: true } : { value: final as T, expires }
     if (schema) {
       return andThen(schema['~standard'].validate(current), (result) => {
         if (result.issues) {
@@ -186,7 +226,7 @@ export function decodeStored<T>(raw: string, options: DecodeOptions<T>, key: str
       }
     }
     if (!migrate) return { value: undefined, expires, discarded: true }
-    return andThen(migrate(current, fromVersion), (upgraded) =>
+    return andThen(migrated(migrate, current, fromVersion, version), (upgraded) =>
       upgraded === undefined ? { value: undefined, expires, discarded: true } : validate(upgraded, true)
     )
   })

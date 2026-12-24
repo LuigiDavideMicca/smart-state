@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick } from 'vue'
-import { useState, type StandardSchemaV1 } from '../src/useState'
+import type { StandardSchemaV1 } from '@smart-state/core'
+import { useState } from '../src/useState'
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 

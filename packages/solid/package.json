@@ -14,6 +14,14 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./lite": {
+      "types": "./dist/lite.d.ts",
+      "solid": "./dist/lite.js",
+      "browser": "./dist/lite.js",
+      "node": "./dist/lite.js",
+      "import": "./dist/lite.js",
+      "default": "./dist/lite.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

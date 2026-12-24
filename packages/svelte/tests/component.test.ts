@@ -19,10 +19,13 @@ describe('components', () => {
     const server = join(fixtures, 'Theme.server.generated.js')
     writeFileSync(server, compile(source, { generate: 'server', filename: 'Theme.svelte' }).js.code)
     let body: string
+    // the server has no document, and what it finds out is not the page's
+    vi.stubGlobal('document', undefined)
     try {
       const ServerTheme = (await import(/* @vite-ignore */ pathToFileURL(server).href)).default
       body = render(ServerTheme).body
     } finally {
+      vi.unstubAllGlobals()
       rmSync(server)
     }
     // the server is another process: nothing it rendered lives in this tab

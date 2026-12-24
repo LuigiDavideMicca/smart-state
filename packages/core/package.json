@@ -67,6 +67,46 @@
         "default": "./dist/devtools.cjs"
       }
     },
+    "./lite": {
+      "import": {
+        "types": "./dist/lite.d.ts",
+        "default": "./dist/lite.js"
+      },
+      "require": {
+        "types": "./dist/lite.d.cts",
+        "default": "./dist/lite.cjs"
+      }
+    },
+    "./url": {
+      "import": {
+        "types": "./dist/url.d.ts",
+        "default": "./dist/url.js"
+      },
+      "require": {
+        "types": "./dist/url.d.cts",
+        "default": "./dist/url.cjs"
+      }
+    },
+    "./compress": {
+      "import": {
+        "types": "./dist/compress.d.ts",
+        "default": "./dist/compress.js"
+      },
+      "require": {
+        "types": "./dist/compress.d.cts",
+        "default": "./dist/compress.cjs"
+      }
+    },
+    "./history": {
+      "import": {
+        "types": "./dist/history.d.ts",
+        "default": "./dist/history.js"
+      },
+      "require": {
+        "types": "./dist/history.d.cts",
+        "default": "./dist/history.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "files": [

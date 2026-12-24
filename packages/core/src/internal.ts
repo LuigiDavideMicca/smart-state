@@ -7,17 +7,17 @@ export {
   localStore,
   privateStore,
   resetStores,
-  releaseStore,
   watchSmartState,
   onAnyChange,
   peekSmartState,
   isHydrated,
-  persistOf,
-  resolveInitial
-} from './store'
-export type { BindingOptions, SmartStore } from './store'
+  isPlainObject,
+  storedKey
+} from './keyed'
+export type { BindingOptions, LiteOptions, SmartStore } from './types'
 export { cookieValue } from './cookie'
-export { andThen, decodeStored, encodeEnvelope, isEnvelope, isPromise } from './envelope'
+export { decodeStored, encodeEnvelope, envelopeOf, isEnvelope, isPromise } from './envelope'
 export type { Decoded, Envelope } from './envelope'
-export { channelName, forgetPeers, joinChannel, listenToStorage, peersOf } from './tab'
-export type { ChannelListener, JoinedChannel, Peer, PeerMessage } from './tab'
+export { onClient } from './registry'
+export { useFull } from './full'
+export { useLite } from './use-lite'

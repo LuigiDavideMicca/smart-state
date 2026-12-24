@@ -17,6 +17,11 @@ describe('module', () => {
     definition.setup({ defaults: { syncTabs: true } }, nuxt)
     const names = imports.filter((entry) => !entry.type).map((entry) => entry.name)
     expect(names).toEqual(expect.arrayContaining(['useSmartState', 'useSmartSelector', 'cookieStorage', 'useCookieStorage']))
-    expect((nuxt.options.runtimeConfig.public as { smartState: { defaults: unknown } }).smartState.defaults).toEqual({ syncTabs: true })
+    expect((nuxt.options.runtimeConfig.public as { smartState: { defaults: unknown } }).smartState.defaults).toMatchObject({
+      syncTabs: true,
+      // there, so NUXT_PUBLIC_SMART_STATE_DEFAULTS_TTL has something to set
+      ttl: null
+    })
+    expect(names).toEqual(expect.arrayContaining(['getSmartState', 'setSmartState', 'useSmartHydrated']))
   })
 })

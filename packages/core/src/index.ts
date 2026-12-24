@@ -5,35 +5,49 @@
 // store is a plain in-memory value and nothing touches storage.
 import { readCookie, readCookieAsync } from './cookie'
 import type { DecodeOptions } from './envelope'
-import type { RegistryKey, SmartStateRegistry } from './store'
+import type { RegistryKey, SmartStateRegistry } from './types'
 
+export { createSmartState, declareSmartState } from './full'
 export {
-  createSmartState,
-  getSmartState,
-  setSmartState,
-  resetSmartState,
   clearSmartState,
-  subscribeSmartState,
-  isClient
-} from './store'
+  clearSmartStates,
+  configureSmartState,
+  getSmartState,
+  loadSmartState,
+  pauseSmartStates,
+  resetSmartState,
+  resumeSmartStates,
+  setSmartState,
+  smartStateKeys,
+  subscribeSmartState
+} from './keyed'
+export type { SmartState } from './keyed'
+export { isClient } from './registry'
 export type {
   ErrorContext,
   EphemeralOptions,
+  Partialize,
   PersistOptions,
   RegistryKey,
   SetSmartState,
-  SmartState,
   SmartStateControls,
   SmartStateOptions,
-  SmartStateRegistry
-} from './store'
+  SmartStateRegistry,
+  StorageRef
+} from './types'
+export type { SmartStateConfig } from './registry'
+export { mergeDeep, omit, pick } from './partial'
+export type { PathOf } from './partial'
 export { cookieStorage, COOKIE_LIMIT } from './cookie'
 export type { CookieStorageOptions } from './cookie'
+export { fallbackStorage, memoryStorage } from './storages'
+export { shallowEqual } from './equal'
 export { json } from './envelope'
 export type {
   AsyncStorageLike,
   DecodeOptions,
   MaybePromise,
+  MigrationSteps,
   Serializer,
   StandardSchemaResult,
   StandardSchemaV1,

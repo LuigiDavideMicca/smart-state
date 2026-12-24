@@ -43,7 +43,7 @@ describe('indexedDBStorage', () => {
   it('idb syncs across tabs through broadcast', async () => {
     const key = freshKey()
     const state = createSmartState('initial', { persist: true, storageKey: key, storage: indexedDBStorage(), syncTabs: true })
-    const otherTab = new BroadcastChannel(`vss:${key}`)
+    const otherTab = new BroadcastChannel(`vss:idb:smart-state/kv:${key}`)
     const heard: unknown[] = []
     otherTab.onmessage = (event: MessageEvent) => heard.push(event.data)
     state.set('mine')

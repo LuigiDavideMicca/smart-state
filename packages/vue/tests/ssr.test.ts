@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { useState } from '../src/useState'
-import { cookieStorage } from '../src/cookieStorage'
+import { cookieStorage } from '@smart-state/core'
 
 afterEach(() => vi.unstubAllGlobals())
 

@@ -11,6 +11,11 @@
       "svelte": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./lite": {
+      "types": "./dist/lite.d.ts",
+      "svelte": "./dist/lite.js",
+      "default": "./dist/lite.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

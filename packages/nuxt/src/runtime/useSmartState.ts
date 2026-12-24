@@ -4,6 +4,7 @@ import {
   customRef,
   effectScope,
   getCurrentInstance,
+  isRef,
   onMounted,
   onUnmounted,
   ref,
@@ -11,8 +12,10 @@ import {
   watch,
   type Ref
 } from 'vue'
+import { json, type PersistOptions } from '@smart-state/core'
 import {
   useState,
+  type StorageKeySource,
   type SetState,
   type AsyncStorageLike,
   type StorageLike,
@@ -21,11 +24,37 @@ import {
   type UseStateReturn
 } from '@smart-state/vue'
 import {
-  encodeEnvelope
+  encodeEnvelope,
+  envelopeOf,
+  isPromise,
+  smartStore,
+  storedKey,
+  useFull
 } from '@smart-state/core/internal'
 import { configOf, isServer, isServerReadable, type SmartStateDefaults } from './shared'
 
-export { cookieStorage, useSmartSelector } from '@smart-state/vue'
+export {
+  clearSmartState,
+  clearSmartStates,
+  configureSmartState,
+  cookieStorage,
+  declareSmartState,
+  fallbackStorage,
+  getSmartState,
+  loadSmartState,
+  memoryStorage,
+  omit,
+  pauseSmartStates,
+  pick,
+  resetSmartState,
+  resumeSmartStates,
+  setSmartState,
+  shallowEqual,
+  smartStateKeys,
+  subscribeSmartState,
+  useSmartHydrated,
+  useSmartSelector
+} from '@smart-state/vue'
 export type {
   CookieStorageOptions,
   Serializer,
@@ -47,6 +76,15 @@ export type UseSmartStateOptions<T> = UseStateOptions<T> & {
    * Set to false to opt out. Requires a JSON-serializable value.
    */
   payloadKey?: string | false
+}
+
+/**
+ * The options `useSmartState` takes: the storage key may be a ref or a getter.
+ * A state that follows its key is read from storage only: it is not shared
+ * through the payload, so a localStorage one appears after hydration.
+ */
+export type UseSmartStateReactiveOptions<T> = Omit<UseSmartStateOptions<T>, 'storageKey'> & {
+  storageKey?: StorageKeySource
 }
 
 type Resolvable<T> = T | ((current: T) => T)
@@ -72,18 +110,10 @@ const sameJson = (a: unknown, b: unknown): boolean => {
 }
 
 /** The serialized value inside a stored entry, or undefined when it expired or has another version. */
-const unwrapEnvelope = (raw: string, version?: number): string | undefined => {
-  try {
-    const parsed = JSON.parse(raw) as { __vss?: unknown; value?: unknown; expires?: unknown; v?: unknown }
-    if (parsed && parsed.__vss === 1 && typeof parsed.value === 'string') {
-      if (typeof parsed.expires === 'number' && Date.now() > parsed.expires) return undefined
-      if (version !== undefined && (parsed.v ?? 0) !== version) return undefined
-      return parsed.value
-    }
-  } catch {
-    // a plain serialized value
-  }
-  return version !== undefined && version !== 0 ? undefined : raw
+const unwrapEnvelope = (raw: string, version = 0): string | undefined => {
+  const entry = envelopeOf(raw)
+  if (entry && Date.now() > (entry.expires ?? Infinity)) return undefined
+  return (entry?.v ?? 0) === version ? (entry?.value ?? raw) : undefined
 }
 
 const resolveStorage = <T>(options: UseStateOptions<T>): AsyncStorageLike | undefined => {
@@ -99,8 +129,9 @@ const resolveStorage = <T>(options: UseStateOptions<T>): AsyncStorageLike | unde
 
 /** The string @smart-state/vue persists for a value: plain, or an envelope with a ttl/version. */
 const encodeFor = <T>(value: T, options: UseStateOptions<T>): string => {
-  const written = options.serializer ? options.serializer.write(value) : JSON.stringify(value)
-  if (typeof written !== 'string') throw new Error('an async serializer cannot write a cookie during server rendering')
+  const { partialize, serializer = json } = options
+  const written = serializer.write(partialize ? (partialize(value) as T) : value)
+  if (isPromise(written)) throw new Error('an async serializer cannot write a cookie during server rendering')
   const { ttl, version } = options
   return encodeEnvelope(written, ttl === undefined ? undefined : Date.now() + ttl, version)
 }
@@ -169,6 +200,7 @@ function useServerState<T>(
   ) as Ref<T>
   const storage = resolveStorage(options)
   const storageKey = options.storageKey ?? ''
+  const name = storedKey(storageKey)
 
   const writeFailed = (error: unknown) => {
     if (options.onError) options.onError(error, 'write')
@@ -179,7 +211,7 @@ function useServerState<T>(
   const remove = () => {
     if (!storage) return
     try {
-      if (storage.getItem(storageKey) !== null) storage.removeItem(storageKey)
+      if (storage.getItem(name) !== null) storage.removeItem(name)
     } catch (error) {
       writeFailed(error)
     }
@@ -189,8 +221,8 @@ function useServerState<T>(
     if (value === undefined) return remove()
     try {
       const raw = encodeFor(toRaw(value) as T, options)
-      if (options.ttl === undefined && storage.getItem(storageKey) === raw) return
-      storage.setItem(storageKey, raw)
+      if (options.ttl === undefined && storage.getItem(name) === raw) return
+      storage.setItem(name, raw)
     } catch (error) {
       writeFailed(error)
     }
@@ -219,6 +251,10 @@ function useServerState<T>(
     flush: () => Promise.resolve(),
     hydrated: () => false,
     onHydrated: () => () => {},
+    whenHydrated: () => new Promise(() => {}),
+    persistent: () => false,
+    pause: () => {},
+    resume: () => {},
     rehydrate: () => Promise.resolve()
   }
   return [state as unknown as UseStateReturn<T>[0], setState, controls]
@@ -231,6 +267,10 @@ const afterHydration = (nuxtApp: NuxtApp, callback: () => void) => {
   else if (nuxtApp.hooks) nuxtApp.hooks.hookOnce('app:suspense:resolve', callback)
   else callback()
 }
+
+/** The options the core merges into the shared store: the set ones, without the binding's own. */
+const coreOptions = <T>({ shallow, deepWatch, hydrate, ...options }: UseStateOptions<T>): PersistOptions<T> =>
+  Object.fromEntries(Object.entries(options).filter(([, option]) => option !== undefined)) as unknown as PersistOptions<T>
 
 /**
  * Client: @smart-state/vue owns the state, with the real initial value (reset,
@@ -246,25 +286,32 @@ function useClientState<T>(
   nuxtApp: NuxtApp
 ): UseStateReturn<T> {
   const storage = resolveStorage(options)
-  const storageKey = options.storageKey ?? ''
+  const name = storedKey(options.storageKey ?? '')
   const prerendered = Boolean((nuxtApp.payload as { prerenderedAt?: unknown } | undefined)?.prerenderedAt)
+  const payload = key ? useNuxtState<T | undefined>(payloadKeyOf(key)) : undefined
+  // the server set undefined on purpose: render that, not the initial value
+  const serverUnset = key !== undefined && useNuxtState<boolean | undefined>(unsetKeyOf(key)).value === true
+  // A cookie the server should have read, and another value in the page: it
+  // came from a cache (an swr or isr route renders without cookies)
+  const cached = (): boolean => {
+    if (!payload || payload.value === undefined || !options.persist) return false
+    const own = smartStore(() => clone(initialValue), coreOptions(options), undefined, true)
+    return own !== undefined && !sameJson(own.get(), payload.value)
+  }
   // hydrate: 'mounted' asked for explicitly takes the same path: seeding the
   // payload value into the state during setup would only be overwritten at
   // mount, with @smart-state/vue warning about a set during setup
   const defer =
     storage !== undefined &&
     ((nuxtApp.isHydrating === true &&
-      (prerendered || !isServerReadable(storage as StorageLike)) &&
-      options.hydrate === undefined) ||
+      options.hydrate === undefined &&
+      (prerendered || !isServerReadable(storage as StorageLike) || cached())) ||
       (options.hydrate === 'mounted' && getCurrentInstance() !== null))
 
   const result = useState(initialValue, defer ? { ...options, hydrate: 'mounted' } : options)
-  if (!key) return result
+  if (!payload) return result
   const [state, set, controls] = result
 
-  const payload = useNuxtState<T | undefined>(payloadKeyOf(key))
-  // the server set undefined on purpose: render that, not the initial value
-  const serverUnset = useNuxtState<boolean | undefined>(unsetKeyOf(key)).value === true
   const fromServer =
     payload.value === undefined ? undefined : validatePayload(payload.value as T, options)
   const seeded = serverUnset || (fromServer !== undefined && !sameJson(fromServer, initialValue))
@@ -272,34 +319,42 @@ function useClientState<T>(
 
   // what storage holds, as far as it is usable: the state left the initial
   // value, or the entry is literally the initial value someone stored
-  const storageHasValue = (): boolean => {
-    if (!storage) return false
-    let raw: string | null
-    try {
-      const read = storage.getItem(storageKey)
-      // an async storage answers later: nothing known yet
-      if (typeof read !== 'string' && read !== null) return false
-      raw = read
-    } catch {
-      return false
-    }
+  const hasValue = (raw: string | null): boolean => {
     if (raw === null) return false
     if (!sameJson(state.value, initialValue)) return true
-    const write = options.serializer?.write ?? JSON.stringify
     try {
-      return unwrapEnvelope(raw, options.version) === write(clone(initialValue))
+      const { partialize, serializer = json } = options
+      const initial = clone(initialValue)
+      return unwrapEnvelope(raw, options.version) === serializer.write(partialize ? (partialize(initial) as T) : initial)
     } catch {
       return false
     }
   }
+  const takeServerValue = (): void => set(() => (serverUnset ? undefined : clone(fromServer)) as T)
 
-  const seed = () => {
-    if (seeded && !storageHasValue())
-      state.value = (serverUnset ? undefined : clone(fromServer)) as typeof state.value
+  /** Take the server's value unless storage has one; a promise while an async storage is asked. */
+  const seed = (): void | Promise<void> => {
+    if (!seeded) return
+    let raw: string | null | Promise<string | null> = null
+    try {
+      raw = storage?.getItem(name) ?? null
+    } catch {
+      // blocked: nothing there
+    }
+    if (!isPromise(raw)) return void (hasValue(raw as string | null) || takeServerValue())
+    // set meanwhile by the app: that wins
+    let touched = false
+    const stop = watch(state, () => (touched = true), { flush: 'sync' })
+    return Promise.all([raw, controls.whenHydrated()])
+      .then(([stored]) => {
+        if (!touched && !hasValue(stored)) takeServerValue()
+      })
+      .catch(() => undefined)
+      .finally(stop)
   }
 
   if (!defer) {
-    seed()
+    void seed()
     return result
   }
 
@@ -328,8 +383,10 @@ function useClientState<T>(
   }
   afterHydration(nuxtApp, () => {
     if (!showServer) return
-    seed()
-    leaveServerView()
+    const asked = seed()
+    // an async storage: what the server rendered stays until it has answered
+    if (asked) void asked.then(leaveServerView)
+    else leaveServerView()
   })
 
   const setState: SetState<T> = (next) => {
@@ -342,6 +399,7 @@ function useClientState<T>(
     view as unknown as UseStateReturn<T>[0],
     setState,
     {
+      ...controls,
       reset: () => {
         leaveServerView()
         controls.reset()
@@ -349,11 +407,7 @@ function useClientState<T>(
       clear: () => {
         leaveServerView()
         controls.clear()
-      },
-      flush: controls.flush,
-      hydrated: controls.hydrated,
-      onHydrated: controls.onHydrated,
-      rehydrate: controls.rehydrate
+      }
     }
   ]
 }
@@ -381,11 +435,25 @@ const withDefaults = <T>(
   } as UseSmartStateOptions<T>
 }
 
+/** A state whose key is a ref or a getter: each use its own, over the shared store of the key. */
+const useFollowingState = <T>(initialValue: T, options: UseSmartStateReactiveOptions<T>, keyOf: () => string): UseStateReturn<T> => {
+  const { payloadKey: _p, storageKey: _k, ...rest } = options
+  if (isServer) return useServerState(initialValue, { ...rest, storageKey: keyOf() }, undefined)
+  const wait = useNuxtApp().isHydrating === true && !isServerReadable(rest.storage as StorageLike) && rest.hydrate === undefined
+  return useState(initialValue, { ...rest, storageKey: keyOf, ...(wait && { hydrate: 'mounted' as const }) })
+}
+
 export function useSmartState<T>(
-  initialValue: T,
-  options: UseSmartStateOptions<T> = {}
+  initial: T | (() => T),
+  options: UseSmartStateReactiveOptions<T> = {}
 ): UseStateReturn<T> {
-  const { payloadKey, ...rest } = withDefaults(options, configOf(tryUseNuxtApp()).defaults)
+  useFull()
+  const initialValue = typeof initial === 'function' ? (initial as () => T)() : initial
+  const config = configOf(tryUseNuxtApp())
+  const { storageKey: source } = options
+  const { payloadKey, ...rest } = withDefaults(options as UseSmartStateOptions<T>, config.defaults)
+  if (typeof source === 'function') return useFollowingState(initialValue, rest as UseSmartStateReactiveOptions<T>, source)
+  if (isRef(source)) return useFollowingState(initialValue, rest as UseSmartStateReactiveOptions<T>, () => source.value)
   // a sessionStorage state gets a payload slot of its own: a localStorage
   // state may use the same storageKey
   const sessionPrefix = !rest.storage && rest.storageType === 'session' ? 'session:' : ''
@@ -411,7 +479,7 @@ export function useSmartState<T>(
   const registry = instances
   // one state per storage and key, as in the core: the same key on
   // localStorage and on sessionStorage is two states
-  const id = `${rest.storage ? 'custom' : (rest.storageType ?? 'local')}:${key}`
+  const id = `${rest.storage ? `custom ${rest.storage.name ?? ''}` : (rest.storageType ?? 'local')}:${key}`
   let entry = registry.get(id)
   if (!entry) {
     // the instance outlives the component that created it, as the shared
@@ -421,6 +489,9 @@ export function useSmartState<T>(
     const result = scope.run(() => useClientState(initialValue, rest, key, nuxtApp))!
     entry = { result: result as UseStateReturn<unknown>, scope, users: 0, pinned: false }
     registry.set(id, entry)
+  } else if (rest.persist && rest.storageKey) {
+    // as everywhere in the family: a later user's options are merged in
+    smartStore(initialValue, coreOptions(rest), undefined, true)
   }
   const current = entry
   if (getCurrentInstance()) {
