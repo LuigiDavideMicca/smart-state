@@ -33,7 +33,7 @@
 
 * **vue:** one engine — useState binds to the core store ([c502d10](https://github.com/LuigiDavideMicca/smart-state/commit/c502d103afec39739ade1b529da6b934d7be73a6))
 
-## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/nuxt@0.4.0...@smart-state/nuxt@0.5.0) (2026-12-08)
+## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/releases/tag/@smart-state/nuxt@0.5.0) (2026-12-08)
 
 
 ### ⚠ BREAKING CHANGES
