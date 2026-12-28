@@ -35,7 +35,7 @@
 
 * **vue:** one engine — useState binds to the core store ([c502d10](https://github.com/LuigiDavideMicca/smart-state/commit/c502d103afec39739ade1b529da6b934d7be73a6))
 
-## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/react@0.4.1...@smart-state/react@0.5.0) (2026-12-08)
+## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/v0.4.1...@smart-state/react@0.5.0) (2026-12-08)
 
 
 ### ⚠ BREAKING CHANGES
@@ -103,7 +103,7 @@
 
 * **ci:** upgrade npm for the oidc token exchange ([6ce26dd](https://github.com/LuigiDavideMicca/smart-state/commit/6ce26dd2c385111784b032af81b7a21f5a64badc))
 
-## [0.2.0](https://github.com/LuigiDavideMicca/smart-state/compare/smart-state-v0.1.0...smart-state-v0.2.0) (2026-07-28)
+## [0.2.0](https://github.com/LuigiDavideMicca/smart-state/compare/v0.1.0...v0.2.0) (2026-07-28)
 
 
 ### Features

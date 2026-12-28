@@ -29,7 +29,7 @@
 * **svelte:** reads without subscribers decode once, debounce applies, hydration is safe ([468799a](https://github.com/LuigiDavideMicca/smart-state/commit/468799afe3a60b5bde92bc437399ace4ffa3f0fe))
 * what the final review of 1.0 found ([92f8e20](https://github.com/LuigiDavideMicca/smart-state/commit/92f8e2038cf49af5f3d48e30d0c0494ba1bdf65a))
 
-## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/@smart-state/svelte@0.4.1...@smart-state/svelte@0.5.0) (2026-12-08)
+## [0.5.0](https://github.com/LuigiDavideMicca/smart-state/compare/v0.4.1...@smart-state/svelte@0.5.0) (2026-12-08)
 
 
 ### Features
